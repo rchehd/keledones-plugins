@@ -7,7 +7,8 @@ from dependency_support import asset_files, asset_id
 
 
 MARKER = ".ready-check-owned.json"
-ROOT_STATE = {"settings.json", "install-result.json", "rules.md", "disabled.json", "extensions", "logs", "state"}
+ROOT_STATE = {"settings.json", "install-result.json", "rules.md", "disabled.json", "extensions", "logs", "state",
+              ".migration.lock"}
 
 
 class Storage:
