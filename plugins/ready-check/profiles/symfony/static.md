@@ -54,5 +54,4 @@ to boot or prints no usable report. Advisory: `doctrine:schema:validate --skip-s
 `N/A` when Doctrine ORM is not installed), PHPMD, `composer audit` and jscpd.
 `vendor`, `var`, `node_modules`, `public/build` and `public/bundles` are excluded. Statuses, exit codes and
 the stage gate are identical to the other profiles: only `can_proceed: true` opens the next stage, and a later
-fix needs a fresh run. PHPStan and the other tools analyse only the changed files, so unchanged callers are
-traced in review.
+fix needs a fresh run. PHPStan and the other tools analyse the changed files. Static checks also analyse unchanged files that reference a removed, renamed or re-signed definition, limited to the referencing lines; dynamic calls (magic methods, facades, hooks, string callables, reflection, DI by name) remain for review.

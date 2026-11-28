@@ -22,11 +22,12 @@
   },
   "checks": [
     {"id": "gofmt", "required": true},
-    {"id": "vet", "required": true},
+    {"id": "vet", "required": true, "callers": true},
     {"id": "golangci", "required": true},
     {"id": "build", "required": true},
     {"id": "debug", "required": true},
     {"id": "diff", "required": true},
+    {"id": "callers", "required": false},
     {"id": "js", "required": true},
     {"id": "govulncheck", "required": false},
     {"id": "dup", "required": false}

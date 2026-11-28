@@ -28,10 +28,11 @@
   },
   "checks": [
     {"id": "phpcs", "required": true},
-    {"id": "phpstan", "required": true},
+    {"id": "phpstan", "required": true, "callers": true},
     {"id": "syntax", "required": true},
     {"id": "debug", "required": true},
     {"id": "diff", "required": true},
+    {"id": "callers", "required": false},
     {"id": "config", "required": true},
     {"id": "twig", "required": true},
     {"id": "js", "required": true},

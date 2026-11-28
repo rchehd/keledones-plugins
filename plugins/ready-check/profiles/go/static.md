@@ -42,5 +42,4 @@ Required when their inputs apply:
 Advisory: `govulncheck -json ./...` when `.go`, `go.mod` or `go.sum` changed (called vulnerabilities are warnings; a
 vulnerability database that cannot be reached is `INCOMPLETE`) and jscpd. `vendor`, `node_modules`, `testdata` and
 `.git` are excluded. Statuses, exit codes and the stage gate are identical to the other profiles: only
-`can_proceed: true` opens the next stage, and a later fix needs a fresh run. Tools analyse the changed packages, so
-unchanged callers are traced in review.
+`can_proceed: true` opens the next stage, and a later fix needs a fresh run. Tools analyse the changed packages. Static checks also analyse unchanged files that reference a removed, renamed or re-signed definition, limited to the referencing lines; dynamic calls (magic methods, facades, hooks, string callables, reflection, DI by name) remain for review.

@@ -103,3 +103,4 @@ containers use a unique bridge directory under `.ai/ready-check/tmp`, removed af
 parent components must be real directories. A run never sweeps temporary directories from other or
 interrupted runs; inspect leftover directories before removing them manually.
 Legacy `.ready-check-lint.*` directories in the application root stay out of the task scope.
+Static checks also analyse unchanged files that reference a removed, renamed or re-signed definition, limited to the referencing lines; dynamic calls (magic methods, facades, hooks, string callables, reflection, DI by name) remain for review.

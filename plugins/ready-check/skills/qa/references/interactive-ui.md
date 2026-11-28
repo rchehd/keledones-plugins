@@ -2,33 +2,29 @@
 
 ## QA results
 
-Record the current `Round: <number>` in the task report. Post the result using the packaged
-[Markdown QA template](../../../templates/qa-results.md). Replace its placeholders with verified results
-and artifact links. Keep the section order and IDs. Translate displayed status labels. Repeat the scenario block by ID, with
-failed cases first.
-Count every case once by recorded status. For a failed case, include its finding ID, impact, brief steps
-to reproduce and decisive evidence. For a case that did not run, say why in the actual result field.
-Report gaps in RC coverage, deviations from the plan, unresolved defects and remaining risks. Mark
-empty sections explicitly. Localize titles, labels and evidence captions to the chat language.
+Record the current `Round: <number>` in the task report. Post the result with the packaged
+[Markdown QA template](../../../templates/qa-results.md): replace placeholders with verified results and
+artifact links, keep section order and IDs, translate displayed status labels and captions to the chat language,
+and repeat the scenario block by ID, failed cases first. Count every case once by recorded status. A failed case
+gets its finding ID, impact, brief steps and decisive evidence; a case that did not run says why in the actual
+result. Report RC coverage gaps, plan deviations, unresolved defects and remaining risks; mark empty sections
+explicitly.
 
-Use the [client's supported preview format](evidence.md#share-files-with-the-user) for selected
-screenshots. Put a regular file or replay link beside each selected recording. Add an inline player when
-the active client supports it. Keep the task report link in the message even when a preview opens. Use the
-same observed results to prepare the local HTML report when the round has screenshots or recordings.
+Use the [client's supported preview format](evidence.md#share-files-with-the-user) for selected screenshots, a
+regular file or replay link beside each selected recording, an inline player when supported, and keep the task
+report link in the message. Prepare the local HTML report from the same results when the round has screenshots
+or recordings.
 
 ### Local HTML report
 
-Write a UTF-8 JSON input beside the existing report. Set `locale` to the chosen report language tag.
-The viewer supplies labels for English, Ukrainian and Russian. For another language, copy the
-`en` object from [the QA labels](../../../ui/qa-labels.json) into the input's `labels` property.
-Translate every value, preserving keys and nested objects. Write every displayed title, expected and actual result, artifact caption, video
-chapter, coverage note and limitation in the selected language. Keep scenario IDs, status codes and
-file paths as recorded.
-Copy each scenario's `kind` and [`category`](test-design.md#coverage-categories) from its approved plan by ID.
-The viewer translates these labels and shows them beside the title, for example `[Browser; User flow]`.
-If a recorded plan lacks either field, omit that field.
-The report uses its effective artifact language. When reopening an existing round, refresh the viewer input
-if its displayed text uses mixed languages or a different language from the current viewer locale.
+Write a UTF-8 JSON input beside the existing report with `locale` set to the report language tag. The viewer has
+labels for English, Ukrainian and Russian; for another language copy the `en` object from
+[the QA labels](../../../ui/qa-labels.json) into the input's `labels` and translate every value, keeping keys.
+Write every displayed title, expected and actual result, caption, video chapter, coverage note and limitation in
+the report language; keep scenario IDs, status codes and file paths as recorded. Copy each scenario's `kind` and
+[`category`](test-design.md#coverage-categories) from its approved plan by ID (omit a field the plan lacks); the
+viewer shows them beside the title, for example `[Browser; User flow]`. When reopening a round, refresh the
+input if its text mixes languages or differs from the viewer locale.
 
 This example uses English:
 
@@ -53,16 +49,14 @@ This example uses English:
 }
 ```
 
-List only approved evidence files under `evidence/`. Select screenshots, clips or both according to the
-[evidence plan](evidence.md). Keep distinct paths per round and attempt. The optional chapter positions
-are measured in seconds from the start of the retained clip. Redact sensitive data before showing evidence.
-Link trace files, replay HTML and logs from the local task report.
+List only approved evidence files under `evidence/`, with distinct paths per round and attempt; chapter
+positions are seconds from the start of the retained clip. Redact sensitive data. Link trace files, replay HTML
+and logs from the local task report.
 
-For a before/after comparison, list both screenshots, both clips, or both pairs under the same scenario.
-Label each item `Before` or `After` in the user's language, adding the original round or attempt if it differs.
-The HTML report shows screenshot pairs together and lets the user enlarge either image. Each clip has
-its own player and chapter controls. For a retest, select the original failed evidence explicitly in the
-current round and pair it with the fresh evidence. Keep the original files in their attempt directories.
+For a before/after comparison list both screenshots, clips or pairs under the same scenario, labeled `Before` or
+`After` in the user's language (add the original round or attempt if it differs). For a retest, select the
+original failed evidence explicitly in the current round and pair it with the fresh evidence; keep the originals
+in their attempt directories.
 
 Prepare the HTML report and start the loopback server in a background command:
 
@@ -72,18 +66,14 @@ Prepare the HTML report and start the loopback server in a background command:
 ```
 
 Add the printed URL as a regular Markdown link and [share the report](evidence.md#share-files-with-the-user)
-where the client supports it. The URL is local and time limited. Include the task report path so the
-evidence remains findable after expiry. For a user on another machine or a remote client,
-explain where the report is stored. When asked to open the report and the client's visible browser can
-reach it, open the printed URL there. This opens saved evidence without rerunning QA. Prepare the latest
-round before creating a new link and report any preparation or server error in chat.
+where the client supports it. The URL is local and time limited, so include the task report path; for a user on
+another machine or a remote client, say where the report is stored. When asked to open the report and the
+client's visible browser can reach it, open the URL there (this does not rerun QA). Prepare the latest round
+before creating a new link and report any preparation or server error in chat.
 
-When verifying changes to the HTML report, check the failed-first order, status colors, screenshot
-enlargement, and playback and seeking for an approved video.
-
-Handle retest, false-positive investigation and comment drafts in chat. Retest starts a new QA round under
-the existing recheck rules. Investigate the original round before reclassifying a result. Prepare a comment
-through the draft skill and use its separate publication authorization.
+Handle retest, false-positive investigation and comment drafts in chat. Retest starts a new QA round under the
+existing recheck rules; investigate the original round before reclassifying a result; prepare a comment through
+the draft skill with its separate publication authorization.
 
 ## Review and static findings
 

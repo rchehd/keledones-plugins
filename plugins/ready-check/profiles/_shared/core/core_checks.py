@@ -126,7 +126,7 @@ Parser = namedtuple("Parser", "codes opener handle")
 Provider = namedtuple("Provider", "directory applies claims plan checks parsers")
 CORE_PARSERS = {"checkstyle": Parser({0, 1}, None, checkstyle_report), "eslint": Parser({0, 1}, "[", eslint_report),
                 "stylelint": Parser({0, 2}, "[", stylelint_report), "dup": Parser({0, 1}, "{", dup_report)}
-CORE_CHECKS = {"debug", "diff", "js", "dup"}
+CORE_CHECKS = {"debug", "diff", "callers", "js", "dup"}
 
 
 class Lint:
@@ -134,7 +134,7 @@ class Lint:
         self.check, self.runner, self.spec = check, runner, spec
         self.project, self.files = project, files
         self.linked_path = None
-        if check not in {"debug", "diff"}:
+        if check not in {"debug", "diff", "callers"}:
             self.project, self.files = runner.check_files(check, project, files)
             self.linked_path = runner.linked_path
         self.evidence, self.timeout, self.selected = evidence, timeout, selected
@@ -283,6 +283,17 @@ class Lint:
             for number, text in enumerate((self.project / file).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if matcher(file, text) if matcher else self.spec.debug_pattern.search(text):
                     self.add(file, number, text.strip(), filter_lines=True)
+
+    def callers(self):
+        data = self.selected["callers"]
+
+        if not data["symbols"]:
+            self.na = "No removed or renamed definitions in this diff"
+            return
+
+        for name, references in data["stale"].items():
+            for file, line in references:
+                self.add(file, line, f"{name} was removed or renamed in this change but is still referenced here", "warning")
 
     def diff(self):
         empty = self.temp / "empty"
