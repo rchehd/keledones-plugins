@@ -77,6 +77,7 @@ fix decisions and issuing a verdict. The sources below inform the checks within 
 | [Review results template](templates/review-results.md) | Adapted from the Review Report in Annex A.4 of ISO/IEC 20246. Finding labels follow Conventional Comments. [ISO/IEC 20246:2017](https://www.iso.org/standard/67407.html) · [Conventional Comments](https://conventionalcomments.org/) |
 | [QA plan template](templates/qa-plan.md) | Adapted from the Test Plan (§7.2) and Test Case Specification (§8.3), with planning guidance from ISTQB CTFL §5.1.1. [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) · [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) |
 | [QA results template](templates/qa-results.md) | Adapted from the Test Completion Report (§7.4) and ISTQB CTFL §5.3.2. [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) · [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) |
+| QA discovery questions | Optional step before the QA plan: each RC becomes concrete examples, and only the ambiguities the task cannot settle become a few ranked questions. [Matt Wynne, Introducing Example Mapping](https://cucumber.io/blog/example-mapping-introduction); Gojko Adzic, Specification by Example (2011); Mu et al., [ClarifyGPT](https://arxiv.org/abs/2310.10996) (ambiguity from inconsistent drafts, targeted questions); ISO/IEC/IEEE 29148:2018 (unambiguous, complete, verifiable requirements); Boehm & Basili, Software Defect Reduction Top 10 List (IEEE Computer, 2001); Elisabeth Hendrickson, Test Heuristics Cheat Sheet |
 | QA oracles and exploration | Use [HICCUPPS consistency oracles](https://developsense.com/resource/Oracles.pdf) where the requirement leaves an outcome unclear. Use SFDPOT, adapted from the [Heuristic Test Strategy Model](https://www.satisfice.com/download/heuristic-test-strategy-model), and charters from [Session-Based Test Management](https://www.satisfice.com/download/session-based-test-management) for focused exploration. |
 | Bug reports | RIMGEA (Kaner's bug advocacy): replicate, isolate, maximize, generalize, externalize; steps, expected and actual result, severity, evidence |
 | Browser automation | [Playwright best practices](https://playwright.dev/docs/best-practices): user-facing locators, web-first waits, isolated sessions; official Playwright CLI and MCP |
@@ -203,6 +204,9 @@ Project and global overrides are available in every client. See the
 **Task memory.** Each prompt you send, and each answer you pick in the agent's questions, is saved with branch,
 commit and time in `.ai/ready-check/tasks/<branch>/` (git-excluded, cut at 20 KB, kept 30 days). When the task is not in the chat, `check` proposes it from these
 records and asks you to confirm. Turn off with `config set captureTasks false`.
+
+**QA discovery questions.** `config set qaQuestions offer` (or `always`) makes `qa` ask a few ranked questions about
+requirement ambiguities before planning; the default `off` skips them.
 
 **Coding rules.** Add your own rules, for example "Prefer switch over long if/elseif chains" or "Flag comments
 longer than two lines". The session hook gives them to the agent in every chat, and the review checks changed code

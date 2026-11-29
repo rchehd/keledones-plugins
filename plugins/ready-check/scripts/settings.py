@@ -12,9 +12,9 @@ from phpstorm_mcp import register_cursor
 from project import BASE, LEGACY_BASE, ensure_excluded, migrate, migration_lock, project_file, redirected, toplevel, write_json
 
 DEFAULTS = {"browser": "ask", "install": "ask", "captureTasks": True, "remind": True, "artifactLanguage": "chat",
-            "phpstormMcp": False}
+            "phpstormMcp": False, "qaQuestions": "off"}
 CHOICES = {"browser": {"ask", "visible", "background"}, "install": {"ask", "auto", "never"},
-           "runner": {"local", "ddev", "compose"}}
+           "runner": {"local", "ddev", "compose"}, "qaQuestions": {"off", "offer", "always"}}
 BOOLEAN = {"captureTasks", "remind", "phpstormMcp"}
 USER_ONLY = {"install"}
 SCALAR_SELECTION = {"profile", "runner", "application"}

@@ -17,13 +17,14 @@ affected stage INCOMPLETE and offer to report the bug from the plugin's `templat
 
 Before asking a question, show the relevant context and follow the
 [native question flow](../check/references/decision-questions.md). Stop and wait for the user only at these
-five points; otherwise report briefly and continue:
+six points; otherwise report briefly and continue:
 
-1. **Unclear task:** before the plan, ask what changes the expected result, one question at a time, with options.
-2. **Plan approval:** show the plan and wait for approval or corrections.
-3. **Login:** in visible mode, when passwordless login does not fit, ask the user to log in in the open window.
-4. **"Is this a bug?":** when behavior is outside the RCs and the oracles disagree, ask instead of guessing.
-5. **Found bugs:** show each confirmed finding (minimal steps, expected, actual, evidence); `check` then offers
+1. **Discovery questions:** only when enabled (see step 3).
+2. **Unclear task:** before the plan, ask what changes the expected result, one question at a time, with options.
+3. **Plan approval:** show the plan and wait for approval or corrections.
+4. **Login:** in visible mode, when passwordless login does not fit, ask the user to log in in the open window.
+5. **"Is this a bug?":** when behavior is outside the RCs and the oracles disagree, ask instead of guessing.
+6. **Found bugs:** show each confirmed finding (minimal steps, expected, actual, evidence); `check` then offers
    the fix options.
 
 Also ask before an external side effect (email, integration, destructive data change) the approved plan did not
@@ -81,6 +82,10 @@ prove each outcome:
   into observable scenarios in the project's supported browsers.
 - Browser QA of UI changes: include the step 7 accessibility checks, even when the plan also runs automated
   browser specs.
+
+Read the setting with `scripts/ready-check.py config get qaQuestions --project <app>`. With `always`, or with
+`offer` after the user accepts a one-line offer (once per task, through the native question flow), follow
+[discovery questions](references/discovery.md) before drafting the plan; with `off` keep today's behaviour.
 
 ## 4. Plan and approval
 
@@ -177,7 +182,7 @@ Give each confirmed problem the next `F-...` ID with: RCs or regression label, o
 disclosure or main flow blocked; medium: wrong behavior; minor: limited cosmetic impact), blocking status,
 role, minimal steps, expected and actual result, and evidence. A confirmed RC violation blocks even when it looks
 minor. Attribute a regression only with evidence about prior behavior; otherwise mark it `pre-existing` or
-`unknown`. Show the finding to the user right away (pause 5). When the finding ends a case as `FAIL`, finalize
+`unknown`. Show the finding to the user right away (pause 6). When the finding ends a case as `FAIL`, finalize
 any approved recording and show the evidence that demonstrates the failure.
 
 ## 9. Coverage and gate
