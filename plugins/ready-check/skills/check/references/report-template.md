@@ -1,9 +1,7 @@
 # Ready Check report template
 
-Follow the [report language rules](report-language.md). Translate all visible text, including table
-headers and displayed status values. Keep the metadata keys and values in the HTML comment below
-for scripts. Replace bracketed fields with known facts or an explicit unknown. Maintain the same
-report as answers arrive.
+Follow the [report language rules](report-language.md), keeping the HTML comment's keys and values as is. Replace
+bracketed fields with known facts or an explicit unknown and maintain the same report as answers arrive.
 
 ```markdown
 # Ready Check
@@ -17,42 +15,39 @@ QA plan revision: [Positive integer once planned, increment for a material plan 
 -->
 
 **Result** [Translated verdict and round]
-Reason: [Open questions, confirmed findings, missing prerequisites, or current verified coverage]
+Reason: [Open questions, findings, missing prerequisites or verified coverage]
 Report: [Absolute report path]
 
 ## Task
 
-[Requested outcome and source; state explicitly when the task is unknown]
+[Requested outcome and source, or unknown]
 - **Requirements revision** [Show this label in the report language]
 
 ## Scope
 
-- Check selection: [full, or selected static/review/qa combination and source of the user's choice]
-- Scope change: [If narrowed, initial selection, user's decision and current selection]
-- Unselected stages: [NOT_SELECTED with names; never implied PASS]
+- Check selection: [full, or selected stages and source of the choice]
+- Scope change: [If narrowed: initial selection, decision, current selection]
+- Unselected stages: [NOT_SELECTED stage names]
 - Repository root: [Path or unresolved]
 - HEAD: [Commit or unavailable]
 - Mode: [`--base <ref>` or `--commits` with the task SHAs]
 - Base ref: [Ref, or n/a in commits mode]
 - Merge base: [Commit or unavailable]
 - Changed files: [Paths, including new files, deletions and renames]
-- Outside scope: [Uncovered changes, `uncommitted_outside_task`, or explicit exclusions]
+- Outside scope: [Uncovered changes, `uncommitted_outside_task`, exclusions]
 
 | Profile / version | Application root | Runner | Detection or config evidence | Affected paths / exclusion reason |
 | --- | --- | --- | --- | --- |
-| [ID and version] | [Repository-relative path] | [Configured and effective if different] | [Markers or config] | [Paths, shared dependencies, or reason excluded] |
+| [ID and version] | [Repository-relative path] | [Configured and effective if different] | [Markers or config] | [Paths, or exclusion reason] |
 
 ## Static checks
 
 Stage status: [NOT_SELECTED, NOT_RUN, PASS, FAIL, INCOMPLETE, or N/A]
-Prior static attempt: [If narrowed after incomplete statics, actual status, reason, JSON and log]
+Prior static attempt: [If narrowed after incomplete statics: status, reason, JSON, log]
 
 | Profile / application | Status | Snapshot or partial source identity | Doctor / static JSON | Checks, findings and prerequisites |
 | --- | --- | --- | --- | --- |
-| [One row per applicable pair] | [Status and reason] | [Current snapshot or Git/diff/untracked and config identity] | [Evidence paths] | [Results, linked finding IDs, and missing tools] |
-
-For a report created before profile lists were introduced, use its existing profile, application and snapshot
-as one row. If the applicable pairs change, refresh the affected evidence in the next round.
+| [One row per applicable pair] | [Status and reason] | [Snapshot or Git/diff/untracked and config identity] | [Evidence paths] | [Results, finding IDs, missing tools] |
 
 ## Task requirements
 
@@ -62,15 +57,15 @@ as one row. If the applicable pairs change, refresh the affected evidence in the
 
 ## Proposed regression checks
 
-[Checks suggested by the diff; keep separate from accepted requirements]
+[Suggested by the diff; separate from requirements]
 
 ## Requirements review
 
 Stage status: [NOT_SELECTED, NOT_RUN, PASS, FAIL, or INCOMPLETE]
-Can proceed to selected QA: [false until selected preceding gates are current and successful]
+Can proceed to selected QA: [false until preceding selected gates are current and successful]
 Reviewed static snapshots: [Identity by profile/application or not yet reviewed]
 Reviewed requirements revision: [Revision or not yet reviewed]
-Current scope evidence: [Fresh doctor JSON when statics selected, otherwise partial source evidence]
+Current scope evidence: [Fresh doctor JSON, or partial source evidence]
 
 | RC | Review status | Code evidence | Gap or uncertainty | Planned QA / technical verification |
 | --- | --- | --- | --- | --- |
@@ -78,10 +73,10 @@ Current scope evidence: [Fresh doctor JSON when statics selected, otherwise part
 
 ### Framework/stack practices and security
 
-Versions: [Exact framework, runtime and affected components/libraries; lock/installed/runtime sources and discrepancies]
+Versions: [Framework, runtime and component versions; sources and discrepancies]
 
-Size: [Counted changed lines, generated files skimmed, and parts reviewed when above ~400 lines]
-Change types: [Types from profile guidance and shared checklists, with the paths that triggered them]
+Size: [Changed lines, generated files skimmed, parts reviewed when above ~400 lines]
+Change types: [Types and the paths that triggered them]
 
 | Profile / application | Section / item | Version / official reference | Code evidence | Result | Finding / reason |
 | --- | --- | --- | --- | --- | --- |
@@ -98,8 +93,7 @@ evidence and CHECKED / FINDING / N/A; or "Tests: N/A — no tests in the change 
 
 ### Automated test coverage
 
-[Complete for changes to automated tests, their discovery, or shared test setup. Record code inspection here
-and execution evidence under QA.]
+[For changes to automated tests, their discovery or shared setup; execution evidence goes under QA.]
 
 | Requirement or regression | Technique and test condition | Expected outcome | Test and assertion evidence | Coverage | Gap or question |
 | --- | --- | --- | --- | --- | --- |
@@ -107,40 +101,39 @@ and execution evidence under QA.]
 
 ### Findings
 
-[Label each finding: issue (blocking) / suggestion / nitpick / question. For each finding: ID, RC IDs or regression label, blocking/nonblocking, trigger, expected/code-inferred
-actual behavior, exact file and line, causal explanation, and regression/pre-existing/unknown attribution]
+[Label: issue (blocking) / suggestion / nitpick / question. Per finding: ID, RC or regression label, trigger,
+expected and code-inferred actual behavior, file and line, cause, regression/pre-existing/unknown]
 
 Done well: [One specific line, or omit]
 
 ### Review notes and limitations
 
-[Nonblocking observations, inaccessible evidence, uncovered changes, applicable framework areas, and
-reasons relevant checks did not apply. Keep code inspection separate from runtime verification.]
+[Nonblocking observations, inaccessible evidence, uncovered changes, reasons checks did not apply]
 
 ## QA
 
 Stage status: [NOT_SELECTED, NOT_RUN, PASS, FAIL, INCOMPLETE, or justified whole-stage N/A]
-Can proceed to final result: [false until current QA coverage is complete and no blockers remain]
+Can proceed to final result: [false until QA coverage is current and complete with no blockers]
 Checked static snapshots and requirements revision: [Identity by profile/application or not yet checked]
 - **QA plan revision** [Show this label in the report language]
-Plan approval: [PENDING / APPROVED / REJECTED; human response and approved revision/RC revision/scenario IDs; not needed for justified whole-stage N/A or NOT_SELECTED]
-Task type and source: [Feature acceptance or bug trigger/corrected expectation/regressions, from session/task/human]
+Plan approval: [PENDING / APPROVED / REJECTED; response, approved revisions and scenario IDs; not needed for whole-stage N/A or NOT_SELECTED]
+Task type and source: [Feature acceptance, or bug trigger, corrected expectation and regressions]
 Time: [Execution start/end or not run]
-Environment: [Target URL, runner, fixture or CI run; application and scope mapping, data and revision identity]
-Browser execution: [If applicable, project runner and selected specs or interactive mode, browser/version, viewport and approved fallback]
-Mobile target: [If applicable, app ID, build and flavor, platform, device and OS, tool and version]
-Desktop target: [If applicable, build, platform, window and interaction method]
-Recording approval: [Scenario IDs, method, failure-only footage / planned evidence / demo / required video, and user's approval, or no video]
-Design reference: [If applicable, agreed Figma node or export, version, mapped viewport, variant and state]
-Risk map: [Changed areas with likelihood × impact (H/M/L) and the change types they come from]
-Role sessions: [Actual test roles/accounts and isolation; no credentials or authentication links]
-Browser readiness: [Actual launch/navigation evidence, missing dependency, or reasoned N/A]
+Environment: [Target URL, runner, fixture or CI run; data and revision identity]
+Browser execution: [If applicable: runner and specs or interactive mode, browser/version, viewport, approved fallback]
+Mobile target: [If applicable: app ID, build, platform, device and OS, tool]
+Desktop target: [If applicable: build, platform, window, interaction method]
+Recording approval: [Scenario IDs, method, footage kind, user's approval, or no video]
+Design reference: [If applicable: Figma node or export, version, viewport, variant, state]
+Risk map: [Changed areas with likelihood × impact (H/M/L)]
+Role sessions: [Test roles and isolation; no credentials or login links]
+Browser readiness: [Launch/navigation evidence, missing dependency, or reasoned N/A]
 Scope evidence: [Before/after doctor JSON paths and runtime correspondence checks]
-QA gate evidence: [Path to qa-gate output for the current approved plan, or reason no scenario applies]
+QA gate evidence: [qa-gate output path for the approved plan, or why no scenario applies]
 
 | Scenario | Kind | RC / regression | Required, risk | Technique | Oracle | Depends on | Role and preconditions | Steps | Expected | Actual | Status (round) | Evidence / time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | Browser / Mobile / Desktop / API / CLI / CI | RC-001 | [Required/optional, H/M/L and why] | [Boundary values, state transition…] | [RC expected result or HICCUPPS item] | [Profile/root pairs and files/components] | [Context] | [UI actions, request, command or job] | [Observable outcome] | [Observed outcome, failed attempts and retry outcome, or not run] | PASS (round 1) / FAIL / INCOMPLETE / NOT_RUN / N/A | [Actual state evidence, action journal, retained video by attempt or capture limitation, and time] |
+| QA-001 | Browser / Mobile / Desktop / API / CLI / CI | RC-001 | [Required/optional, H/M/L and why] | [Boundary values, state transition…] | [RC expected result or HICCUPPS item] | [Profile/root pairs and files/components] | [Context] | [UI actions, request, command or job] | [Observable outcome] | [Observed outcome, failed attempts and retry, or not run] | PASS (round 1) / FAIL / INCOMPLETE / NOT_RUN / N/A | [State evidence, action journal, video by attempt or limitation, time] |
 
 ### Exploratory session
 
@@ -162,14 +155,14 @@ Limits: [Automated rules cover only part of WCAG; what was not checked]
 
 ### QA findings
 
-[Continue report-wide F IDs: affected RCs/regression, oracle, severity/impact, blocking status and reason, actor and
-preconditions, safe reproduction steps, expected/observed behavior, evidence, reproduction limits, attribution,
-and likely code cause only if inspected. Keep questions, pre-existing issues, and suggestions distinct.]
+[Continue report-wide F IDs: RC or regression, oracle, severity, blocking status and reason, actor and
+preconditions, safe reproduction steps, expected/observed, evidence, limits, attribution, code cause only if
+inspected. Keep questions, pre-existing issues and suggestions distinct.]
 
 ### QA limitations and test data
 
-[Untested roles/flows/environments and reasons, technical replacements for browser-inapplicable criteria,
-created/modified data IDs, remaining cleanup and its agreed scope, session cleanup, or None.]
+[Untested roles/flows/environments, technical replacements for browser-inapplicable criteria, created or
+modified data IDs, remaining cleanup and its scope, or None.]
 
 ## TODO
 
@@ -181,8 +174,7 @@ created/modified data IDs, remaining cleanup and its agreed scope, session clean
 - [ ] Run applicable QA scenarios.
 - [ ] Produce the verdict and complete the selected delivery action if applicable.
 
-[Persisted copy of the harness task list; keep it in sync. Keep unselected stages NOT_SELECTED; do not tick
-them as completed. Partial runs end with a scoped verdict and provide drafts on request.]
+[Persisted copy of the harness task list; keep in sync. Unselected stages stay NOT_SELECTED, not ticked.]
 
 ## Open questions
 
@@ -190,15 +182,14 @@ them as completed. Partial runs end with a scoped verdict and provide drafts on 
 
 ## Decisions
 
-[Human answers and the criteria or scope they clarify; fix offers with the chosen side, approved finding IDs,
-and files the agent changed]
+[Human answers and what they clarify; fix offers with the chosen side, finding IDs and files changed]
 
 ## Verification
 
-- Doctor: [NOT_RUN, or prerequisite status and JSON path; not proof that code passed]
-- Static checks: [NOT_RUN, or status, JSON path, per-check findings/reasons, and log evidence]
+- Doctor: [NOT_RUN, or status and JSON path; not proof that code passed]
+- Static checks: [NOT_RUN, or status, JSON path, per-check findings, logs]
 - Requirements review: [NOT_RUN, or stage status, findings and matrix coverage]
-- QA: [NOT_RUN, or stage result, coverage and evidence; reason if N/A]
+- QA: [NOT_RUN, or result, coverage, evidence; reason if N/A]
 - Delivery: [NOT_REQUESTED, DECLINED, DRAFTED, CREATED, ALREADY_EXISTS or FAILED; record any commit/push performed]
 - Destination repository, source and target branches, PR/MR URL: [if applicable]
 
@@ -208,10 +199,9 @@ Commit message: [Proposed or used message from the effective commit template, or
 
 PR/MR title: [Supported concise title, or NOT_RUN]
 
-[Paste the English body using the effective PR template, or NOT_RUN. Describe the actual change and include
-material limitations. The default body has Summary, How to verify (QA), and Limitations.]
+[English body from the effective PR template (default: Summary, How to verify (QA), Limitations), or NOT_RUN]
 
 ## Next step
 
-[Resolve a question, fix a finding and rerun affected stages, perform QA, or review the delivery result]
+[Resolve a question, fix and rerun affected stages, perform QA, or review delivery]
 ```

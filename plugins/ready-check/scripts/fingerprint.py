@@ -10,7 +10,9 @@ from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from project import BASE, ensure_excluded, migrate, project_file, toplevel, write_json
+from project import BASE, LEGACY_BASE, ensure_excluded, migrate, project_file, toplevel, write_json
+
+OWN_DATA = tuple(os.fsencode(base.as_posix() + "/") for base in (BASE, LEGACY_BASE))
 
 
 def git_bytes(top, *args, stdin=None):
@@ -78,6 +80,9 @@ def work_fingerprint(top):
     diff = iter(git_bytes(top, "diff", "--raw", "--no-renames", "--no-ext-diff", "-z").split(b"\0")[:-1])
     modes = {name: info.split()[1] for info, name in zip(diff, diff)}
     untracked = git_bytes(top, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0")[:-1]
+    # Ready Check's own records are not work, even before setup adds them to the Git exclude file.
+    untracked = [name for name in untracked if not name.startswith(OWN_DATA)]
+
     if untracked:
         trust_executable = git_bytes(top, "config", "--type=bool", "--default=true", "--get", "core.filemode").strip() == b"true"
         for name in untracked:

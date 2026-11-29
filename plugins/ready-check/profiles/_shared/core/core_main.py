@@ -9,6 +9,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_callers import callers as find_callers
 from core_checks import CORE_CHECKS, run_check
 from core_runner import application_runner
 from core_scope import changed_lines, lint_files, snapshot
@@ -21,7 +22,8 @@ def applicable(files, spec):
     paths = [Path(p) for p in files]
     extensions = {p.suffix for p in paths}
     code = bool(extensions & (JS | spec.code_extensions))
-    result = {"debug": code, "diff": any(p.suffix not in {".md", ".patch", ".diff"} for p in paths),
+    result = {"debug": code, "callers": bool(extensions & {".py", ".php", ".go"} & spec.code_extensions),
+              "diff": any(p.suffix not in {".md", ".patch", ".diff"} for p in paths),
               "js": bool(extensions & (JS | STYLES)), "dup": code or bool(extensions & STYLES)}
 
     for provider in spec.providers:
@@ -40,7 +42,7 @@ def dependencies(check, project, files, runner, core, spec):
 
     planner = getattr(spec.extra_checks.get(check), "plan", None)
 
-    if check in {"debug", "diff"} or check in spec.extra_checks and not provider and not planner:
+    if check in {"debug", "diff", "callers"} or check in spec.extra_checks and not provider and not planner:
         return dict(tools=[], environment={})
 
     if not runner.available():
@@ -65,6 +67,28 @@ def dependencies(check, project, files, runner, core, spec):
     if linked_source:
         plan["linked_source"] = linked_source
     return plan
+
+
+def widen(definition, files, found):
+    if not found or not definition.get("callers"):
+        return files
+    return [*files, *(name for name in sorted(found["lines"]) if name not in files)]
+
+
+def check_lines(definition, lines, found):
+    return {**lines, **found["lines"]} if found and definition.get("callers") else lines
+
+
+def collect_callers(project, scope, spec, profile, apply, core):
+    wanted = any(apply.get(d["id"]) and d.get("enabled", True) and (d["id"] == "callers" or d.get("callers"))
+                 for d in profile["checks"])
+
+    if not wanted:
+        return None
+    keep = lambda path: bool(lint_files([path], core, spec))
+    found = find_callers(project, scope, spec, keep)
+    scope.update(caller_files=sorted(found["lines"]), changed_symbols=found["symbols"], callers_truncated=found["truncated"])
+    return found
 
 
 def verify_bootstrap_files(recovery, runner):
@@ -159,6 +183,8 @@ def main(spec):
         scope["excluded_files"] = sorted(set(scope["files"]) - set(files))
         apply = applicable(files, spec)
         plans = {}
+        found = collect_callers(project, scope, spec, profile, apply, core) if not doctor or args.static_result else None
+        definitions = {d["id"]: d for d in profile["checks"]}
 
         for definition in profile["checks"]:
             check = dict(id=definition["id"], required=definition["required"], findings=[], evidence=[])
@@ -172,7 +198,7 @@ def main(spec):
                 check.update(status="N/A", reason="No applicable files in this diff")
             else:
                 try:
-                    selected = dependencies(check["id"], project, files, runner, core, spec)
+                    selected = dependencies(check["id"], project, widen(definition, files, found), runner, core, spec)
                     plans[check["id"]] = selected
                     check.update(status="READY" if doctor else "PASS", tools=selected["tools"],
                                  reason="Tool prerequisites are available; code not checked")
@@ -191,9 +217,11 @@ def main(spec):
                     if log_dir is None:
                         log_dir = evidence_directory(args.evidence_dir, "static-")
                         result["evidence_directory"] = str(log_dir)
+                    definition = definitions[check["id"]]
                     check.update(run_check(check["id"], project, runner, log_dir, args.timeout,
-                                           dict(plans[check["id"]], scope=scope),
-                                           files, lines, scope["merge_base"], spec))
+                                           dict(plans[check["id"]], scope=scope, callers=found),
+                                           widen(definition, files, found), check_lines(definition, lines, found),
+                                           scope["merge_base"], spec))
                 except (OSError, ValueError, TypeError, KeyError) as error:
                     check.update(status="INCOMPLETE", reason=str(error))
         required = [c["status"] for c in result["checks"] if c["required"]]
@@ -211,9 +239,11 @@ def main(spec):
                 result["evidence_directory"] = str(log_dir)
                 result["bootstrap_verification"] = {}
                 for check_id, saved in recoveries.items():
-                    selected = dict(plans[check_id], scope=scope, fresh_analysis=True)
+                    selected = dict(plans[check_id], scope=scope, fresh_analysis=True, callers=found)
+                    definition = definitions[check_id]
                     verified = run_check(check_id, project, runner, log_dir, args.timeout, selected,
-                                         files, lines, scope["merge_base"], spec)
+                                         widen(definition, files, found), check_lines(definition, lines, found),
+                                         scope["merge_base"], spec)
                     result["bootstrap_verification"][check_id] = verified
                     if verified["status"] != "PASS":
                         raise ValueError(f"Fresh {check_id} analysis did not pass. Review the findings and rerun static checks")
@@ -227,7 +257,8 @@ def main(spec):
         for check in result["checks"]:
             if check["id"] in plans:
                 try:
-                    current_plans[check["id"]] = dependencies(check["id"], project, files, fresh_runner, core, spec)
+                    current_plans[check["id"]] = dependencies(check["id"], project, widen(definitions[check["id"]], files, found),
+                                                              fresh_runner, core, spec)
                 except (OSError, ValueError, TypeError, KeyError):
                     pass
         current_scope = snapshot(project, spec, args.base, args.commits, args.path)

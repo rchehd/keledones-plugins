@@ -24,10 +24,11 @@
   },
   "checks": [
     {"id": "pint", "required": true},
-    {"id": "phpstan", "required": true},
+    {"id": "phpstan", "required": true, "callers": true},
     {"id": "syntax", "required": true},
     {"id": "debug", "required": true},
     {"id": "diff", "required": true},
+    {"id": "callers", "required": false},
     {"id": "js", "required": true},
     {"id": "composer", "required": true},
     {"id": "rector", "required": false},

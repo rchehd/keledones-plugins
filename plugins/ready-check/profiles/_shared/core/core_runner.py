@@ -48,7 +48,7 @@ class Runner:
         return self.realpath(target)
 
     def check_files(self, check, source, files):
-        if not self.linked_path or check in {"debug", "diff"}:
+        if not self.linked_path or check in {"debug", "diff", "callers"}:
             return source, files
         return self.project, [f"{self.linked_path}/{file}" for file in files]
 

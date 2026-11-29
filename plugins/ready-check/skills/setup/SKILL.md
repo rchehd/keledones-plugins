@@ -70,7 +70,7 @@ the session rule or first-run question never appears there, tell the user to tru
 ## Finish
 
 Report the profiles with their application roots and runners, the components, versions and remaining prerequisites. Setup results are
-not a task-readiness verdict. After a successful full installation, follow the Yes/No offer in the
+not a task-readiness verdict. After a successful full installation with a PHP profile, follow the Yes/No offer in the
 [PhpStorm connection flow](references/phpstorm.md).
 
 In Codex, when `request_user_input` is not exposed in this session, offer once to enable native question forms

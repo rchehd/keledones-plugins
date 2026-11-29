@@ -1,7 +1,8 @@
 # Connect PhpStorm MCP
 
-After successful installation of all Ready Check tools, ask **Connect PhpStorm MCP?** with **Yes** and **No** in
-the user's language. A tool that still needs installation or a failed setup does not trigger this offer.
+After successful installation of all Ready Check tools, when a confirmed selection uses a PHP profile (`drupal`,
+`laravel` or `symfony`), ask **Connect PhpStorm MCP?** with **Yes** and **No** in the user's language. Other
+profiles get no offer. A tool that still needs installation or a failed setup does not trigger this offer.
 Use the same connection flow if a user later says “Connect PhpStorm MCP” or asks to enable it in settings.
 An explicit request can start the flow directly.
 

@@ -1,6 +1,6 @@
 ---
 name: feedback
-description: Record that a task Ready Check checked was returned (or accepted) after human review, with the reason and whether Ready Check missed it, so reflect can learn from it. Use when the user says the task was returned, the lead sent it back, review found a bug, QA returned the task, or asks to record feedback; ask before recording when triggered by such a phrase.
+description: Record that a task Ready Check checked was returned (or accepted) after human review, with the reason and whether Ready Check missed it, so reflect can learn from it. Use when the user says the task was returned, the lead sent it back, review found a bug, QA returned the task, or asks to record feedback; when the user only reports a return, ask before recording.
 ---
 
 # Record feedback
@@ -10,9 +10,9 @@ run the application or a browser, search the web, write scripts or edit any file
 Check missed it come from the user, not from your own testing. Investigating or fixing the problem is separate work
 that starts only when the user chooses it in step 6.
 
-1. When a phrase such as "the task was returned", "lead sent it back", "review found a bug", "QA returned the task" or
-   "record feedback" triggered this skill rather than the explicit command, ask once: "Record this as Ready Check
-   feedback?" Continue only after a yes.
+1. When the user only reports a return ("the task was returned", "lead sent it back", "review found a bug", "QA
+   returned the task") rather than asking to record it or running the command, ask once: "Record this as Ready Check
+   feedback?" Continue only after a yes. An explicit request to record is the yes.
 2. Collect from the conversation, asking only for what is missing (one question, with options):
    - who returned it: lead, qa, client or other;
    - the reason in one sentence;

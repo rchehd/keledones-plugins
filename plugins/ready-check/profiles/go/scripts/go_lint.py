@@ -63,10 +63,11 @@ def gofmt_report(lint, text):
 
 def vet_report(lint, text):
     reported = False
+    callers = set((lint.selected.get("scope") or {}).get("caller_files", ()))
 
     for match in POSITION.finditer(text):
         reported = True
-        lint.add(match[2], match[3], match[4], "error", "vet", filter_lines=not match[1])
+        lint.add(match[2], match[3], match[4], "error", "vet", filter_lines=not match[1] or lint.relative(match[2]) in callers)
 
     return reported
 

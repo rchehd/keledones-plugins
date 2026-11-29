@@ -25,6 +25,10 @@ CLIENTS = ("claude", "cursor", "codex")
 CHECK = {"claude": "/ready:check", "cursor": "/check", "codex": "$check"}
 RUNNERS = {"ddev": "DDEV", "compose": "Docker Compose", "local": "local"}
 OFFER = PLUGIN / "skills/check/references/check-offer.md"
+PHP_PROFILES = {"drupal", "laravel", "symfony"}
+PHPSTORM_OFFER = ("After successful installation of all tools, follow the optional Yes/No PhpStorm MCP question in the "
+                  "installed setup skill's `references/phpstorm.md`. The install choice does not approve the optional "
+                  "connection.\n")
 REMINDER = ("If you have finished the user's task and the user has not turned Ready Check off for this session, "
             "ask once about Ready Check ({check}) with the choices in `{offer}`: all checks, static + review, QA only, "
             "or turn off for this session. Use {question} when available. A yes/no prompt alone is insufficient.")
@@ -173,7 +177,8 @@ def first_run(top, client, values, status):
 
     fallback = "; in Claude Code the user can run it by typing ! followed by the command" if client == "claude" else ""
     return template("first-run.md", question=question(selected, conflicts, values, status, confirmed), fallback=fallback,
-                    yes=command(top, "yes", selected, client), no=command(top, "no", selected, client))
+                    yes=command(top, "yes", selected, client), no=command(top, "no", selected, client),
+                    phpstorm=PHPSTORM_OFFER if any(item["profile"] in PHP_PROFILES for item in selected) else "")
 
 
 def session_context(client, payload, top, include_setup=True):

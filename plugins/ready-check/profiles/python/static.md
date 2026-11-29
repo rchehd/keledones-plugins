@@ -42,5 +42,4 @@ Required when their inputs apply:
 Advisory: Bandit (`HIGH` is an error finding, the rest warnings), `pip-audit` on changed requirements files and
 jscpd. `.venv`, `venv`, `__pycache__`, `.tox`, `node_modules`, `build` and `dist` are excluded; `migrations` are
 included unless the project's Ruff config excludes them. Statuses, exit codes and the stage gate are identical to the
-other profiles: only `can_proceed: true` opens the next stage, and a later fix needs a fresh run. Tools analyse only
-the changed files, so unchanged callers are traced in review.
+other profiles: only `can_proceed: true` opens the next stage, and a later fix needs a fresh run. Tools analyse the changed files. Static checks also analyse unchanged files that reference a removed, renamed or re-signed definition, limited to the referencing lines; dynamic calls (magic methods, facades, hooks, string callables, reflection, DI by name) remain for review.

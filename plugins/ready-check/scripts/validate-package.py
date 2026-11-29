@@ -239,7 +239,7 @@ def entry_points(root):
             "The HTML report bundle is stale. Run npm ci and npm run build in ui.")
     require(not re.search(r'<script\b[^>]*\bsrc\s*=|<link\b[^>]*rel=["\']stylesheet|@import\s+(?:url\()?["\']?https?://',
                           bundle, re.I), "The HTML report bundle must contain its JavaScript and CSS locally")
-    for name in ("core_runner.py", "core_scope.py", "core_toolchain.py", "core_checks.py", "core_main.py", "core_setup.py", "yaml_checks.py"):
+    for name in ("core_runner.py", "core_scope.py", "core_toolchain.py", "core_checks.py", "core_callers.py", "core_main.py", "core_setup.py", "yaml_checks.py"):
         resource(root, root, "profiles/_shared/core/" + name)
     for name in ("php_runtime.py", "php_toolchain.py", "php_lint.py", "php_provider.py", "php_setup.py"):
         resource(root, root, "profiles/_shared/php/" + name)
