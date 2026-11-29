@@ -11,7 +11,8 @@ When the user asks for a commit message, PR/MR description or task comment, foll
 and return the text in chat. For its layout run `{template_command} commit --project <repo>`,
 `{template_command} pr --project <repo>`, or `{template_command} task-comment --project <repo>{comment_option}`
 (task comments use the current chat's language); if it reports an error, show the cause. A draft request does not
-start validation or authorize publication. When preparing an authorized commit, also write its message from
+start validation, does not count as a task that changes this project and does not authorize publication: end with
+the drafted text, without a Ready Check offer. When preparing an authorized commit, also write its message from
 `{template_command} commit --project <repo>`.
 
 After completing a task that changes this project, before the final handoff, ask once in the user's language
