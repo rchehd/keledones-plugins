@@ -12,4 +12,6 @@ Each `--selection PROFILE:RUNNER:APPLICATION` is independent. Keep every confirm
 different profiles in the same directory. If the user corrects a profile, root, or runner, edit that selection.
 Resolve conflicting candidates before running either command.
 Installation output appears in the chat; finish with its final "Ready Check is ready" or failure line.
-{phpstorm}Then answer the user's original message.
+{phpstorm}Then ask once whether QA should ask clarifying questions before its plan (`qaQuestions`: `always` by default,
+`offer` or `off`) and save a changed choice with `config set qaQuestions <value> --project <repo>`.
+Then answer the user's original message.

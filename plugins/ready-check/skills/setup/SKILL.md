@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Install or diagnose Ready Check tools, open Ready Check settings, or connect optional PhpStorm MCP inspections. Trigger on “Connect PhpStorm MCP” and “Підключи PhpStorm MCP”.
+description: Install or diagnose Ready Check tools, open Ready Check settings, or connect optional PhpStorm MCP inspections. Trigger on “Connect PhpStorm MCP” and “Підключи PhpStorm MCP”, and on requests to turn QA clarifying questions on or off (“turn off QA questions”, “увімкни уточнювальні питання в QA”).
 ---
 
 # Ready Check setup
@@ -22,7 +22,8 @@ Use the portable entry point `<plugin>/scripts/ready-check.py`; Bash and WSL are
 For a request specifically to connect PhpStorm MCP, go directly to the [connection flow](references/phpstorm.md).
 For a request to show Ready Check settings, run `ready-check.py config get --project <repo>` and show the
 requested values in chat. For a change, use `config set <key> <value> --project <repo>` and confirm the saved
-value. Use the [PhpStorm connection flow](references/phpstorm.md) to connect the IDE. A settings-only request
+value. QA clarifying (discovery) questions before the plan are the `qaQuestions` setting: `always` (default),
+`offer` or `off`. Use the [PhpStorm connection flow](references/phpstorm.md) to connect the IDE. A settings-only request
 ends after the settings response. Defer profile detection and installation.
 
 Run `ready-check.py profiles --project <repo>` to get the detected or configured profiles, application roots
@@ -71,7 +72,8 @@ the session rule or first-run question never appears there, tell the user to tru
 
 Report the profiles with their application roots and runners, the components, versions and remaining prerequisites. Setup results are
 not a task-readiness verdict. After a successful full installation with a PHP profile, follow the Yes/No offer in the
-[PhpStorm connection flow](references/phpstorm.md).
+[PhpStorm connection flow](references/phpstorm.md). Then ask once whether QA should ask clarifying questions before
+its plan, with `always` (default), `offer` and `off`, and save a changed choice with `config set qaQuestions <value>`.
 
 In Codex, when `request_user_input` is not exposed in this session, offer once to enable native question forms
 outside Plan mode. Explain that the experimental `default_mode_request_user_input` feature lets Ready Check ask
