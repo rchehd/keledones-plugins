@@ -42,6 +42,7 @@ run the packaged doctor with each pair's saved scope, including any `--path` arg
 snapshot, HEAD, merge base, application, profile version and runner. If any check fails, return to
 statics and review. Doctor can outlive the default command timeout.
 
+Read the QA settings once with `scripts/ready-check.py config get --project <app>` (`browser`, `qaQuestions`).
 Read `instructions.qa` for each profile covering an affected scenario. Missing or out-of-profile required
 guidance makes QA `INCOMPLETE`. Use it for the specific roots and runtime paths exercised.
 
@@ -83,9 +84,9 @@ prove each outcome:
 - Browser QA of UI changes: include the step 7 accessibility checks, even when the plan also runs automated
   browser specs.
 
-Read the setting with `scripts/ready-check.py config get qaQuestions --project <app>`. With `always`, or with
-`offer` after the user accepts a one-line offer (once per task, through the native question flow), follow
-[discovery questions](references/discovery.md) before drafting the plan; with `off` keep today's behaviour.
+**Before drafting the plan, check `qaQuestions` from step 1.** With `always`, or with `offer` after the user
+accepts a one-line offer (once per task, through the native question flow), follow
+[discovery questions](references/discovery.md) and wait for the answers; with `off` keep today's behaviour.
 
 ## 4. Plan and approval
 
@@ -124,7 +125,9 @@ rerun and cite the prior round for carried-over evidence. Mark empty sections ex
 Show the plan in a standalone message and ask for approval with the
 [long-context flow](../check/references/decision-questions.md#long-context). Never ask for approval of a plan the
 user cannot see. Ask “Approve the QA plan for round N, revision R?” with “Approve” and “Suggest changes.”
-When video is proposed, get an explicit yes or no for the listed recordings in the same approval step.
+Only an explicit approval of the shown plan counts; "up to you", silence or an answer to another question is
+not approval, so ask again. When video is proposed, get an explicit yes or no for the listed recordings in the
+same approval step.
 Approving the plan alone approves execution. Wait for approval of every required scenario. If the plan changes,
 update affected RCs, increment the revision, save and show the revised plan the same way and obtain approval
 before running it. A code-only fix can reuse approval of an unchanged plan. Read-only environment discovery may
