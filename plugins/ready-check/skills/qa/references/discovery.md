@@ -7,7 +7,8 @@ Run before the plan, only when `qaQuestions` enables it.
    boundaries, states, decision tables, SFDPOT, CRUD, interruptions, empty and huge values.
 2. Draft each example's expected result twice, independently. An example whose drafts differ, or that the task,
    code, review or earlier answers cannot decide, becomes a candidate question naming its RC and technique.
-3. Drop candidates the task, code or an earlier answer already settles. Rank the rest by risk (likelihood ×
+3. Drop candidates the task, code or an earlier answer already settles; a candidate whose likely answer only
+   repeats the task's own words ("as in the task") is settled. Rank the rest by risk (likelihood ×
    impact) and by whether the answer changes a case or an expected result. Ask at most 8 through the
    [native question flow](../../check/references/decision-questions.md), up to 4 per form, each with 2–4 concrete
    options plus the client's free-text answer. Show the context first, as that flow requires.
