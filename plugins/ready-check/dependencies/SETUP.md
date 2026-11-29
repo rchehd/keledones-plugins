@@ -65,7 +65,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `browser` | `ask` (default), `visible` (headed Playwright), `background` (headless Playwright) | user, project |
 | `install` | `ask` (default), `auto`, `never` | user |
 | `captureTasks` | `true` (default), `false` | user, project |
-| `qaQuestions` | `off` (default), `offer` (ask once per task), `always` | user, project |
+| `qaQuestions` | `always` (default), `offer` (ask once per task), `off` | user, project |
 | `remind` | `true` (default), `false` | user, project |
 | `artifactLanguage` | Retained for compatibility with older configurations. Current report skills choose the language in chat. | user, project |
 | `commitTemplate` | Path to a UTF-8 commit message template | user, project |
