@@ -17,13 +17,14 @@ affected stage INCOMPLETE and offer to report the bug from the plugin's `templat
 
 Before asking a question, show the relevant context and follow the
 [native question flow](../check/references/decision-questions.md). Stop and wait for the user only at these
-five points; otherwise report briefly and continue:
+six points; otherwise report briefly and continue:
 
-1. **Unclear task:** before the plan, ask what changes the expected result, one question at a time, with options.
-2. **Plan approval:** show the plan and wait for approval or corrections.
-3. **Login:** in visible mode, when passwordless login does not fit, ask the user to log in in the open window.
-4. **"Is this a bug?":** when behavior is outside the RCs and the oracles disagree, ask instead of guessing.
-5. **Found bugs:** show each confirmed finding (minimal steps, expected, actual, evidence); `check` then offers
+1. **Discovery questions:** only when enabled (see step 3).
+2. **Unclear task:** before the plan, ask what changes the expected result, one question at a time, with options.
+3. **Plan approval:** show the plan and wait for approval or corrections.
+4. **Login:** in visible mode, when passwordless login does not fit, ask the user to log in in the open window.
+5. **"Is this a bug?":** when behavior is outside the RCs and the oracles disagree, ask instead of guessing.
+6. **Found bugs:** show each confirmed finding (minimal steps, expected, actual, evidence); `check` then offers
    the fix options.
 
 Also ask before an external side effect (email, integration, destructive data change) the approved plan did not
@@ -41,6 +42,7 @@ run the packaged doctor with each pair's saved scope, including any `--path` arg
 snapshot, HEAD, merge base, application, profile version and runner. If any check fails, return to
 statics and review. Doctor can outlive the default command timeout.
 
+Read the QA settings once with `scripts/ready-check.py config get --project <app>` (`browser`, `qaQuestions`).
 Read `instructions.qa` for each profile covering an affected scenario. Missing or out-of-profile required
 guidance makes QA `INCOMPLETE`. Use it for the specific roots and runtime paths exercised.
 
@@ -82,6 +84,10 @@ prove each outcome:
 - Browser QA of UI changes: include the step 7 accessibility checks, even when the plan also runs automated
   browser specs.
 
+**Before drafting the plan, check `qaQuestions` from step 1.** With `always`, or with `offer` after the user
+accepts a one-line offer (once per task, through the native question flow), follow
+[discovery questions](references/discovery.md) and wait for the answers; with `off` keep today's behaviour.
+
 ## 4. Plan and approval
 
 Give each scenario a stable `QA-001` ID with: kind (browser, mobile, desktop, API, CLI or CI), RC IDs (or a
@@ -119,7 +125,9 @@ rerun and cite the prior round for carried-over evidence. Mark empty sections ex
 Show the plan in a standalone message and ask for approval with the
 [long-context flow](../check/references/decision-questions.md#long-context). Never ask for approval of a plan the
 user cannot see. Ask “Approve the QA plan for round N, revision R?” with “Approve” and “Suggest changes.”
-When video is proposed, get an explicit yes or no for the listed recordings in the same approval step.
+Only an explicit approval of the shown plan counts; "up to you", silence or an answer to another question is
+not approval, so ask again. When video is proposed, get an explicit yes or no for the listed recordings in the
+same approval step.
 Approving the plan alone approves execution. Wait for approval of every required scenario. If the plan changes,
 update affected RCs, increment the revision, save and show the revised plan the same way and obtain approval
 before running it. A code-only fix can reuse approval of an unchanged plan. Read-only environment discovery may
@@ -177,7 +185,7 @@ Give each confirmed problem the next `F-...` ID with: RCs or regression label, o
 disclosure or main flow blocked; medium: wrong behavior; minor: limited cosmetic impact), blocking status,
 role, minimal steps, expected and actual result, and evidence. A confirmed RC violation blocks even when it looks
 minor. Attribute a regression only with evidence about prior behavior; otherwise mark it `pre-existing` or
-`unknown`. Show the finding to the user right away (pause 5). When the finding ends a case as `FAIL`, finalize
+`unknown`. Show the finding to the user right away (pause 6). When the finding ends a case as `FAIL`, finalize
 any approved recording and show the evidence that demonstrates the failure.
 
 ## 9. Coverage and gate
