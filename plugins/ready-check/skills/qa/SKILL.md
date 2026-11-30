@@ -214,7 +214,7 @@ output with the round. Exit `1` with a valid `FAIL` result records a failed requ
 - `N/A`, `can_proceed: true`: no QA scenario applies and other current verification covers every acceptance condition.
 
 Close only sessions this run opened, keep evidence, and remove test data only within the agreed cleanup.
-Post the [Markdown QA results and local HTML report](references/interactive-ui.md#qa-results) in the user's
-language with the recorded QA stage status. Use the same round for the HTML and include the task report path.
+Post the [QA results](references/interactive-ui.md#qa-results) in the user's language with the recorded QA stage
+status and task report path. Use the same prepared results for Markdown, the chat widget and the local HTML link.
 Return to `check` for the verdict. Do not fix code here: `check` offers the fix. Do not install dependencies, change Git
 state, publish anything, or start another AI harness.

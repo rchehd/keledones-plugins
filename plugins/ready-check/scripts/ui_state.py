@@ -21,14 +21,14 @@ COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
 DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
 VIEW_FIELDS = {
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter"),
-    "qa-results": ("scenarios", "labels"),
+    "qa-results": ("scenarios", "labels", "duration_seconds", "environment"),
     "review": ("findings", "reviewed_source", "requirements_revision"),
 }
 ROW_FIELDS = {
     "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
                 "environment", "preconditions", "execution", "test_data", "cleanup", "recording_scope",
                 "kind", "category"),
-    "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification"),
+    "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location"),
     "review": ("description", "severity", "source", "file", "line", "snippet", "blocking"),
 }
 
@@ -69,7 +69,17 @@ def check_qa_labels(data):
     path = Path(__file__).resolve().parent.parent / "ui/qa-labels.json"
     available = json.loads(path.read_text(encoding="utf-8"))
     if locale.lower().split("-")[0] not in available or "labels" in data:
-        validate_label_map(available["en"], data.get("labels"))
+        labels = data.get("labels")
+        expected = available["en"]
+        if isinstance(labels, dict):
+            labels = labels.copy()
+            for group, field in (("presentation", "showAddress"), ("downloads", "address")):
+                if isinstance(labels.get(group), dict):
+                    labels[group] = {key: value for key, value in labels[group].items() if key != field}
+            data["labels"] = labels
+            expected = {key: value for key, value in expected.items()
+                        if key not in {"presentation", "media", "downloads"} or key in labels}
+        validate_label_map(expected, labels)
 
 
 def validate_label_map(expected, labels):
@@ -152,9 +162,6 @@ class View:
                     raise ValueError("A mandatory recording requires a recording description")
         if self.kind == "qa-results":
             check_qa_labels(data)
-            for row in data["scenarios"]:
-                for asset in row.get("artifacts", []):
-                    self.artifact_path(asset["path"])
 
         data = {key: data[key] for key in (*COMMON, *VIEW_FIELDS[self.kind]) if key in data}
         row_key = "findings" if self.kind == "review" else "scenarios"
@@ -162,8 +169,7 @@ class View:
                          for row in data[row_key]]
         if self.kind == "qa-results":
             for row in data[row_key]:
-                row["artifacts"] = [{key: asset[key] for key in ("path", "title", "chapters") if key in asset}
-                                    for asset in row.get("artifacts", [])]
+                row["artifacts"] = self.qa_artifacts(row.get("artifacts", []))
 
         with migration_lock(self.directory):
             self.check_freshness(data, require_current_round=True)
@@ -217,6 +223,35 @@ class View:
                 or path.suffix.lower() not in ASSET_TYPES):
             raise ValueError("Expected a supported local evidence file")
         return path
+
+    def qa_artifacts(self, rows):
+        assets = []
+        pairs = {}
+        for row in rows:
+            path = self.artifact_path(row["path"])
+            asset = {key: row[key] for key in ("path", "title", "chapters") if key in row}
+            if "comparison" in row:
+                comparison = row["comparison"]
+                if not isinstance(comparison, dict):
+                    raise ValueError("A comparison needs an ID and a before or after side.")
+                identifier, side = comparison.get("id"), comparison.get("side")
+                if (not isinstance(identifier, str) or not re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", identifier)
+                        or side not in ("before", "after")):
+                    raise ValueError("A comparison needs an ID and a before or after side.")
+                pair = pairs.setdefault(identifier, {})
+                if side in pair:
+                    raise ValueError(f"Comparison {identifier} has more than one {side} item.")
+                kind = ASSET_TYPES[path.suffix.lower()].split("/")[0]
+                pair[side] = (path, kind)
+                asset["comparison"] = {"id": identifier, "side": side}
+            assets.append(asset)
+        for identifier, pair in pairs.items():
+            if pair.keys() != {"before", "after"}:
+                raise ValueError(f"Comparison {identifier} needs both a before and an after item.")
+            before, after = pair["before"], pair["after"]
+            if before[0] == after[0] or before[1] != after[1] or before[1] not in {"image", "video"}:
+                raise ValueError(f"Comparison {identifier} needs two distinct images or two distinct videos.")
+        return assets
 
     def artifact(self, name, revision):
         if self.kind != "qa-results":

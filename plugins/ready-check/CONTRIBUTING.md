@@ -34,7 +34,9 @@ npm run build
 ```
 
 Include `ui/dist/index.html` and the generated third-party notices in the change. The MCP server and local
-browser view serve this single file. Test a QA decision in each view when changing their shared controls.
+browser view serve this single file. In the target client, open a report, filter its scenarios, enlarge a
+screenshot and play and seek through an actual QA recording. Check before/after pairs on a narrow and a wide
+view, download an artifact, and open the Markdown and HTML report links from the chat reply.
 
 ## Pull requests
 

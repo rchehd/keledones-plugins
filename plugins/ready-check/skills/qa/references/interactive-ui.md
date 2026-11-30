@@ -2,8 +2,9 @@
 
 ## QA results
 
-Record the current `Round: <number>` in the task report. Post the result with the packaged
-[Markdown QA template](../../../templates/qa-results.md): replace placeholders with verified results and
+Record the current `Round: <number>` in the task report and prepare one `report.json` for that round. Post the
+result with the packaged [Markdown QA template](../../../templates/qa-results.md): use the scenario data from
+the Markdown export, replace remaining placeholders with verified results and
 artifact links, keep section order and IDs, translate displayed status labels and captions to the chat language,
 and repeat the scenario block by ID, failed cases first. Count every case once by recorded status. A failed case
 gets its finding ID, impact, brief steps and decisive evidence; a case that did not run says why in the actual
@@ -12,12 +13,12 @@ explicitly.
 
 Use the [client's supported preview format](evidence.md#share-files-with-the-user) for selected screenshots, a
 regular file or replay link beside each selected recording, an inline player when supported, and keep the task
-report link in the message. Prepare the local HTML report from the same results when the round has screenshots
-or recordings.
+report link in the message. The widget and local HTML report use the same prepared results as the Markdown export.
 
-### Local HTML report
+### Prepare the results
 
-Write a UTF-8 JSON input beside the existing report with `locale` set to the report language tag. The viewer has
+Write a UTF-8 JSON input beside the existing report with `locale` set to the report language chosen from the
+[conversation](../../check/references/report-language.md), for example `en`, `uk` or `ru`. The viewer has
 labels for English, Ukrainian and Russian; for another language copy the `en` object from
 [the QA labels](../../../ui/qa-labels.json) into the input's `labels` and translate every value, keeping keys.
 Write every displayed title, expected and actual result, caption, video chapter, coverage note and limitation in
@@ -32,12 +33,15 @@ This example uses English:
 {
   "locale": "en",
   "round": 1,
+  "environment": "Test tenant · Chromium",
+  "duration_seconds": 21.8,
   "scenarios": [{
     "id": "QA-001",
     "title": "Save the display name",
     "kind": "browser",
     "category": "user-flow",
     "status": "PASS",
+    "elapsed": 3.1,
     "expected": "The saved name remains after reloading.",
     "actual": "The name remained after reloading.",
     "artifacts": [
@@ -49,27 +53,60 @@ This example uses English:
 }
 ```
 
+Include the measured wall-clock `duration_seconds` when available. Use seconds for a scenario's `elapsed`.
+For failures include observed `steps` and the test's `location` when known.
+
 List only approved evidence files under `evidence/`, with distinct paths per round and attempt; chapter
 positions are seconds from the start of the retained clip. Redact sensitive data. Link trace files, replay HTML
 and logs from the local task report.
 
-For a before/after comparison list both screenshots, clips or pairs under the same scenario, labeled `Before` or
-`After` in the user's language (add the original round or attempt if it differs). For a retest, select the
-original failed evidence explicitly in the current round and pair it with the fresh evidence; keep the originals
-in their attempt directories.
+To show a regression or retest comparison, list both artifacts under the same scenario. Give them the same
+`comparison.id` and mark their `comparison.side` as `before` or `after`. Use separate comparison IDs for
+screenshot and recording pairs. Include two distinct files of the same media kind per pair. Leave other evidence
+untagged. Use descriptive titles in the user's language and name the original round or attempt when relevant.
+For a retest, pair the original failed evidence with the fresh evidence and keep both in their attempt directories.
 
-Prepare the HTML report and start the loopback server in a background command:
+```json
+[
+  {"path": "evidence/round-1/save.png", "title": "Save failed in round 1",
+   "comparison": {"id": "save-screen", "side": "before"}},
+  {"path": "evidence/round-2/save.png", "title": "Save succeeded in round 2",
+   "comparison": {"id": "save-screen", "side": "after"}}
+]
+```
+
+Save `report.json` beside the task report and prepare it once:
 
 ```text
-<python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-results --input <report-relative.json>
+<python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-results --input report.json
+<python> <plugin>/scripts/ready-check.py ui markdown --project <repo> --task <task-id> --view qa-results
+```
+
+The Markdown export uses links relative to the task report directory. Resolve them for chat using the client's
+file delivery format. Keep the existing task report as the record of the round, gate and decisions.
+
+### Open the report
+
+When available, call the `ready-ui` MCP tool `show_qa_report` with the repository path as `project` and the
+current task ID as `task`. The widget opens inline in MCP Apps clients.
+Short supported recordings load when clicked and use the browser's media controls. Open a screenshot or a
+comparison to enlarge it. On narrow views, switch between Before and After in the comparison preview. Use
+the download icon beside each artifact to save its original file.
+
+In your final chat reply below the widget, include the `report.md` and HTML links returned by the tool on
+one line. Use the same links if the client only shows a text result. In Cursor, use native chat links. In
+Claude Code, also [share the Markdown file](evidence.md#share-files-with-the-user) with `SendUserFile` in
+render mode when the tool is available. Use a brief status line if needed. The chat client controls where
+its links open. If the tool is unavailable or returns no HTML link, start the loopback server in the background:
+
+```text
 <python> <plugin>/scripts/ready-check.py ui serve --project <repo> --task <task-id> --view qa-results
 ```
 
-Add the printed URL as a regular Markdown link and [share the report](evidence.md#share-files-with-the-user)
-where the client supports it. The URL is local and time limited, so include the task report path; for a user on
-another machine or a remote client, say where the report is stored. When asked to open the report and the
-client's visible browser can reach it, open the URL there (this does not rerun QA). Prepare the latest round
-before creating a new link and report any preparation or server error in chat.
+Add the printed URL as a regular Markdown link alongside the saved `report.md`. The URL is local and time
+limited, so for a user on another machine or a remote client, say where the report is stored. When asked to
+open the report and the client's visible browser can reach it, open the URL there (this does not rerun QA).
+Prepare the latest round before creating a new link and report any preparation or server error in chat.
 
 Handle retest, false-positive investigation and comment drafts in chat. Retest starts a new QA round under the
 existing recheck rules; investigate the original round before reclassifying a result; prepare a comment through

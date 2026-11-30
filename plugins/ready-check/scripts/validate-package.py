@@ -215,7 +215,7 @@ def dependencies(root):
 def entry_points(root):
     for name in ("doctor.sh", "check-static.sh", "check-profile.py", "setup.sh", "setup.py", "dependency_support.py", "profile_selection.py",
                  "process_support.py", "profile_runtime.py", "managed_storage.py", "git_exclude.py", "reports.py", "mcp.py", "mcp.mjs",
-                 "ui.py", "ui_state.py", "phpstorm_mcp.py",
+                 "ui.py", "ui-mcp.py", "ui_state.py", "phpstorm_mcp.py",
                  "ready-check.py", "playwright.sh", "playwright.py", "project.py", "settings.py", "detect.py", "logs.py",
                  "tasks.py", "answers.py", "hook.py", "hook_state.py", "offers.py", "fingerprint.py", "consent.py", "uninstall.py", "rules.py", "a11y.py", "qa-gate.py", "qa-record.py", "qa_evidence.py", "customize.py", "draft_template.py", "summary.py", "feedback.py", "reflect_collect.py", "publication.py"):
         resource(root, root, "scripts/" + name)
@@ -228,9 +228,10 @@ def entry_points(root):
     for manifest in (".mcp.json", ".cursor-plugin/plugin.json", ".codex-plugin/plugin.json"):
         servers = read_json(root / manifest).get("mcpServers", {})
         require("ready-playwright" in servers, f"{manifest} must bundle Playwright MCP")
+        require("ready-ui" in servers, f"{manifest} must bundle the QA report widget")
     resource(root, root, "ui/reflect-labels.json")
     digest = hashlib.sha256()
-    for name in ("index.html", "ui.js", "ui.css", "qa-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"):
+    for name in ("index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"):
         source = resource(root, root, "ui/" + name).read_text(encoding="utf-8")
         digest.update(name.encode() + b"\0" + source.encode() + b"\0")
     bundle = resource(root, root, "ui/dist/index.html").read_text(encoding="utf-8")

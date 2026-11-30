@@ -24,6 +24,20 @@
     "noMedia": "No media evidence.",
     "screenshot": "Screenshot",
     "staleEvidence": "The evidence could not be loaded. Reopen the current QA round.",
+    "presentation": {
+      "all": "All tests", "total": "Total", "duration": "Duration", "filter": "Filter scenarios",
+      "empty": "No scenarios match this filter.", "steps": "Steps to reproduce", "play": "Play recording",
+      "coverage": "Requirements coverage", "limitations": "Deviations and remaining risks",
+      "localReport": "Open full report", "close": "Close",
+      "loadingMedia": "Loading evidence…", "mediaError": "Evidence unavailable in this view.",
+      "other": "Other"
+    },
+    "media": {
+      "before": "Before", "after": "After", "compare": "Compare before and after",
+      "viewRecording": "Enlarge video", "fullscreen": "Full screen", "exitFullscreen": "Exit full screen",
+      "fullscreenUnavailable": "Full screen is unavailable here. You can continue in this preview."
+    },
+    "downloads": {"label": "Download"},
     "statuses": {
       "PASS": "Passed",
       "FAIL": "Failed",
@@ -65,7 +79,21 @@
     "artifact": "Переглянути доказ",
     "screenshot": "Скріншот",
     "noMedia": "Медіадоказів немає.",
-    "staleEvidence": "Не вдалося завантажити доказ. Відкрий поточний раунд QA ще раз."
+    "staleEvidence": "Не вдалося завантажити доказ. Відкрий поточний раунд QA ще раз.",
+    "presentation": {
+      "all": "Усі тести", "total": "Усього", "duration": "Тривалість", "filter": "Фільтр сценаріїв",
+      "empty": "За цим фільтром сценаріїв немає.", "steps": "Кроки відтворення", "play": "Відтворити запис",
+      "coverage": "Покриття вимог", "limitations": "Відхилення й залишкові ризики",
+      "localReport": "Відкрити повний звіт", "close": "Закрити",
+      "loadingMedia": "Завантажуємо доказ…", "mediaError": "Доказ недоступний у цьому вікні.",
+      "other": "Інші"
+    },
+    "media": {
+      "before": "До", "after": "Після", "compare": "Порівняти до і після",
+      "viewRecording": "Збільшити відео", "fullscreen": "На весь екран", "exitFullscreen": "Вийти з повноекранного режиму",
+      "fullscreenUnavailable": "Повноекранний режим тут недоступний. Можна продовжити перегляд у цьому вікні."
+    },
+    "downloads": {"label": "Завантажити"}
   },
   "ru": {
     "qaResults": "Результаты QA",
@@ -99,6 +127,20 @@
     "artifact": "Посмотреть материалы",
     "screenshot": "Скриншот",
     "noMedia": "Скриншотов и видео нет.",
-    "staleEvidence": "Не удалось загрузить материалы. Открой текущий раунд QA заново."
+    "staleEvidence": "Не удалось загрузить материалы. Открой текущий раунд QA заново.",
+    "presentation": {
+      "all": "Все тесты", "total": "Всего", "duration": "Длительность", "filter": "Фильтр сценариев",
+      "empty": "По этому фильтру нет сценариев.", "steps": "Шаги воспроизведения", "play": "Смотреть запись",
+      "coverage": "Покрытие требований", "limitations": "Отклонения и оставшиеся риски",
+      "localReport": "Открыть полный отчёт", "close": "Закрыть",
+      "loadingMedia": "Загружаем материалы…", "mediaError": "Материал недоступен в этом окне.",
+      "other": "Другие"
+    },
+    "media": {
+      "before": "До", "after": "После", "compare": "Сравнить до и после",
+      "viewRecording": "Увеличить видео", "fullscreen": "На весь экран", "exitFullscreen": "Выйти из полноэкранного режима",
+      "fullscreenUnavailable": "Полноэкранный режим здесь недоступен. Можно продолжить просмотр в этом окне."
+    },
+    "downloads": {"label": "Скачать"}
   }
 }

@@ -1,4 +1,5 @@
 import base64
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 
 PLUGIN = Path(__file__).resolve().parent.parent
@@ -17,7 +19,7 @@ import git_exclude
 from reports import prepare
 from reflect_collect import view_feedback
 from setup import enable_phpstorm
-from ui import LocalView, html
+from ui import LocalView, html, qa_markdown
 from ui_state import View, reviewed_source
 
 
@@ -405,6 +407,127 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("qa-results", dict(data, labels=labels))
         self.assertEqual(view.current(require_current_round=True), snapshot)
         self.assertEqual(snapshot["data"]["labels"]["statuses"]["FAIL"], "Niepowodzenie")
+        labels.pop("media")
+        self.prepare("qa-results", dict(data, labels=labels))
+
+    def test_qa_results_keep_explicit_comparisons_and_reject_ambiguous_pairs(self):
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        for name in ("old.png", "new.png", "new.webm"):
+            (evidence / name).write_bytes(b"evidence")
+
+        def asset(name, side):
+            return dict(path="evidence/" + name, title=name,
+                        comparison=dict(id="save-screen", side=side))
+
+        def prepare_pair(*items):
+            return self.prepare("qa-results", dict(round=1, locale="uk",
+                                scenarios=[dict(id="QA-001", status="PASS", artifacts=list(items))]))
+
+        before, after = asset("old.png", "before"), asset("new.png", "after")
+        view, snapshot = prepare_pair(before, after)
+        data = snapshot["data"]
+        self.assertEqual(data["scenarios"][0]["artifacts"], [before, after])
+        self.assertIn("**До** · [old.png](evidence/old.png)", qa_markdown(data))
+        self.assertIn("**Після** · [new.png](evidence/new.png)", qa_markdown(data))
+        for items, message in [
+            ((before,), "both a before and an after"),
+            ((before, before), "more than one before"),
+            ((before, asset("old.png", "after")), "two distinct images"),
+            ((before, asset("new.webm", "after")), "two distinct images"),
+            ((before, asset("new.png", "unknown")), "before or after side"),
+        ]:
+            with self.subTest(items=items), self.assertRaisesRegex(ValueError, message):
+                prepare_pair(*items)
+        self.assertEqual(view.current(), snapshot)
+
+    def test_qa_widget_and_markdown_use_the_same_round_and_evidence(self):
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        (evidence / "listed clip.webm").write_bytes(b"clip")
+        (evidence / "private.webm").write_bytes(b"private")
+        (evidence / "saved.png").write_bytes(b"screenshot")
+        rows = [dict(id="QA-001", title="Save [record]", status="PASS", artifacts=[
+                    dict(path="evidence/saved.png", title="Saved state")]),
+                dict(id="QA-002", status="FAIL", steps=["Open the form"], artifacts=[
+                    dict(path="evidence/listed clip.webm", title="Recording")])]
+        _, snapshot = self.prepare("qa-results", dict(round=1, duration_seconds=7.5, scenarios=rows))
+        args = dict(project=str(self.project), task=self.task)
+        with subprocess.Popen([sys.executable, str(ENTRY), "ui-mcp"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, encoding="utf-8") as server:
+            def call(method, params=None):
+                server.stdin.write(json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params or {})) + "\n")
+                server.stdin.flush()
+                return json.loads(server.stdout.readline())
+
+            try:
+                call("initialize", {"protocolVersion": "2025-11-25"})
+                show, media, report_link = call("tools/list")["result"]["tools"]
+                self.assertEqual(media["_meta"]["ui"]["visibility"], ["app"])
+                self.assertEqual(report_link["_meta"]["ui"]["visibility"], ["app"])
+                self.assertEqual(report_link["inputSchema"]["required"], ["handle", "path"])
+                uri = show["_meta"]["ui"]["resourceUri"]
+                widget = call("resources/read", dict(uri=uri))["result"]["contents"][0]
+                self.assertEqual(widget["mimeType"], "text/html;profile=mcp-app")
+                self.assertIs(widget["_meta"]["ui"]["prefersBorder"], False)
+                self.assertIn('id="ready-check"', widget["text"])
+                shown = call("tools/call", dict(name=show["name"], arguments=args))["result"]
+                self.assertIn(f"[report.md]({self.report_file.as_posix()})", shown["content"][0]["text"])
+                data = shown["structuredContent"]
+                self.assertEqual(data["data"], snapshot["data"])
+                markdown = qa_markdown(data["data"])
+                self.assertLess(markdown.index("QA-002"), markdown.index("QA-001"))
+                self.assertIn(r"Save \[record\]", markdown)
+                self.assertIn("[Recording](evidence/listed%20clip.webm)", markdown)
+                self.assertIn("[Saved state](evidence/saved.png)", markdown)
+                media_uri = f"ready-check-media://evidence/{data['handle']}/evidence%2Flisted%20clip.webm"
+                clip = call("resources/read", dict(uri=media_uri))["result"]["contents"][0]
+                self.assertEqual(base64.b64decode(clip["blob"]), b"clip")
+                hidden = dict(handle=data["handle"], path="evidence/private.webm")
+                reply = call("tools/call", dict(name=media["name"], arguments=hidden))["result"]
+                self.assertTrue(reply["isError"])
+                self.report_revisions(round_number=2)
+                self.assertIn("Round changed", call("resources/read", dict(uri=media_uri))["error"]["message"])
+            finally:
+                server.stdin.close()
+                server.wait(timeout=5)
+
+    def test_qa_chat_links_use_the_report_language_and_download_url_refreshes(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        args = dict(project=str(self.project), task=self.task)
+        server = module.ReportServer()
+        artifact = "evidence/clip.webm"
+        (self.directory / "evidence").mkdir()
+        (self.directory / artifact).touch()
+        for locale, caption, label, passed in (
+            ("ru-RU", "Результаты QA", "Открыть полный отчёт", "Пройдено"),
+            ("en-US", "QA results", "Open full report", "Passed"),
+        ):
+            with self.subTest(locale=locale):
+                _, snapshot = self.prepare("qa-results", dict(round=1, locale=locale,
+                                           scenarios=[dict(id="QA-001", status="PASS", artifacts=[dict(path=artifact)])]))
+                original = "http://127.0.0.1:43001/#original"
+                updated = "http://127.0.0.1:43002/#updated"
+                with patch.object(module, "start", side_effect=[(original, None, None), (updated, None, None)]):
+                    shown = server.show(args)
+                    chat = shown["content"][0]["text"]
+                    self.assertIn(caption, chat)
+                    self.assertIn(f"[report.md]({self.report_file.as_posix()}) · [{label} (HTML)]({original})", chat)
+                    self.assertIn(passed, qa_markdown(snapshot["data"]))
+                    handle = shown["structuredContent"]["handle"]
+                    server.sessions[handle]["expires"] = 0
+                    refreshed = urlsplit(server.report_link(handle, artifact)["structuredContent"]["url"])
+                    self.assertEqual((refreshed.port, refreshed.path), (43002, "/asset"))
+                    self.assertEqual(parse_qs(refreshed.query)["access"], ["updated"])
+        with patch.object(module, "start", side_effect=OSError):
+            chat = server.show(args)["content"][0]["text"]
+            self.assertIn("[report.md]", chat)
+            self.assertNotIn("(HTML)", chat)
+        self.report_revisions(round_number=2)
+        with self.assertRaisesRegex(ValueError, "Round changed"):
+            server.report_link(handle, artifact)
 
     def test_loopback_requires_token_identity_and_serves_a_media_range(self):
         evidence = self.directory / "evidence"
@@ -449,6 +572,10 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertEqual(response.getheader("Content-Type"), "video/webm")
         self.assertEqual(response.getheader("Content-Range"), "bytes 2-5/10")
         self.assertEqual(response.read(), b"2345")
+        connection.request("GET", url + "&download=1")
+        response = connection.getresponse()
+        self.assertEqual(response.getheader("Content-Disposition"), "attachment; filename*=UTF-8''play.webm")
+        self.assertEqual(response.read(), b"0123456789")
         self.report_revisions(round_number=2)
         for route, headers in (("/state", {"Authorization": "Bearer " + server.token}), (url, {})):
             status, body = get(route, headers)

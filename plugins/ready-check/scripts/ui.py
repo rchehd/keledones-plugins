@@ -7,7 +7,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread, Timer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from project import toplevel
 from ui_state import IDE_STATUSES, VIEWS, View, reviewed_source
@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         header = self.headers.get("Authorization", "").removeprefix("Bearer ")
         return header.isascii() and secrets.compare_digest(header, self.server.token)
 
-    def respond(self, status, content_type, size):
+    def respond(self, status, content_type, size, download_name=None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(size))
@@ -54,6 +54,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        if download_name:
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(download_name, safe=""))
 
     def send_bytes(self, data, content_type, status=200, html_page=False):
         self.respond(status, content_type, len(data))
@@ -88,19 +90,20 @@ class Handler(BaseHTTPRequestHandler):
                 if self.server.revision is not None and revision != self.server.revision:
                     raise ValueError("This view is out of date. Open the current round or revision.")
                 path, media_type = self.server.view.artifact(query.get("name", [""])[0], revision)
-                self.send_asset(path, media_type)
+                download = query.get("download") == ["1"]
+                self.send_asset(path, media_type, path.name if download else None)
             else:
                 self.send_json({"error": "Resource unavailable"}, 404)
         except (OSError, ValueError, TypeError, KeyError) as error:
             if not isinstance(error, (BrokenPipeError, ConnectionResetError)):
                 self.send_json({"error": str(error)}, 400)
 
-    def send_asset(self, path, media_type):
+    def send_asset(self, path, media_type, download_name):
         with path.open("rb") as source:
             size = path.stat().st_size
             header = self.headers.get("Range")
             if not header:
-                self.respond(200, media_type, size)
+                self.respond(200, media_type, size, download_name)
                 self.send_header("Accept-Ranges", "bytes")
                 self.end_headers()
                 shutil.copyfileobj(source, self.wfile, length=64_000)
@@ -116,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.unsupported_range(size)
                 return
             remaining = end - start + 1
-            self.respond(206, media_type, remaining)
+            self.respond(206, media_type, remaining, download_name)
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
             self.send_header("Accept-Ranges", "bytes")
             self.end_headers()
@@ -154,9 +157,59 @@ def emit(data):
     print(json.dumps(data, ensure_ascii=False), flush=True)
 
 
+def markdown_text(value):
+    return re.sub(r"([\\`*_{}\[\]<>#+!|])", r"\\\1", " ".join(str(value).split()))
+
+
+def qa_labels(data):
+    translations = json.loads((ASSETS / "qa-labels.json").read_text(encoding="utf-8"))
+    locale = data.get("locale", "en").lower().split("-")[0]
+    return {**translations.get(locale, translations["en"]), **data.get("labels", {})}
+
+
+def qa_markdown(data):
+    labels = qa_labels(data)
+    words = labels["presentation"]
+    statuses = labels["statuses"]
+    title = markdown_text(data.get("title") or labels["qaResults"])
+    meta = [labels["round"] + " " + str(data["round"]), statuses.get(data.get("status"), data.get("status")),
+            data.get("environment")]
+    scenarios = sorted(data["scenarios"], key=lambda row: row.get("status") != "FAIL")
+    counts = [f"{words['total']} {len(scenarios)}"]
+    counts.extend(f"{label} {sum(row.get('status') == status for row in scenarios)}"
+                  for status, label in statuses.items() if any(row.get("status") == status for row in scenarios))
+    lines = [f"# {title}", "", " · ".join(markdown_text(item) for item in meta if item), "", " · ".join(counts)]
+    for row in scenarios:
+        status = row.get("status", "")
+        heading = " · ".join(markdown_text(item) for item in (row["id"], row.get("title"),
+                                                               statuses.get(status, status)) if item)
+        lines.extend(("", f"## {heading}", ""))
+        for key in ("expected", "actual"):
+            if row.get(key):
+                lines.append(f"- **{labels[key]}** {markdown_text(row[key])}")
+        steps = row.get("steps")
+        if steps:
+            lines.extend(("", f"**{words['steps']}**", ""))
+            for index, step in enumerate(steps if isinstance(steps, list) else [steps], 1):
+                lines.append(f"{index}. {markdown_text(step)}")
+        if row.get("location"):
+            lines.extend(("", markdown_text(row["location"])))
+        if row.get("artifacts"):
+            lines.append("")
+            for asset in row["artifacts"]:
+                caption = markdown_text(asset.get("title") or asset["path"])
+                side = asset.get("comparison", {}).get("side")
+                phase = f"**{labels['media'][side]}** · " if side else ""
+                lines.append(f"- {phase}[{caption}]({quote(asset['path'])})")
+    for key in ("coverage", "limitations"):
+        if data.get(key):
+            lines.extend(("", f"## {words[key]}", "", markdown_text(data[key])))
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Prepare or serve a Ready Check HTML report, read a saved decision, or capture a review snapshot.")
-    parser.add_argument("operation", choices=("snapshot", "prepare", "serve", "decision"))
+    parser.add_argument("operation", choices=("snapshot", "prepare", "serve", "decision", "markdown"))
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--task")
     parser.add_argument("--view", required=True, choices=VIEWS)
@@ -179,6 +232,10 @@ def main():
             if not args.input:
                 raise ValueError("View preparation requires --input")
             emit({"status": "PASS", **view.prepare(args.input)})
+        elif args.operation == "markdown":
+            if view.kind != "qa-results":
+                raise ValueError("Markdown export requires the QA results view.")
+            print(qa_markdown(view.current(require_current_round=True)["data"]))
         elif args.operation == "decision":
             current = view.current()
             decision = view.decision(current)
