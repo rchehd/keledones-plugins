@@ -5,11 +5,13 @@ import "./ui.css";
 import strings from "./qa-labels.json";
 import { renderDashboard } from "./dashboard.js";
 import { renderQA } from "./qa-view.js";
+import { renderReview } from "./review-view.js";
+import "./review.css";
 
 const main = document.getElementById("ready-check");
 const token = location.hash.slice(1);
 const app = window.parent !== window
-  ? new App({ name: "Ready Check QA", version: "1.0.0" })
+  ? new App({ name: "Ready Check", version: "1.0.0" })
   : null;
 const systemColor = matchMedia("(prefers-color-scheme: dark)");
 
@@ -112,10 +114,10 @@ async function downloadAppArtifact(value, asset) {
   return Boolean(decision && !decision.isError);
 }
 
-function render(value, previews = {}) {
+function render(value, meta) {
   resetMedia();
   const reflect = value.view === "reflect";
-  const locale = value.data.locale || (reflect ? navigator.language : "en");
+  const locale = typeof value.data.locale === "string" ? value.data.locale : (reflect ? navigator.language : "en");
   const defaults = labelsFor(locale);
   const custom = value.data.labels;
   labels = reflect ? defaults : { ...defaults, ...custom };
@@ -132,9 +134,22 @@ function render(value, previews = {}) {
     header.append(title, summary);
     main.append(header);
     renderDashboard(main, value.data);
+  } else if (value.view === "review") {
+    renderReview(main, value, labels, {
+      save: meta?.reviewHandle && app.getHostCapabilities()?.serverTools && (async (rows) => {
+        const reply = await app.callServerTool({ name: "submit_review_decisions", arguments: { handle: meta.reviewHandle, rows } },
+          { timeout: 10000 }).catch(() => null);
+        return reply?.structuredContent;
+      }),
+      send: async (text) => {
+        const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
+          { timeout: 5000 }).catch(() => null);
+        return Boolean(reply && !reply.isError);
+      },
+    });
   } else {
     renderQA(main, value, {
-      labels, locale, loadMedia: mediaLoader(value, previews),
+      labels, locale, loadMedia: mediaLoader(value, meta?.previews || {}),
       localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
       downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset)),
     });
@@ -165,11 +180,11 @@ function applyTheme(context = {}) {
 
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
-    if (isError || structuredContent?.view !== "qa-results") {
+    if (isError || !["qa-results", "review"].includes(structuredContent?.view)) {
       paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
       return;
     }
-    render(structuredContent, _meta?.previews);
+    render(structuredContent, _meta);
   };
   app.onhostcontextchanged = (context) => applyTheme(context);
   app.onteardown = async () => {

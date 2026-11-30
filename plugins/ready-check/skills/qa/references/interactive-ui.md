@@ -1,4 +1,4 @@
-# Ready Check QA results and evidence
+# Ready Check interactive reports
 
 ## QA results
 
@@ -121,9 +121,31 @@ Capture the source before inspecting code or running the static analysis that su
 ```
 
 Record the returned `reviewed_source` and the reviewed requirements revision with the findings in the
-report. Collect decisions in chat by finding ID. Before a fix, recapture the source and compare the branch
-and fingerprint with the reviewed snapshot. Compare the current requirements revision too. If either
-changed, refresh the findings and ask for a new decision.
+report. To show a review fix offer inline, save an input such as `review.json` beside `report.md` and run:
+
+```text
+<python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view review --input review.json
+```
+
+Use the actual `round`, `requirements_revision`, `reviewed_source`, localized `title` and `locale` (`en`,
+`uk` or `ru`), review `status`, and `findings`. Each finding needs its `id`, `title`, `description` and
+recorded `source`, `file` and `line` where available. Include `severity` (`critical`, `high`, `medium`,
+`low`) only if substantiated. A `snippet` can show the relevant lines or a proposed diff as plain text.
+Set `fixable: false` on findings that the current fix offer does not authorize. Optionally include `checks`
+as `{name, status}` rows for completed stages and `stats` with measured `files_reviewed`, `additions` and
+`deletions`. Omit unmeasured values.
+
+Call `ready-ui` tool `show_review_report` with `project` and `task`. Link `report.md` in the chat and let
+the user select decisions and submit them from the widget. The submit action is for the current session.
+When the widget is unavailable, use the [native question or chat flow](../../check/references/decision-questions.md).
+
+On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
+--task <task-id> --view review`. Match its task, round, revision and fix IDs to the user message. Apply only
+the saved `fix` items in the current scope and persist the other confirmed decisions with their reasons.
+Recapture the source before editing and compare the branch and fingerprint with the reviewed snapshot.
+Compare the requirements revision too. If either changed, refresh the findings and request a fresh decision.
+A saved selection without a user follow-up is pending. If the host cannot send the follow-up, the widget
+shows a message for the user to send in the same chat.
 
 ## Saved decisions from earlier versions
 

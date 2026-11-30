@@ -6,10 +6,11 @@ from time import monotonic
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from ui import TTL, emit, html, markdown_text, qa_labels, start
-from ui_state import ASSET_TYPES, View
+from ui_state import ASSET_TYPES, TRIAGE, View
 
 
 APP_URI = "ui://ready-check/qa-results.html"
+REVIEW_URI = "ui://ready-check/review.html"
 APP_MIME = "text/html;profile=mcp-app"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
@@ -17,6 +18,8 @@ PREVIEW_LIMIT = 256_000
 SHOW_TOOL = "show_qa_report"
 MEDIA_TOOL = "read_qa_media"
 REPORT_LINK_TOOL = "get_qa_report_link"
+SHOW_REVIEW_TOOL = "show_review_report"
+SUBMIT_REVIEW_TOOL = "submit_review_decisions"
 
 
 def tool(name, description, fields, metadata):
@@ -62,20 +65,24 @@ class ReportServer:
     def __init__(self):
         self.sessions = {}
 
-    def show(self, args):
-        view = View(args["project"], args["task"], "qa-results")
-        current = view.current(require_current_round=True)
+    def session(self, view, current):
         handle = secrets.token_urlsafe(24)
         if len(self.sessions) >= 8:
             old = self.sessions.pop(next(iter(self.sessions)))
             if old.get("close") and old["expires"] > monotonic():
                 old["close"]()
         session = dict(view=view, revision=current["revision"], expires=monotonic() + TTL)
+        self.sessions[handle] = session
+        return handle, session
+
+    def show(self, args):
+        view = View(args["project"], args["task"], "qa-results")
+        current = view.current(require_current_round=True)
+        handle, session = self.session(view, current)
         try:
             self.report_url(session)
         except OSError:
             pass
-        self.sessions[handle] = session
         url = session.get("url")
         labels = qa_labels(current["data"])
         outcomes = f"{labels['qaResults']} · {labels['round']} {current['data']['round']}"
@@ -89,6 +96,24 @@ class ReportServer:
         if previews:
             response["_meta"] = {"previews": previews}
         return response
+
+    def show_review(self, args):
+        view = View(args["project"], args["task"], "review")
+        current = view.current()
+        decision = view.decision(current)
+        handle, _ = self.session(view, current)
+        report = quote(view.path("report.md").as_posix(), safe="/:")
+        title = markdown_text(current["data"].get("title") or "Code review")
+        response = result(f"{title}\n\n[report.md]({report})", dict(current, decision=decision))
+        response["_meta"] = {"reviewHandle": handle}
+        return response
+
+    def submit_review(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "review" or session["expires"] <= monotonic():
+            raise ValueError("Reopen the current review before saving decisions.")
+        decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
+        return result("Review decisions saved.", decision)
 
     def report_url(self, session):
         if not session.get("url") or session["expires"] <= monotonic():
@@ -120,7 +145,7 @@ class ReportServer:
         return dict(mimeType=mime, blob=blob)
 
     def resource(self, uri):
-        if uri == APP_URI:
+        if uri in (APP_URI, REVIEW_URI):
             return dict(contents=[dict(uri=uri, mimeType=APP_MIME, text=html(), _meta={"ui": {"prefersBorder": False}})])
         if not isinstance(uri, str) or not uri.startswith(MEDIA_URI):
             raise ValueError("Unknown Ready Check resource.")
@@ -140,12 +165,22 @@ class ReportServer:
         if method == "tools/list":
             ui = {"resourceUri": APP_URI, "preferredModelDisplayMode": "inline"}
             private = {"resourceUri": APP_URI, "visibility": ["app"]}
+            review = {"resourceUri": REVIEW_URI, "preferredModelDisplayMode": "inline"}
+            submit = tool(SUBMIT_REVIEW_TOOL, "Save the user's decisions for the current review.",
+                          ["handle", "rows"], {"resourceUri": REVIEW_URI, "visibility": ["app"]})
+            submit["annotations"]["readOnlyHint"] = False
+            submit["inputSchema"]["properties"]["rows"] = dict(type="array", minItems=1, items=dict(
+                type="object", required=["id", "action"], additionalProperties=False, properties=dict(
+                    id={"type": "string"}, action={"type": "string", "enum": list(TRIAGE)},
+                    reason={"type": "string", "maxLength": 4000})))
             return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
                                     ["project", "task"], ui),
                                tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.",
                                     ["handle", "path"], private),
                                tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
-                                    ["handle", "path"], private)])
+                                    ["handle", "path"], private),
+                               tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
+                                    ["project", "task"], review), submit])
         if method == "tools/call":
             try:
                 args = params.get("arguments", {})
@@ -155,11 +190,16 @@ class ReportServer:
                     return result("QA evidence loaded.", self.media(args["handle"], args["path"]))
                 if params["name"] == REPORT_LINK_TOOL:
                     return self.report_link(args["handle"], args["path"])
+                if params["name"] == SHOW_REVIEW_TOOL:
+                    return self.show_review(args)
+                if params["name"] == SUBMIT_REVIEW_TOOL:
+                    return self.submit_review(args)
                 raise ValueError("Unknown Ready Check tool.")
             except (OSError, ValueError, TypeError, KeyError) as error:
                 return dict(content=[dict(type="text", text=str(error))], isError=True)
         if method == "resources/list":
-            return dict(resources=[dict(uri=APP_URI, name="Ready Check QA results", mimeType=APP_MIME)])
+            return dict(resources=[dict(uri=APP_URI, name="Ready Check QA results", mimeType=APP_MIME),
+                                   dict(uri=REVIEW_URI, name="Ready Check code review", mimeType=APP_MIME)])
         if method == "resources/templates/list":
             return dict(resourceTemplates=[dict(uriTemplate=MEDIA_URI + "{handle}/{path}", name="QA evidence")])
         if method == "resources/read":

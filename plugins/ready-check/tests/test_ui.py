@@ -89,6 +89,7 @@ class InteractiveViewTest(unittest.TestCase):
                     self.prepare("qa-plan", self.plan())
 
     def test_review_keeps_explicit_row_reasons(self):
+        self.report_revisions(round_number=2)
         payload = dict(round=2, requirements_revision=1, findings=[dict(id="F-001")],
                        reviewed_source=reviewed_source(self.project))
         view, snapshot = self.prepare("review", payload)
@@ -98,6 +99,7 @@ class InteractiveViewTest(unittest.TestCase):
         result = view.submit(dict(initial, rows=[dict(id="F-001", action="accept-risk", reason="Accepted in scope")]))
         self.assertEqual(result["rows"], [dict(id="F-001", action="accept-risk", reason="Accepted in scope")])
         self.assertEqual(view.decision(), result)
+        self.report_revisions(round_number=3)
         self.prepare("review", dict(payload, round=3))
         self.assertIsNone(view.decision())
         self.assertEqual(list(view_feedback(self.directory)), [dict(result["rows"][0], round=2)])
@@ -146,7 +148,7 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("review", payload)
         request = dict(action="triage", revision=snapshot["revision"], rows=[dict(id="F-001", action="fix")])
         self.assertEqual(view.submit(request)["requirements_revision"], 1)
-        self.report_file.write_text("# Ready Check\n\nRequirements revision: 2\n", encoding="utf-8")
+        self.report_revisions(requirements=2)
         with self.assertRaisesRegex(ValueError, "Requirements revision changed"):
             view.submit(request)
         with self.assertRaisesRegex(ValueError, "Requirements revision changed"):
@@ -156,6 +158,41 @@ class InteractiveViewTest(unittest.TestCase):
         _, current = self.prepare("review", dict(payload, requirements_revision=2))
         self.assertNotEqual(current["revision"], snapshot["revision"])
         self.assertIsNone(view.decision())
+
+    def test_review_mcp_saves_only_authorized_current_decisions(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        findings = [dict(id="F-001", source="Review"), dict(id="F-002", fixable=False)]
+        view, snapshot = self.prepare("review", dict(round=1, requirements_revision=1, findings=findings,
+                                      reviewed_source=reviewed_source(self.project), checks=[dict(name="Lint", status="PASS")]))
+        tools = {tool["name"]: tool for tool in server.dispatch("tools/list", {})["tools"]}
+        submit_tool = tools["submit_review_decisions"]
+        self.assertEqual(submit_tool["_meta"]["ui"]["visibility"], ["app"])
+        self.assertFalse(submit_tool["annotations"]["readOnlyHint"])
+        show_args = dict(project=str(self.project), task=self.task)
+        response = server.show_review(show_args)
+        self.assertEqual(response["structuredContent"]["data"], snapshot["data"])
+        self.assertIn("[report.md]", response["content"][0]["text"])
+        handle = response["_meta"]["reviewHandle"]
+
+        def submit(rows):
+            return server.dispatch("tools/call", dict(name="submit_review_decisions", arguments=dict(handle=handle, rows=rows)))
+
+        fix = dict(id="F-001", action="fix")
+        accepted = dict(id="F-002", action="accept-risk", reason="Known trade-off")
+        self.assertTrue(submit([dict(id="F-002", action="fix")])["isError"])
+        self.assertTrue(submit([dict(id="F-002", action="accept-risk")])["isError"])
+        self.assertTrue(submit([dict(id="F-999", action="fix")])["isError"])
+        self.assertIsNone(view.decision())
+        saved = submit([fix, accepted])["structuredContent"]
+        self.assertEqual(saved["rows"], [dict(fix, source="Review", reason=""), accepted])
+        self.assertEqual(submit([fix, accepted])["structuredContent"], saved)
+        self.assertEqual(server.show_review(show_args)["structuredContent"]["decision"], saved)
+        self.assertTrue(submit([fix])["isError"])
+        self.report_revisions(round_number=2)
+        self.assertIn("Round changed", submit([fix, accepted])["content"][0]["text"])
 
     @unittest.skipIf(sys.platform == "win32", "This case changes POSIX executable permissions")
     def test_review_snapshot_tracks_git_modes_and_is_stable_across_staging(self):
@@ -462,7 +499,7 @@ class InteractiveViewTest(unittest.TestCase):
 
             try:
                 call("initialize", {"protocolVersion": "2025-11-25"})
-                show, media, report_link = call("tools/list")["result"]["tools"]
+                show, media, report_link, *_ = call("tools/list")["result"]["tools"]
                 self.assertEqual(media["_meta"]["ui"]["visibility"], ["app"])
                 self.assertEqual(report_link["_meta"]["ui"]["visibility"], ["app"])
                 self.assertEqual(report_link["inputSchema"]["required"], ["handle", "path"])

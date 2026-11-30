@@ -210,7 +210,13 @@ offer below.
 When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report
 and post the findings covered by the offer in a standalone chat message, with IDs and evidence, following
 [decisions during Ready Check](references/decision-questions.md). The current review or QA results message
-already counts when it contains all of them. When they do not fit in a few lines, use the
+already counts when it contains all of them. For a review fix offer in a client that renders MCP Apps, use the
+[review widget](../qa/references/interactive-ui.md#review-and-static-findings) for per-finding decisions
+and fixing in the current session. Read and match the saved decisions when the user submits them from the
+widget. That explicit action is approval for the saved fix IDs in this session.
+
+Use a question or chat when the widget is unavailable or the user wants a different execution option. When
+the findings do not fit in a few lines, use the
 [long-context flow](references/decision-questions.md#long-context); otherwise call the native question tool. Name
 the finding IDs and ask once, in the user's language, how to proceed:
 

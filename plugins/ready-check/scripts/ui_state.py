@@ -22,14 +22,14 @@ DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
 VIEW_FIELDS = {
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment"),
-    "review": ("findings", "reviewed_source", "requirements_revision"),
+    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats"),
 }
 ROW_FIELDS = {
     "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
                 "environment", "preconditions", "execution", "test_data", "cleanup", "recording_scope",
                 "kind", "category"),
     "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location"),
-    "review": ("description", "severity", "source", "file", "line", "snippet", "blocking"),
+    "review": ("description", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
 }
 
 
@@ -145,7 +145,9 @@ class View:
         if not positive_number(data.get("round")):
             raise ValueError("A positive round is required")
         if self.kind == "review":
-            indexed(data.get("findings"), r"F-\d{3,}")
+            findings = indexed(data.get("findings"), r"F-\d{3,}")
+            if any("fixable" in item and type(item["fixable"]) is not bool for item in findings.values()):
+                raise ValueError("Each review finding's fixable field must be a boolean")
             if "reviewed_source" not in data:
                 raise ValueError("The findings need the source snapshot captured before inspection.")
             if not positive_number(data.get("requirements_revision")):
@@ -180,7 +182,7 @@ class View:
         if self.kind == "review":
             if data.get("reviewed_source") != reviewed_source(self.root):
                 raise ValueError("The review source snapshot is stale. Refresh the findings before using this view.")
-            fields = [("requirements_revision", "Requirements revision")]
+            fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
         elif self.kind == "qa-plan":
             fields = [("requirements_revision", "Requirements revision"), ("qa_plan_revision", "QA plan revision")]
         elif self.kind == "qa-results" and require_current_round:
@@ -385,6 +387,8 @@ class View:
             choice = row.get("action")
             if choice not in TRIAGE:
                 raise ValueError("Unsupported review action")
+            if choice == "fix" and not findings[identifier].get("fixable", True):
+                raise ValueError(f"{identifier} is not available for a fix")
             decisions.append(dict(id=identifier, action=choice,
                                   reason=note(row.get("reason", ""), choice != "fix")))
             source = findings[identifier].get("source")
