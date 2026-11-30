@@ -23,6 +23,12 @@ older than the approval in `evidence_before_approval`, except for a carried-over
 verdict. Never edit a plan file after showing it; a changed plan is a new revision file.
 `missing_evidence`, `evidence_before_approval` and an `UNVERIFIED` approval change `PASS` to `INCOMPLETE`;
 an observed `FAIL` stays `FAIL`.
+
+For approval through the QA plan widget, set `approval.plan` to the approved plan file and
+`approval.decision_revision` to the saved widget decision revision. The gate checks the saved approval and
+uses its timestamp even when task capture is off. Include the current round and keep unselected cases
+`NOT_RUN`. An unchanged plan approval can be carried to a later round under the existing retest rules.
+
 When the approved plan makes video mandatory, include the current `round` and set `recording_required: true`
 on the required scenario. Use [`qa-record --finish-video`](evidence.md#create-a-replay-and-hand-off-from-qa)
 with the actual outcome of the recorded attempt. Set `attempt` and `recording` on its result from the

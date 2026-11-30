@@ -122,9 +122,10 @@ every `QA-ID` in risk order. Include the effective browser mode for interactive 
 will be recorded, with capture method and retention (say when none is proposed). In later rounds mark cases to
 rerun and cite the prior round for carried-over evidence. Mark empty sections explicitly.
 
-Show the plan in a standalone message and ask for approval with the
-[long-context flow](../check/references/decision-questions.md#long-context). Never ask for approval of a plan the
-user cannot see. Ask “Approve the QA plan for round N, revision R?” with “Approve” and “Suggest changes.”
+Show the [QA plan widget](references/interactive-ui.md#qa-plan-and-approval) and link the Markdown plan in chat.
+If the widget is unavailable, show the plan in a standalone message and ask for approval with the
+[long-context flow](../check/references/decision-questions.md#long-context), using the choices “Approve” and
+“Suggest changes.” Never ask for approval of a plan the user cannot see.
 Only an explicit approval of the shown plan counts; "up to you", silence or an answer to another question is
 not approval, so ask again. When video is proposed, get an explicit yes or no for the listed recordings in the
 same approval step.

@@ -1,22 +1,10 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
+import { button, indicator, node, radioChoices, showHandoff } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
 const stateIcons = { PASS: "✓", FAIL: "×", BLOCKED: "!", INCOMPLETE: "!" };
-
-function node(tag, text, className) {
-  const item = document.createElement(tag);
-  if (text !== undefined) item.textContent = text;
-  if (className) item.className = className;
-  return item;
-}
-
-function button(text, className) {
-  const control = node("button", text, className);
-  control.type = "button";
-  return control;
-}
 
 function severity(row) {
   const value = String(row.severity || "").toLowerCase();
@@ -27,12 +15,6 @@ function status(text, code) {
   const label = node("span", text, "review-status");
   label.dataset.state = code;
   return label;
-}
-
-function indicator() {
-  const chevron = node("span", undefined, "qa-chevron");
-  chevron.setAttribute("aria-hidden", "true");
-  return chevron;
 }
 
 function metadata(data, words, common) {
@@ -97,27 +79,16 @@ function finding(row, words, editable, changed, saved) {
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
   const rowDecision = { id: row.id, action: "", reason: "" };
   if (editable) {
-    const choices = node("fieldset", undefined, "review-decision");
-    choices.setAttribute("aria-label", words.decision);
     const reason = node("textarea");
     reason.maxLength = 4000;
     reason.rows = 2;
     const explanation = node("label", words.reason, "review-reason");
     explanation.hidden = true;
     explanation.append(reason);
-    for (const action of [...actions, ""]) {
-      if (action === "fix" && row.fixable === false) continue;
-      const option = node("label");
-      const input = node("input");
-      input.type = "radio";
-      input.name = row.id;
-      input.value = action;
-      input.checked = !action;
-      option.append(input, node("span", action ? words[action] : words.undecided));
-      choices.append(option);
-    }
-    choices.addEventListener("change", (event) => {
-      const action = event.target.value;
+    const options = actions.filter((action) => action !== "fix" || row.fixable !== false)
+      .map((action) => [action, words[action]]);
+    options.push(["", words.undecided]);
+    const choices = radioChoices(row.id, words.decision, options, "", (action) => {
       rowDecision.action = action;
       explanation.hidden = !action || action === "fix";
       reason.required = !explanation.hidden;
@@ -180,23 +151,8 @@ export function renderReview(container, value, common, workflow) {
     submit.disabled = !selected.length || selected.some((row) => row.action !== "fix" && !row.reason.trim());
   }
 
-  async function continueReview(decision, send) {
-    const message = handoff(decision, words);
-    const sent = send && await workflow.send(message);
-    notice.textContent = sent ? words.sent : words.manual;
-    footer.replaceChildren(notice);
-    if (sent) return;
-    const prompt = node("textarea", undefined, "review-message");
-    prompt.value = message;
-    prompt.readOnly = true;
-    prompt.rows = 5;
-    prompt.setAttribute("aria-label", words.manual);
-    prompt.addEventListener("focus", () => prompt.select());
-    footer.append(prompt);
-  }
-
   if (value.decision) {
-    void continueReview(value.decision, false);
+    void showHandoff(footer, notice, words, handoff(value.decision, words));
   } else if (editable && rows.length) {
     footer.append(submit, notice);
     refresh();
@@ -212,7 +168,7 @@ export function renderReview(container, value, common, workflow) {
         refresh();
         return;
       }
-      await continueReview(decision, true);
+      await showHandoff(footer, notice, words, handoff(decision, words), workflow.send);
     });
   } else if (rows.length) {
     notice.textContent = words.chatOnly;

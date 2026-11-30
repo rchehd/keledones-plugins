@@ -78,15 +78,61 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("qa-plan", self.plan())
         approval = dict(action="approve", revision=snapshot["revision"], selected=["QA-001"], recordings=["QA-001"])
         view.submit(approval)
-        for requirements, plan, label in ((2, 1, "Requirements revision"), (1, 2, "QA plan revision")):
+        for requirements, plan, round_number, label in (
+            (2, 1, 1, "Requirements revision"), (1, 2, 1, "QA plan revision"), (1, 1, 2, "Round"),
+        ):
             with self.subTest(label=label):
-                self.report_revisions(requirements, plan)
+                self.report_revisions(requirements, plan, round_number)
                 with self.assertRaisesRegex(ValueError, label + " changed"):
                     view.submit(approval)
                 with self.assertRaisesRegex(ValueError, label + " changed"):
                     view.decision()
                 with self.assertRaisesRegex(ValueError, label + " changed"):
                     self.prepare("qa-plan", self.plan())
+
+    def test_plan_mcp_saves_optional_skips_and_explicit_video_choices(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        args = dict(project=str(self.project), task=self.task)
+        data = self.plan()
+        data["scenarios"].append(dict(id="QA-003", required=False, recording="Record the draft preview"))
+        view, snapshot = self.prepare("qa-plan", data)
+        with self.assertRaisesRegex(ValueError, "Markdown QA plan"):
+            server.show_plan(args)
+        (self.directory / "qa-plan-round-1-rev-1.md").write_text("# QA plan\n", encoding="utf-8")
+        shown = server.show_plan(args)
+        self.assertIn("[qa-plan-round-1-rev-1.md]", shown["content"][0]["text"])
+        tool = next(tool for tool in server.dispatch("tools/list", {})["tools"] if tool["name"] == "submit_qa_plan_decision")
+        self.assertEqual(tool["_meta"]["ui"]["visibility"], ["app"])
+        self.assertFalse(tool["annotations"]["readOnlyHint"])
+        handle = shown["structuredContent"]["handle"]
+
+        def submit(decision, view_handle=handle):
+            return server.dispatch("tools/call", dict(name="submit_qa_plan_decision",
+                                   arguments=dict(handle=view_handle, decision=decision)))
+
+        approval = dict(action="approve", selected=["QA-001", "QA-003"], recordings=["QA-001"],
+                        declined_recordings=["QA-003"], skip_reasons={"QA-002": "Run in the next round"})
+        self.assertTrue(submit(dict(approval, selected=["QA-003"], recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, declined_recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, skip_reasons={"QA-003": "Selected"}))["isError"])
+        self.assertIsNone(view.decision())
+        saved = submit(approval)["structuredContent"]
+        self.assertEqual(saved, dict(approval, view="qa-plan", task=self.task, revision=snapshot["revision"],
+                                     round=1, qa_plan_revision=1, requirements_revision=1))
+        self.assertEqual(view.decision(), saved)
+        self.assertEqual(server.show_plan(args)["structuredContent"]["decision"], saved)
+        self.report_revisions(plan=2)
+        self.prepare("qa-plan", dict(data, qa_plan_revision=2))
+        self.assertIn("out of date", submit(approval)["content"][0]["text"])
+        (self.directory / "qa-plan-round-1-rev-2.md").write_text("# Revised QA plan\n", encoding="utf-8")
+        current_handle = server.show_plan(args)["structuredContent"]["handle"]
+        revised = submit(dict(action="revise", feedback="Use an isolated account"), current_handle)["structuredContent"]
+        self.assertEqual((revised["action"], revised["feedback"], revised["qa_plan_revision"]),
+                         ("revise", "Use an isolated account", 2))
 
     def test_review_keeps_explicit_row_reasons(self):
         self.report_revisions(round_number=2)

@@ -1,5 +1,31 @@
 # Ready Check interactive reports
 
+## QA plan and approval
+
+Save `qa-plan-round-<N>-rev-<R>.md` as specified in the QA skill. Prepare a JSON view of the same plan beside
+it, for example `qa-plan.json`, with `locale`, `title`, `round`, `qa_plan_revision`, `requirements_revision`,
+and `scenarios` in plan order. Copy the scenario IDs, titles, required flags and reasons, steps, expected
+results, evidence and proposed recordings from that plan. When video is proposed, include its description
+as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
+
+```text
+<python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-plan --input qa-plan.json
+```
+
+Call `ready-ui` tool `show_qa_plan` with `project` and `task`. Link the returned Markdown plan below the widget.
+The widget lets the user skip optional scenarios with an optional reason, decide on proposed recordings,
+approve the selection, or request a revision. Use the existing approval flow when the widget is unavailable.
+
+For a widget follow-up from the user, read `ui decision --project <repo> --task <task-id> --view qa-plan`.
+Match its task, round, plan revision, decision revision and action to the user message, and compare the scenario
+and recording IDs when included. Confirm the requirements revision and current scope before executing.
+On approval, record the decision in the task report and use the saved decision revision in the
+[QA gate](gate.md). Run only the saved selected IDs and record only the explicitly approved recording IDs.
+Preserve skipped optional cases as `NOT_RUN`, with the reason when provided. An approval with no selected
+scenarios runs no tests. If the user requests changes, use the saved feedback to write the next plan revision
+and repeat approval. A saved decision without a corresponding user message stays pending. The widget shows a
+message to send manually when the host cannot send it.
+
 ## QA results
 
 Record the current `Round: <number>` in the task report and prepare one `report.json` for that round. Post the

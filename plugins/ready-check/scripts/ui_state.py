@@ -185,6 +185,8 @@ class View:
             fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
         elif self.kind == "qa-plan":
             fields = [("requirements_revision", "Requirements revision"), ("qa_plan_revision", "QA plan revision")]
+            if require_current_round:
+                fields.append(("round", "Round"))
         elif self.kind == "qa-results" and require_current_round:
             fields = [("round", "Round")]
         else:
@@ -267,7 +269,7 @@ class View:
     def decision(self, current=None):
         if self.kind == "reflect":
             return None
-        current = current or self.current()
+        current = current or self.current(require_current_round=self.kind == "qa-plan")
         if self.kind == "settings":
             pending = settings.pending_phpstorm_request(self.root)
             return pending if pending and pending["request_id"] == current["data"].get("phpstormRequestId") else None
@@ -309,7 +311,7 @@ class View:
             return self.submit_settings(request)
 
         with migration_lock(self.directory):
-            current = self.current()
+            current = self.current(require_current_round=self.kind == "qa-plan")
             if request.get("revision") != current["revision"]:
                 raise ValueError("This view is out of date. Open the current round or revision.")
             decision = self.validate(request, current["data"])
@@ -407,7 +409,18 @@ class View:
             mandatory = {key for key in planned if cases[key].get("recording_required")}
             if not required <= set(selected) or not mandatory <= set(recordings) <= planned:
                 raise ValueError("Select every required scenario and mandatory recording")
-            return dict(action=action, selected=selected, recordings=recordings)
+            decision = dict(action=action, selected=selected, recordings=recordings)
+            if "declined_recordings" in request:
+                declined = request["declined_recordings"]
+                if not valid_ids(declined, planned - set(recordings)) or set(declined) != planned - set(recordings):
+                    raise ValueError("Choose whether to record every selected scenario that proposes video")
+                decision["declined_recordings"] = declined
+            if "skip_reasons" in request:
+                reasons = request["skip_reasons"]
+                if not isinstance(reasons, dict) or not reasons.keys() <= cases.keys() - set(selected):
+                    raise ValueError("Skip reasons must refer to skipped optional scenarios")
+                decision["skip_reasons"] = {key: note(value, True) for key, value in reasons.items()}
+            return decision
         if action == "revise":
             edits = request.get("edits", {})
             if not isinstance(edits, dict) or not edits.keys() <= cases.keys():
@@ -415,9 +428,13 @@ class View:
             revised = {key: note(value, True) for key, value in edits.items()}
             additions = note(request.get("additions", ""))
             charter = note(request["charter"]) if "charter" in request else None
-            if not revised and not additions and charter is None:
+            feedback = note(request["feedback"], True) if "feedback" in request else None
+            if not revised and not additions and charter is None and feedback is None:
                 raise ValueError("Enter at least one change")
-            return dict(action=action, edits=revised, additions=additions, charter=charter)
+            decision = dict(action=action, edits=revised, additions=additions, charter=charter)
+            if feedback is not None:
+                decision["feedback"] = feedback
+            return decision
         if action == "cancel":
             return dict(action=action)
         raise ValueError("Choose a supported QA plan action")

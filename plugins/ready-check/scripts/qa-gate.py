@@ -10,6 +10,7 @@ import reports
 import settings
 import tasks
 from qa_evidence import RECORDING, capture_attempt, recording_digest
+from ui_state import View
 
 KINDS = {"browser", "mobile", "desktop", "api", "cli", "ci"}
 STATUSES = {"PASS", "FAIL", "INCOMPLETE", "NOT_RUN", "N/A"}
@@ -169,6 +170,42 @@ def approval_check(report, approval):
     return "VERIFIED", None, min(times)
 
 
+def widget_approval_check(report, approval, round_number, scenarios, results):
+    try:
+        revision = approval["decision_revision"]
+        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{64}", revision):
+            raise ValueError("An approval from the widget needs its saved decision revision")
+        view = View(report, report.name, "qa-plan")
+        if view.directory != report:
+            raise ValueError("The QA plan belongs to a different task directory")
+        current = view.current(revision)
+        data = current["data"]
+        if type(round_number) is not int or round_number < data["round"]:
+            raise ValueError("The saved QA plan approval belongs to a later round")
+        name = f"qa-plan-round-{data['round']}-rev-{data['qa_plan_revision']}.md"
+        plan = file_stat(report, name)
+        saved = view.decision(current)
+        proof = file_stat(report, view.decision_path(revision).name)
+        if (approval.get("plan") != name or not plan or not saved or saved["action"] != "approve"
+                or "declined_recordings" not in saved or not proof or proof.st_mtime < plan.st_mtime):
+            raise ValueError("No matching approval from the widget exists for this plan")
+        newer = newer_revision(report / name)
+        if newer:
+            raise ValueError(newer)
+        planned = by_id(data["scenarios"])
+        required = {key for key, row in planned.items() if row["required"]}
+        if not required <= scenarios.keys() <= planned.keys():
+            raise ValueError("QA gate scenarios must match the approved plan")
+        for key, row in scenarios.items():
+            if any(row.get(field, False) != planned[key].get(field, False) for field in ("required", "recording_required")):
+                raise ValueError(f"{key} does not match the approved requirements for this scenario")
+        if any(result.get("status") != "NOT_RUN" for key, result in results.items() if key not in saved["selected"]):
+            raise ValueError("Unselected scenarios must remain NOT_RUN")
+        return "VERIFIED", None, int(proof.st_mtime)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        return "UNVERIFIED", str(error), None
+
+
 def evidence_problems(report, items, approved, carried):
     missing, early = False, False
 
@@ -202,7 +239,11 @@ def gate(data, report):
     round_number = data.get("round")
     failures, pending, missing_recordings, cases = [], [], [], []
     missing_evidence, early_evidence = [], []
-    approval, approval_reason, approved = approval_check(report, data.get("approval"))
+    proposed_approval = data.get("approval")
+    if isinstance(proposed_approval, dict) and "decision_revision" in proposed_approval:
+        approval, approval_reason, approved = widget_approval_check(report, proposed_approval, round_number, scenarios, results)
+    else:
+        approval, approval_reason, approved = approval_check(report, proposed_approval)
 
     for case_id, scenario in scenarios.items():
         kind, required = scenario.get("kind"), scenario.get("required")

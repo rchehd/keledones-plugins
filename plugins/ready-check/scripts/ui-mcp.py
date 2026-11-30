@@ -11,6 +11,7 @@ from ui_state import ASSET_TYPES, TRIAGE, View
 
 APP_URI = "ui://ready-check/qa-results.html"
 REVIEW_URI = "ui://ready-check/review.html"
+PLAN_URI = "ui://ready-check/qa-plan.html"
 APP_MIME = "text/html;profile=mcp-app"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
@@ -20,6 +21,8 @@ MEDIA_TOOL = "read_qa_media"
 REPORT_LINK_TOOL = "get_qa_report_link"
 SHOW_REVIEW_TOOL = "show_review_report"
 SUBMIT_REVIEW_TOOL = "submit_review_decisions"
+SHOW_PLAN_TOOL = "show_qa_plan"
+SUBMIT_PLAN_TOOL = "submit_qa_plan_decision"
 
 
 def tool(name, description, fields, metadata):
@@ -31,6 +34,22 @@ def tool(name, description, fields, metadata):
 
 def result(text, data):
     return dict(content=[dict(type="text", text=text)], structuredContent=data)
+
+
+def plan_tool():
+    submit = tool(SUBMIT_PLAN_TOOL, "Save the user's approval or change request for the current QA plan.",
+                  ["handle", "decision"], {"resourceUri": PLAN_URI, "visibility": ["app"]})
+    ids = {"type": "array", "items": {"type": "string"}, "uniqueItems": True}
+    entry = {"type": "string", "maxLength": 4000}
+    approve = dict(action={"const": "approve"}, selected=ids, recordings=ids, declined_recordings=ids,
+                   skip_reasons={"type": "object", "additionalProperties": entry})
+    revise = dict(action={"const": "revise"}, feedback=entry)
+    submit["annotations"]["readOnlyHint"] = False
+    submit["inputSchema"]["properties"]["decision"] = {"oneOf": [
+        dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
+        for fields in (approve, revise)
+    ]}
+    return submit
 
 
 def encoded(path, limit):
@@ -113,6 +132,31 @@ class ReportServer:
         decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
         return result("Review decisions saved.", decision)
 
+    def show_plan(self, args):
+        view = View(args["project"], args["task"], "qa-plan")
+        current = view.current(require_current_round=True)
+        data = current["data"]
+        filename = f"qa-plan-round-{data['round']}-rev-{data['qa_plan_revision']}.md"
+        plan = view.path(filename)
+        if not plan.is_file() or not plan.stat().st_size:
+            raise ValueError("Save the current Markdown QA plan before opening it.")
+        handle, _ = self.session(view, current)
+        title = markdown_text(data.get("title") or "QA plan")
+        path = quote(plan.as_posix(), safe="/:")
+        return result(f"{title}\n\n[{filename}]({path})", dict(current, handle=handle, decision=view.decision(current)))
+
+    def submit_plan(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "qa-plan" or session["expires"] <= monotonic():
+            raise ValueError("Reopen the current QA plan before saving a decision.")
+        request = args["decision"]
+        if not isinstance(request, dict) or request.get("action") not in {"approve", "revise"}:
+            raise ValueError("Choose a supported QA plan action")
+        if request["action"] == "approve" and "declined_recordings" not in request:
+            raise ValueError("Choose whether to record every selected scenario that proposes video")
+        decision = session["view"].submit(dict(request, revision=session["revision"]))
+        return result("QA plan decision saved.", decision)
+
     def report_url(self, session):
         if not session.get("url") or session["expires"] <= monotonic():
             url, _, close = start(session["view"], revision=session["revision"])
@@ -143,7 +187,7 @@ class ReportServer:
         return dict(mimeType=mime, blob=blob)
 
     def resource(self, uri):
-        if uri in (APP_URI, REVIEW_URI):
+        if uri in (APP_URI, REVIEW_URI, PLAN_URI):
             return dict(contents=[dict(uri=uri, mimeType=APP_MIME, text=html(), _meta={"ui": {"prefersBorder": False}})])
         if not isinstance(uri, str) or not uri.startswith(MEDIA_URI):
             raise ValueError("Unknown Ready Check resource.")
@@ -164,6 +208,7 @@ class ReportServer:
             ui = {"resourceUri": APP_URI, "preferredModelDisplayMode": "inline"}
             private = {"resourceUri": APP_URI, "visibility": ["app"]}
             review = {"resourceUri": REVIEW_URI, "preferredModelDisplayMode": "inline"}
+            plan = {"resourceUri": PLAN_URI, "preferredModelDisplayMode": "inline"}
             submit = tool(SUBMIT_REVIEW_TOOL, "Save the user's decisions for the current review.",
                           ["handle", "rows"], {"resourceUri": REVIEW_URI, "visibility": ["app"]})
             submit["annotations"]["readOnlyHint"] = False
@@ -178,7 +223,9 @@ class ReportServer:
                                tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
                                     ["handle", "path"], private),
                                tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
-                                    ["project", "task"], review), submit])
+                                    ["project", "task"], review), submit,
+                               tool(SHOW_PLAN_TOOL, "Show the current QA plan and its Markdown link. Wait for explicit approval.",
+                                    ["project", "task"], plan), plan_tool()])
         if method == "tools/call":
             try:
                 args = params.get("arguments", {})
@@ -192,12 +239,17 @@ class ReportServer:
                     return self.show_review(args)
                 if params["name"] == SUBMIT_REVIEW_TOOL:
                     return self.submit_review(args)
+                if params["name"] == SHOW_PLAN_TOOL:
+                    return self.show_plan(args)
+                if params["name"] == SUBMIT_PLAN_TOOL:
+                    return self.submit_plan(args)
                 raise ValueError("Unknown Ready Check tool.")
             except (OSError, ValueError, TypeError, KeyError) as error:
                 return dict(content=[dict(type="text", text=str(error))], isError=True)
         if method == "resources/list":
             return dict(resources=[dict(uri=APP_URI, name="Ready Check QA results", mimeType=APP_MIME),
-                                   dict(uri=REVIEW_URI, name="Ready Check code review", mimeType=APP_MIME)])
+                                   dict(uri=REVIEW_URI, name="Ready Check code review", mimeType=APP_MIME),
+                                   dict(uri=PLAN_URI, name="Ready Check QA plan", mimeType=APP_MIME)])
         if method == "resources/templates/list":
             return dict(resourceTemplates=[dict(uriTemplate=MEDIA_URI + "{handle}/{path}", name="QA evidence")])
         if method == "resources/read":

@@ -6,6 +6,7 @@ import strings from "./qa-labels.json";
 import { renderDashboard } from "./dashboard.js";
 import { renderQA } from "./qa-view.js";
 import { renderReview } from "./review-view.js";
+import { renderQAPlan } from "./qa-plan-view.js";
 import "./review.css";
 
 const main = document.getElementById("ready-check");
@@ -114,6 +115,21 @@ async function downloadAppArtifact(value, asset) {
   return Boolean(decision && !decision.isError);
 }
 
+function decisionWorkflow(value, name, key) {
+  return {
+    save: value.handle && app?.getHostCapabilities()?.serverTools && (async (payload) => {
+      const request = { name, arguments: { handle: value.handle, [key]: payload } };
+      const reply = await app.callServerTool(request, { timeout: 10000 }).catch(() => null);
+      return reply?.structuredContent;
+    }),
+    send: async (text) => {
+      const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
+        { timeout: 5000 }).catch(() => null);
+      return Boolean(reply && !reply.isError);
+    },
+  };
+}
+
 function render(value, meta) {
   resetMedia();
   const reflect = value.view === "reflect";
@@ -135,18 +151,9 @@ function render(value, meta) {
     main.append(header);
     renderDashboard(main, value.data);
   } else if (value.view === "review") {
-    renderReview(main, value, labels, {
-      save: value.handle && app.getHostCapabilities()?.serverTools && (async (rows) => {
-        const reply = await app.callServerTool({ name: "submit_review_decisions", arguments: { handle: value.handle, rows } },
-          { timeout: 10000 }).catch(() => null);
-        return reply?.structuredContent;
-      }),
-      send: async (text) => {
-        const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
-          { timeout: 5000 }).catch(() => null);
-        return Boolean(reply && !reply.isError);
-      },
-    });
+    renderReview(main, value, labels, decisionWorkflow(value, "submit_review_decisions", "rows"));
+  } else if (value.view === "qa-plan") {
+    renderQAPlan(main, value, labels, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
   } else {
     renderQA(main, value, {
       labels, locale, loadMedia: mediaLoader(value, meta?.previews || {}),
@@ -180,7 +187,7 @@ function applyTheme(context = {}) {
 
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
-    if (isError || !["qa-results", "review"].includes(structuredContent?.view)) {
+    if (isError || !["qa-results", "review", "qa-plan"].includes(structuredContent?.view)) {
       paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
       return;
     }

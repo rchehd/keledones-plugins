@@ -153,6 +153,14 @@
 .review-submit:disabled { border-color: var(--qa-edge); background: var(--qa-wash); color: var(--qa-muted); cursor: default; }
 .review-panel :is(button, textarea, summary):focus-visible { outline: 2px solid var(--qa-focus); outline-offset: -2px; }
 
+.qa-plan-details { display: grid; gap: 7px; padding: 10px var(--review-pad); border-bottom: 1px solid var(--qa-edge); }
+.qa-plan-scenario[data-required="true"] { --review-tone: var(--qa-focus); }
+.qa-plan-fact h3 { font-size: .73rem; font-weight: 650; color: var(--qa-muted); }
+.qa-plan-fact :is(ul, ol) { margin: 0; padding-inline-start: 1.35rem; }
+.qa-plan-recording { display: grid; gap: 5px; }
+.qa-plan-recording:not(:first-child) { border-top: 1px solid var(--qa-edge); padding-top: 7px; }
+.qa-plan-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }
+
 @media (max-width: 420px) {
   .review-panel .review-finding > summary { grid-template-columns: 6px minmax(0, 1fr) 8px; gap: 3px 8px; }
   .review-finding .qa-chevron { grid-column: 3; grid-row: 1; }
