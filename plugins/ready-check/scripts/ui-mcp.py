@@ -104,9 +104,7 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         title = markdown_text(current["data"].get("title") or "Code review")
-        response = result(f"{title}\n\n[report.md]({report})", dict(current, decision=decision))
-        response["_meta"] = {"reviewHandle": handle}
-        return response
+        return result(f"{title}\n\n[report.md]({report})", dict(current, handle=handle, decision=decision))
 
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])

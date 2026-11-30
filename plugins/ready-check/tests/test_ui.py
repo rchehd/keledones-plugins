@@ -175,7 +175,7 @@ class InteractiveViewTest(unittest.TestCase):
         response = server.show_review(show_args)
         self.assertEqual(response["structuredContent"]["data"], snapshot["data"])
         self.assertIn("[report.md]", response["content"][0]["text"])
-        handle = response["_meta"]["reviewHandle"]
+        handle = response["structuredContent"]["handle"]
 
         def submit(rows):
             return server.dispatch("tools/call", dict(name="submit_review_decisions", arguments=dict(handle=handle, rows=rows)))

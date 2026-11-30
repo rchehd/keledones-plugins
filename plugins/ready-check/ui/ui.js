@@ -136,8 +136,8 @@ function render(value, meta) {
     renderDashboard(main, value.data);
   } else if (value.view === "review") {
     renderReview(main, value, labels, {
-      save: meta?.reviewHandle && app.getHostCapabilities()?.serverTools && (async (rows) => {
-        const reply = await app.callServerTool({ name: "submit_review_decisions", arguments: { handle: meta.reviewHandle, rows } },
+      save: value.handle && app.getHostCapabilities()?.serverTools && (async (rows) => {
+        const reply = await app.callServerTool({ name: "submit_review_decisions", arguments: { handle: value.handle, rows } },
           { timeout: 10000 }).catch(() => null);
         return reply?.structuredContent;
       }),
