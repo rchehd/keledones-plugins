@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
-const inputs = ["index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"];
+const inputs = ["index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "review-view.js", "review-code.js",
+  "review.css", "review-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"];
 
 function revisionTag() {
   return {

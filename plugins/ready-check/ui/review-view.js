@@ -1,4 +1,5 @@
 import translations from "./review-labels.json";
+import { reviewCode } from "./review-code.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
@@ -91,40 +92,35 @@ function finding(row, words, editable, changed, saved) {
   body.append(context);
   if (row.description) body.append(node("p", row.description, "review-description"));
   if (typeof row.snippet === "string" && row.snippet.trim()) {
-    const snippet = node("pre");
-    snippet.setAttribute("aria-label", words.snippet);
-    const code = node("code");
-    for (const line of row.snippet.split("\n")) {
-      const item = node("span", line + "\n");
-      if (line.startsWith("+") && !line.startsWith("+++")) item.dataset.change = "added";
-      if (line.startsWith("-") && !line.startsWith("---")) item.dataset.change = "removed";
-      code.append(item);
-    }
-    snippet.append(code);
-    body.append(node("h3", words.snippet), snippet);
+    body.append(node("h3", words.snippet), reviewCode(row.snippet, row.file, words));
   }
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
   const rowDecision = { id: row.id, action: "", reason: "" };
   if (editable) {
-    const choices = node("label", words.decision, "review-decision");
-    const select = node("select");
-    for (const action of ["", ...actions]) {
-      if (action === "fix" && row.fixable === false) continue;
-      const option = node("option", action ? words[action] : words.undecided);
-      option.value = action;
-      select.append(option);
-    }
-    choices.append(select);
+    const choices = node("fieldset", undefined, "review-decision");
+    choices.setAttribute("aria-label", words.decision);
     const reason = node("textarea");
     reason.maxLength = 4000;
     reason.rows = 2;
     const explanation = node("label", words.reason, "review-reason");
     explanation.hidden = true;
     explanation.append(reason);
-    select.addEventListener("change", () => {
-      const action = select.value;
+    for (const action of [...actions, ""]) {
+      if (action === "fix" && row.fixable === false) continue;
+      const option = node("label");
+      const input = node("input");
+      input.type = "radio";
+      input.name = row.id;
+      input.value = action;
+      input.checked = !action;
+      option.append(input, node("span", action ? words[action] : words.undecided));
+      choices.append(option);
+    }
+    choices.addEventListener("change", (event) => {
+      const action = event.target.value;
       rowDecision.action = action;
       explanation.hidden = !action || action === "fix";
+      reason.required = !explanation.hidden;
       decision.textContent = action ? words[action] : "";
       if (!action) rowDecision.reason = reason.value = "";
       changed();
@@ -205,7 +201,7 @@ export function renderReview(container, value, common, workflow) {
     footer.append(submit, notice);
     refresh();
     submit.addEventListener("click", async () => {
-      const controls = findings.querySelectorAll("select, textarea");
+      const controls = findings.querySelectorAll("input, textarea");
       for (const control of [submit, ...controls]) control.disabled = true;
       notice.textContent = words.saving;
       const payload = decisions().map(({ id, action, reason }) => ({ id, action, reason: action === "fix" ? "" : reason.trim() }));

@@ -231,7 +231,9 @@ def entry_points(root):
         require("ready-ui" in servers, f"{manifest} must bundle the QA report widget")
     resource(root, root, "ui/reflect-labels.json")
     digest = hashlib.sha256()
-    for name in ("index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"):
+    for name in ("index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "review-view.js", "review-code.js",
+                 "review.css", "review-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json",
+                 "package-lock.json"):
         source = resource(root, root, "ui/" + name).read_text(encoding="utf-8")
         digest.update(name.encode() + b"\0" + source.encode() + b"\0")
     bundle = resource(root, root, "ui/dist/index.html").read_text(encoding="utf-8")

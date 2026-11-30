@@ -131,6 +131,7 @@ Use the actual `round`, `requirements_revision`, `reviewed_source`, localized `t
 `uk` or `ru`), review `status`, and `findings`. Each finding needs its `id`, `title`, `description` and
 recorded `source`, `file` and `line` where available. Include `severity` (`critical`, `high`, `medium`,
 `low`) only if substantiated. A `snippet` can show the relevant lines or a proposed diff as plain text.
+Keep unified diff hunk headers when available so the widget can show the actual line numbers.
 Set `fixable: false` on findings that the current fix offer does not authorize. Optionally include `checks`
 as `{name, status}` rows for completed stages and `stats` with measured `files_reviewed`, `additions` and
 `deletions`. Omit unmeasured values.
