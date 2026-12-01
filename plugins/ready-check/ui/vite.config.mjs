@@ -4,8 +4,8 @@ import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 const inputs = ["index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "review-view.js", "review-code.js",
-  "review.css", "review-labels.json", "decision-ui.js", "qa-plan-view.js", "qa-plan-labels.json", "proposals-view.js", "proposals-labels.json", "dashboard.js", "dashboard.css",
-  "vite.config.mjs", "package.json", "package-lock.json"];
+  "review.css", "review-labels.json", "decision-ui.js", "qa-plan-view.js", "qa-plan-labels.json", "proposals-view.js", "proposals-labels.json",
+  "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"];
 
 function revisionTag() {
   return {
