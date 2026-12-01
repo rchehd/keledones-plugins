@@ -5,6 +5,12 @@ export function node(tag, text, className) {
   return item;
 }
 
+export function viewWords(translations, data) {
+  if (data.labels) return data.labels;
+  const language = document.documentElement.lang.toLowerCase().split("-")[0];
+  return Object.hasOwn(translations, language) ? translations[language] : translations.en;
+}
+
 export function button(text, className) {
   const control = node("button", text, className);
   control.type = "button";

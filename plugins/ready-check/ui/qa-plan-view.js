@@ -1,5 +1,5 @@
 import translations from "./qa-plan-labels.json";
-import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
+import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 function fact(body, label, value, ordered = false) {
   const items = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item.trim());
@@ -25,7 +25,7 @@ function textField(caption) {
   return { label, input };
 }
 
-function scenario(row, words, common, editable, saved, refresh) {
+function scenario(row, words, editable, saved, refresh) {
   const card = node("details", undefined, "review-finding qa-plan-scenario");
   card.dataset.required = String(row.required);
   const summary = node("summary");
@@ -41,12 +41,12 @@ function scenario(row, words, common, editable, saved, refresh) {
   summary.append(mark, headline, status, indicator());
 
   const body = node("div", undefined, "review-body");
-  const summaryBits = [common.scenarioKinds[row.kind], common.scenarioCategories[row.category], row.role,
+  const summaryBits = [words.scenarioKinds[row.kind], words.scenarioCategories[row.category], row.role,
     Array.isArray(row.requirements) ? row.requirements.join(", ") : row.requirements].filter(Boolean);
   if (summaryBits.length) body.append(node("p", summaryBits.join(" · "), "review-meta-line"));
   for (const [label, value] of [[words.risk, row.risk], [words.environment, row.environment],
     [words.preconditions, row.preconditions], [words.execution, row.execution], [words.testData, row.test_data],
-    [words.cleanup, row.cleanup], [common.expected, row.expected], [words.evidence, row.evidence]]) fact(body, label, value);
+    [words.cleanup, row.cleanup], [words.expected, row.expected], [words.evidence, row.evidence]]) fact(body, label, value);
   fact(body, words.steps, row.steps, true);
   if (row.required_reason) body.append(node("p", row.required_reason, "review-meta-line"));
 
@@ -106,23 +106,22 @@ function handoff(saved, words) {
   return saved.action === "approve" ? `${message}\nRun: ${saved.selected.join(", ") || "—"}\nRecord: ${saved.recordings.join(", ") || "—"}` : message;
 }
 
-export function renderQAPlan(container, value, common, workflow) {
+export function renderQAPlan(container, value, workflow) {
   const { data } = value;
-  const language = document.documentElement.lang.toLowerCase().split("-")[0];
-  const words = Object.hasOwn(translations, language) ? translations[language] : translations.en;
+  const words = viewWords(translations, data);
   const panel = node("section", undefined, "qa-panel review-panel qa-plan-panel");
   const header = node("header", undefined, "review-header");
-  const caption = `${common.round} ${data.round} · ${words.revision} ${data.qa_plan_revision} · ${words.scenarios} ${data.scenarios.length}`;
+  const caption = `${words.round} ${data.round} · ${words.revision} ${data.qa_plan_revision} · ${words.scenarios} ${data.scenarios.length}`;
   header.append(node("h1", data.title || words.title), node("p", caption, "review-meta-line"));
 
   const details = node("section", undefined, "qa-plan-details");
-  fact(details, common.presentation.coverage, data.coverage);
-  fact(details, common.presentation.limitations, data.limitations);
+  fact(details, words.coverage, data.coverage);
+  fact(details, words.limitations, data.limitations);
   fact(details, words.charter, data.charter);
   const cases = node("section", undefined, "review-findings");
   cases.setAttribute("aria-label", words.scenarios);
   const editable = Boolean(workflow.save) && !value.decision;
-  const rows = data.scenarios.map((row) => scenario(row, words, common, editable, value.decision, refresh));
+  const rows = data.scenarios.map((row) => scenario(row, words, editable, value.decision, refresh));
   if (!rows.length) cases.append(node("p", words.empty, "review-meta-line"));
   cases.append(...rows.map(({ card }) => card));
 

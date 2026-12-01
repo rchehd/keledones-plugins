@@ -174,50 +174,44 @@ def summary_value(totals, key, empty="No data", coverage="tasks with summaries")
     return f"{totals[key]} / {available}"
 
 
-def disposition_metrics(digest, locale="en"):
+def disposition_metrics(digest, words):
     counts = digest.get("view_dispositions", {})
-    labels = (
-        ("false-positive", "False positives", "Хибні спрацювання"),
-        ("accept-risk", "Accepted risks", "Прийняті ризики"),
-    )
-    return [(uk if locale == "uk" else en, counts[key]) for key, en, uk in labels if key in counts]
+    labels = (("false-positive", "False positives"), ("accept-risk", "Accepted risks"))
+    return [(words[name], counts[key]) for key, name in labels if key in counts]
 
 
 def dashboard(digest, locale):
-    def label(en, uk):
-        return uk if locale == "uk" else en
-
     totals = digest["totals"]
-    empty = label("No data", "Немає даних")
-    coverage = label("tasks with summaries", "задач із підсумками")
+    base = locale.lower().split("-")[0]
+    saved = digest.get("labels") if str(digest.get("labels_locale", "")).lower().split("-")[0] == base else None
+    words = reflect_labels(locale, None if base in builtin_labels() else saved)
+    label = words.__getitem__
+    empty = label("No data")
+    coverage = label("tasks with summaries")
     summary_keys = {"passed_first_round", "with_defects", "qa_test_problems"}
     metrics = []
     for key, caption in (
-        ("tasks", label("Tasks", "Задачі")),
-        ("passed_first_round", label("Passed in round 1", "Пройшли з першого раунду")),
-        ("with_defects", label("Tasks with defects", "Задачі з дефектами")),
-        ("returned", label("Returned after review", "Повернули після рев’ю")),
-        ("returned_missed", label("Missed by Ready Check", "Пропустив Ready Check")),
-        ("qa_test_problems", label("QA test problems", "Збої QA-тестів")),
-        ("without_summary", label("Missing round summaries", "Без підсумків раундів")),
+        ("tasks", "Tasks"),
+        ("passed_first_round", "Passed in round 1"),
+        ("with_defects", "Tasks with defects"),
+        ("returned", "Returned after review"),
+        ("returned_missed", "Missed by Ready Check"),
+        ("qa_test_problems", "QA test problems"),
+        ("without_summary", "Missing round summaries"),
     ):
         value = summary_value(totals, key, empty, coverage) if key in summary_keys else totals[key]
-        metrics.append(dict(label=caption, value=value))
-    words = reflect_labels(locale, None)
+        metrics.append(dict(label=label(caption), value=value))
     task_rows = [[row["task_id"], row["date"], row["rounds"], words.get(row["verdict"], row["verdict"]),
                   ", ".join(value for value in row["return_reasons"] if value) or None] for row in digest["tasks"]]
-    metrics.extend(dict(label=caption, value=value) for caption, value in disposition_metrics(digest, locale))
-    return dict(locale=locale, title=label("Ready Check overview", "Статистика Ready Check"),
-                labels=dict(empty=label("No data for these tasks.", "Для цих задач немає даних.")), metrics=metrics,
+    metrics.extend(dict(label=caption, value=value) for caption, value in disposition_metrics(digest, words))
+    return dict(locale=locale, title=label("Ready Check overview"),
+                labels=dict(empty=label("No data for these tasks.")), metrics=metrics,
                 sections=[
-                    dict(title=label("Tasks", "Задачі"),
-                         columns=[label("Task", "Задача"), label("Date", "Дата"), label("Rounds", "Раунди"),
-                                  label("Verdict", "Результат"), label("Return reason", "Причина повернення")],
+                    dict(title=label("Tasks"),
+                         columns=[label(name) for name in ("Task", "Date", "Rounds", "Verdict", "Return reason")],
                          rows=task_rows),
-                    dict(title=label("Finding areas", "Категорії знахідок"),
-                         columns=[label("Area", "Категорія"), label("Count", "Кількість")], rows=digest["areas"]),
-                    dict(title=label("Returns by week", "Повернення за тижнями"),
-                         columns=[label("Week", "Тиждень"), label("Count", "Кількість")],
+                    dict(title=label("Finding areas"), columns=[label("Area"), label("Count")], rows=digest["areas"]),
+                    dict(title=label("Returns by week"), columns=[label("Week"), label("Count")],
                          rows=digest["returns_per_week"]),
                 ])
 
@@ -240,8 +234,13 @@ def read_snapshot(top, identifier):
         raise ValueError("Reflect snapshot is unavailable. Collect the overview again.") from error
 
 
-def snapshot_data(digest):
+def snapshot_data(digest, translations=None, locale=None):
     snapshot = {key: digest[key] for key in ("totals", "areas", "returns_per_week", "view_dispositions")}
+
+    if translations:
+        snapshot["labels"] = translations
+        snapshot["labels_locale"] = locale
+
     fields = ("task_id", "date", "rounds", "verdict", "return_reasons")
     snapshot["tasks"] = [{key: task[key] for key in fields} for task in digest["tasks"]]
     return snapshot
@@ -266,14 +265,23 @@ def short(label, size=22):
     return label if len(label) <= size else label[:size - 1].rstrip(" -,.") + "…"
 
 
+def builtin_labels():
+    path = Path(__file__).resolve().parent.parent / "ui/reflect-labels.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def reflect_labels(locale, translations):
     if not isinstance(locale, str) or not re.fullmatch(r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*", locale):
         raise ValueError("Reflect needs a valid report language tag")
-    path = Path(__file__).resolve().parent.parent / "ui/reflect-labels.json"
-    locales = json.loads(path.read_text(encoding="utf-8"))
+    locales = builtin_labels()
     base = locale.split("-")[0].lower()
+
     if translations is None and base in locales:
         return locales[base]
+
+    if translations is None:
+        raise ValueError("Provide translated Reflect labels with --labels")
+
     validate_label_map(locales["en"], translations)
     key = "Generated {date} from {count} tasks."
     template = translations[key]
@@ -307,8 +315,8 @@ def render_html(digest, locale="en", translations=None):
                    ("Returned and missed by Ready Check", totals["returned_missed"]),
                    ("QA cases that failed because of the test", summary_value(totals, "qa_test_problems", label("No data"), label("tasks with summaries"))),
                    ("Tasks without round summaries", totals["without_summary"])]
-    totals_rows.extend(disposition_metrics(digest))
     totals_rows = [(label(name), number) for name, number in totals_rows]
+    totals_rows.extend(disposition_metrics(digest, words))
     task_rows = [(task["task_id"], re.sub(r"-[0-9a-f]{12}$", "", task["branch"] or ""), task["date"] or label("unknown"), task["rounds"] or label("unknown"),
                   words.get(task["verdict"], task["verdict"]), label("yes" if task["returned"] else "no"), "; ".join(r for r in task["return_reasons"] if r) or "") for task in tasks]
     script = ""
@@ -418,7 +426,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             translations = json.loads(args.labels.read_text(encoding="utf-8")) if args.labels else None
             path.write_text(render_html(digest, args.locale, translations), encoding="utf-8")
-            write_json(snapshot, snapshot_data(digest), top)
+            write_json(snapshot, snapshot_data(digest, translations, args.locale), top)
             digest.update(html=str(path), snapshot_id=identifier)
 
         result.update(status="PASS", **digest)

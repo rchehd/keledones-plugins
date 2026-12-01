@@ -1,6 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
-import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
+import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
@@ -17,7 +17,7 @@ function status(text, code) {
   return label;
 }
 
-function metadata(data, words, common) {
+function metadata(data, words) {
   const info = node("div", undefined, "review-meta");
   const { files_reviewed: files, additions, deletions } = data.stats || {};
   if (Number.isInteger(files) && files >= 0) {
@@ -37,7 +37,7 @@ function metadata(data, words, common) {
     if (!check?.name || !check.status) continue;
     const entry = node("li");
     const state = status(stateIcons[check.status] || "−", check.status);
-    state.title = common.statuses[check.status] || check.status;
+    state.title = words.statuses[check.status] || check.status;
     state.setAttribute("aria-label", state.title);
     entry.append(state, node("span", check.name));
     checks.append(entry);
@@ -111,18 +111,17 @@ function handoff(saved, words) {
   return `${words.handoff}\nTask: ${saved.task}\nRound: ${saved.round}\nReview revision: ${saved.revision}\nFix: ${fixes.join(", ") || "—"}`;
 }
 
-export function renderReview(container, value, common, workflow) {
+export function renderReview(container, value, workflow) {
   const { data } = value;
-  const language = document.documentElement.lang.toLowerCase().split("-")[0];
-  const words = Object.hasOwn(translations, language) ? translations[language] : translations.en;
+  const words = viewWords(translations, data);
   const panel = node("section", undefined, "qa-panel review-panel");
   const header = node("header", undefined, "review-header");
   const title = node("div", undefined, "review-heading");
   title.append(node("h1", data.title || words.title));
-  if (data.status) title.append(status(common.statuses[data.status] || data.status, data.status));
-  header.append(title, node("p", `${common.round} ${data.round} · ${words.findings} ${data.findings.length}`, "review-meta-line"));
+  if (data.status) title.append(status(words.statuses[data.status] || data.status, data.status));
+  header.append(title, node("p", `${words.round} ${data.round} · ${words.findings} ${data.findings.length}`, "review-meta-line"));
   panel.append(header);
-  const overview = metadata(data, words, common);
+  const overview = metadata(data, words);
   const findings = node("section", undefined, "review-findings");
   findings.setAttribute("aria-label", words.findings);
   const ordered = [...data.findings].sort((a, b) => severities.indexOf(severity(a)) - severities.indexOf(severity(b)));

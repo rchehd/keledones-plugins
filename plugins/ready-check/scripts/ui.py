@@ -219,7 +219,7 @@ def main():
     parser.add_argument("--ttl", type=int, default=TTL)
     parser.add_argument("--ide-status", choices=IDE_STATUSES, default="unverified")
     parser.add_argument("--tasks", type=int, default=10, help="Number of recent tasks in Reflect")
-    parser.add_argument("--locale", choices=("en", "uk"), default="en")
+    parser.add_argument("--locale", default="en", help="Display language tag")
     parser.add_argument("--snapshot", help="Use the saved Reflect snapshot from reflect-collect")
     args = parser.parse_args()
     try:

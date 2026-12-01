@@ -1,5 +1,11 @@
 {
   "en": {
+    "expected": "Expected",
+    "coverage": "Requirements coverage",
+    "limitations": "Deviations and remaining risks",
+    "round": "Round",
+    "scenarioKinds": {"browser": "Browser", "mobile": "Mobile", "desktop": "Desktop", "api": "API", "cli": "CLI", "ci": "CI"},
+    "scenarioCategories": {"accessibility": "Accessibility", "user-flow": "User flow", "access-control": "Access control", "error-handling": "Error handling"},
     "title": "QA plan", "revision": "Revision", "scenarios": "Scenarios", "required": "Required", "optional": "Optional",
     "run": "Run", "skip": "Skip", "reason": "Reason for skipping (optional)", "recording": "Video recording",
     "record": "Record", "noRecording": "Do not record", "mandatoryVideo": "Recording is required for this scenario.",
@@ -18,6 +24,12 @@
     "chatManual": "Send this decision in the same chat to continue."
   },
   "uk": {
+    "expected": "Очікувано",
+    "coverage": "Покриття вимог",
+    "limitations": "Відхилення й залишкові ризики",
+    "round": "Раунд",
+    "scenarioKinds": {"browser": "Браузер", "mobile": "Мобільний", "desktop": "Десктоп", "api": "API", "cli": "CLI", "ci": "CI"},
+    "scenarioCategories": {"accessibility": "Доступність", "user-flow": "Користувацький сценарій", "access-control": "Права доступу", "error-handling": "Обробка помилок"},
     "title": "План QA", "revision": "Версія", "scenarios": "Сценарії", "required": "Обов’язковий", "optional": "Необов’язковий",
     "run": "Запустити", "skip": "Пропустити", "reason": "Причина пропуску (необов’язково)", "recording": "Запис відео",
     "record": "Записувати", "noRecording": "Без запису", "mandatoryVideo": "Для цього сценарію запис обов’язковий.",
@@ -36,6 +48,12 @@
     "chatManual": "Надішліть це рішення в тому самому чаті, щоб продовжити."
   },
   "ru": {
+    "expected": "Ожидалось",
+    "coverage": "Покрытие требований",
+    "limitations": "Отклонения и оставшиеся риски",
+    "round": "Раунд",
+    "scenarioKinds": {"browser": "Браузер", "mobile": "Мобильный", "desktop": "Десктоп", "api": "API", "cli": "CLI", "ci": "CI"},
+    "scenarioCategories": {"accessibility": "Доступность", "user-flow": "Пользовательский сценарий", "access-control": "Права доступа", "error-handling": "Обработка ошибок"},
     "title": "План QA", "revision": "Версия", "scenarios": "Сценарии", "required": "Обязательный", "optional": "Необязательный",
     "run": "Запустить", "skip": "Пропустить", "reason": "Причина пропуска (необязательно)", "recording": "Запись видео",
     "record": "Записывать", "noRecording": "Без записи", "mandatoryVideo": "Для этого сценария запись обязательна.",

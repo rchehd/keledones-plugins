@@ -1,5 +1,5 @@
 import translations from "./proposals-labels.json";
-import { button, node, showHandoff } from "./decision-ui.js";
+import { button, node, showHandoff, viewWords } from "./decision-ui.js";
 
 function choice(text, change) {
   const option = node("label");
@@ -79,10 +79,9 @@ function chatMessage(view, rows, words) {
   return [...lines, JSON.stringify({ action: "decide", rows })].join("\n");
 }
 
-export function renderProposals(container, value, common, workflow) {
+export function renderProposals(container, value, workflow) {
   const { data } = value;
-  const language = document.documentElement.lang.toLowerCase().split("-")[0];
-  const words = Object.hasOwn(translations, language) ? translations[language] : translations.en;
+  const words = viewWords(translations, data);
   const panel = node("section", undefined, "qa-panel review-panel");
   const header = node("header", undefined, "review-header");
   const heading = node("div", undefined, "review-heading");

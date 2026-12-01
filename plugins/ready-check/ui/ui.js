@@ -155,7 +155,7 @@ function render(value, meta) {
   const locale = typeof value.data.locale === "string" ? value.data.locale : (reflect ? navigator.language : "en");
   const defaults = labelsFor(locale);
   const custom = value.data.labels;
-  labels = reflect ? defaults : { ...defaults, ...custom };
+  labels = value.view === "qa-results" ? { ...defaults, ...custom } : defaults;
   document.documentElement.lang = locale;
   document.documentElement.classList.toggle("qa-evidence", !reflect || Boolean(app));
   main.replaceChildren();
@@ -186,11 +186,11 @@ function render(value, meta) {
     main.append(header);
     renderDashboard(main, value.data);
   } else if (value.view === "review") {
-    renderReview(main, value, labels, decisionWorkflow(value, "submit_review_decisions", "rows"));
+    renderReview(main, value, decisionWorkflow(value, "submit_review_decisions", "rows"));
   } else if (value.view === "reflect-proposals") {
-    renderProposals(main, value, labels, decisionWorkflow(value, "submit_reflect_proposals", "rows"));
+    renderProposals(main, value, decisionWorkflow(value, "submit_reflect_proposals", "rows"));
   } else if (value.view === "qa-plan") {
-    renderQAPlan(main, value, labels, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
+    renderQAPlan(main, value, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
   } else {
     const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
     renderQA(main, value, {

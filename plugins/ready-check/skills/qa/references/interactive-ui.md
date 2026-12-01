@@ -7,6 +7,9 @@ it, for example `qa-plan.json`, with `locale`, `title`, `round`, `qa_plan_revisi
 and `scenarios` in plan order. Copy the scenario IDs, titles, required flags and reasons, steps, expected
 results, evidence and proposed recordings from that plan. When video is proposed, include its description
 as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
+The widget has labels for English, Ukrainian and Russian (`en`, `uk`, `ru`); for another language copy the `en`
+object from [the QA plan labels](../../../ui/qa-plan-labels.json) into the input's `labels` and translate every
+value, keeping keys.
 
 ```text
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-plan --input qa-plan.json
@@ -177,6 +180,8 @@ Keep unified diff hunk headers when available so the widget can show the actual 
 Set `fixable: false` on findings that the current fix offer does not authorize. Optionally include `checks`
 as `{name, status}` rows for completed stages and `stats` with measured `files_reviewed`, `additions` and
 `deletions`. Omit unmeasured values.
+The widget has labels for English, Ukrainian and Russian; for another language copy the `en` object from
+[the review labels](../../../ui/review-labels.json) into the input's `labels` and translate every value, keeping keys.
 
 Call `ready-ui` tool `show_review_report` with `project` and `task` before asking for a fix decision. After a
 successful call, end the turn with one line containing the localized review verdict and the `report.md` link.

@@ -18,14 +18,16 @@ ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webm": "video/webm", ".txt": "text/plain", ".log": "text/plain"}
 TRIAGE = ("fix", "accept-risk", "false-positive", "out-of-scope")
 QA_TRIAGE = ("fix", "retest", "false-positive", "accept-risk")
+LABEL_FILES = {"qa-plan": "qa-plan-labels.json", "review": "review-labels.json",
+               "reflect-proposals": "proposals-labels.json"}
 IDE_STATUSES = ("unverified", "available", "unavailable")
 COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
 DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
 VIEW_FIELDS = {
-    "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter"),
+    "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter", "labels"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment"),
-    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats"),
-    "reflect-proposals": ("proposals", "snapshot"),
+    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels"),
+    "reflect-proposals": ("proposals", "snapshot", "labels"),
 }
 ROW_FIELDS = {
     "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
@@ -67,24 +69,45 @@ def positive_number(value):
     return type(value) is int and value > 0
 
 
-def check_qa_labels(data):
+LANGUAGE_TAG = r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*"
+
+
+def check_language_tag(locale):
+    if not isinstance(locale, str) or not re.fullmatch(LANGUAGE_TAG, locale):
+        raise ValueError("A valid language tag is required")
+
+
+def check_labels(data, name, trim=None):
     locale = data.get("locale", "en")
-    if not isinstance(locale, str) or not re.fullmatch(r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*", locale):
-        raise ValueError("QA results need a valid language tag")
-    path = Path(__file__).resolve().parent.parent / "ui/qa-labels.json"
+    check_language_tag(locale)
+    path = Path(__file__).resolve().parent.parent / "ui" / name
     available = json.loads(path.read_text(encoding="utf-8"))
+
     if locale.lower().split("-")[0] not in available or "labels" in data:
         labels = data.get("labels")
         expected = available["en"]
-        if isinstance(labels, dict):
-            labels = labels.copy()
-            for group, field in (("presentation", "showAddress"), ("downloads", "address")):
-                if isinstance(labels.get(group), dict):
-                    labels[group] = {key: value for key, value in labels[group].items() if key != field}
+
+        if trim and isinstance(labels, dict):
+            labels, expected = trim(labels, expected)
             data["labels"] = labels
-            expected = {key: value for key, value in expected.items()
-                        if key not in {"presentation", "media", "downloads", "decisions"} or key in labels}
+
         validate_label_map(expected, labels)
+
+
+def trim_qa_labels(labels, expected):
+    labels = labels.copy()
+
+    for group, field in (("presentation", "showAddress"), ("downloads", "address")):
+        if isinstance(labels.get(group), dict):
+            labels[group] = {key: value for key, value in labels[group].items() if key != field}
+
+    expected = {key: value for key, value in expected.items()
+                if key not in {"presentation", "media", "downloads", "decisions"} or key in labels}
+    return labels, expected
+
+
+def check_qa_labels(data):
+    check_labels(data, "qa-labels.json", trim_qa_labels)
 
 
 def validate_label_map(expected, labels):
@@ -116,8 +139,10 @@ class View:
         if kind == "reflect":
             from reflect_collect import collect, dashboard, read_snapshot
 
-            if not positive_number(tasks) or locale not in {"en", "uk"}:
-                raise ValueError("Reflect needs a positive task count and a supported display language")
+            check_language_tag(locale)
+
+            if not positive_number(tasks):
+                raise ValueError("Reflect needs a positive task count")
             digest = read_snapshot(self.root, snapshot) if snapshot is not None else collect(self.root, tasks)
             self.reflect_data = dashboard(digest, locale)
         self.snapshot = None
@@ -184,6 +209,8 @@ class View:
                     raise ValueError("A mandatory recording requires a recording description")
         if self.kind == "qa-results":
             check_qa_labels(data)
+        elif self.kind in LABEL_FILES:
+            check_labels(data, LABEL_FILES[self.kind])
 
         data = {key: data[key] for key in (*COMMON, *VIEW_FIELDS[self.kind]) if key in data}
         row_key = {"review": "findings", "reflect-proposals": "proposals"}.get(self.kind, "scenarios")
