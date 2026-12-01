@@ -215,7 +215,9 @@ output with the round. Exit `1` with a valid `FAIL` result records a failed requ
 - `N/A`, `can_proceed: true`: no QA scenario applies and other current verification covers every acceptance condition.
 
 Close only sessions this run opened, keep evidence, and remove test data only within the agreed cleanup.
-Show the [QA results widget](references/interactive-ui.md#qa-results) in the user's language. Give the recorded
-QA stage status and the native task report link below it. Keep the full results in the report file.
+For every completed QA round, including QA-only runs and retests, use the
+[QA results widget flow](references/interactive-ui.md#qa-results) before replying. Prepare the view for the
+current round and show it with `show_qa_report` when available. Pair retained failed and passing evidence for the
+same scenario. Give the recorded QA status and the native task report link below the widget.
 Return to `check` for the verdict. Do not fix code here: `check` offers the fix. Do not install dependencies, change Git
 state, publish anything, or start another AI harness.

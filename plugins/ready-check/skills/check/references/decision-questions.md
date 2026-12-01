@@ -3,9 +3,13 @@
 Show the facts and evidence the user needs before asking. Keep the question short, name what it applies to (round,
 revision or finding IDs) and use the user's language for both.
 
+For QA plan approval and review fix offers, use the [widget flow](../../qa/references/interactive-ui.md)
+when the corresponding MCP App is available. The widget shows the context and collects the decision.
+Use the question and chat flows below for decisions outside the widget and when a widget cannot be opened.
+
 - QA-plan approval: show the current plan, round, revision, effective scope, recording choices and their scenario
   IDs. Resolve questions that change eligibility, expected behavior or execution before presenting the plan.
-- Fix offer: show every covered finding with ID, cause, impact and evidence, summarized in the message itself. For
+- Fix offer: show every covered finding with ID, cause, impact and evidence. For
   static or review findings give file and line; for QA findings the scenario ID, minimal reproduction,
   expected/actual result and the decisive observation or artifact link.
 - Prerequisite or scope decision: show the blocked stage, the reason and how each choice affects the run. Defer

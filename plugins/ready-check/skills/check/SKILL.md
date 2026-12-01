@@ -193,8 +193,9 @@ new diff. Only a current successful QA gate proceeds to the final result.
 ## 8. Produce the verdict and offer delivery
 
 Follow [final result guidance](references/final-result.md) for readiness checks, verdicts, delivery and the task
-comment. After a successful partial run, return the report's absolute link and offer remaining checks, delivery or
-stopping; continue selected checks in this report.
+comment. For any completed QA round, present the current QA results widget before the verdict, including after
+a fix or a QA-only run. After a successful partial run, return the report's absolute link and offer remaining
+checks, delivery or stopping; continue selected checks in this report.
 
 Whenever a run reaches a final result (any verdict), record it with
 `scripts/ready-check.py mark-checked --project <app>` so the end-of-turn reminder stays quiet until the code
@@ -207,16 +208,15 @@ offer below.
 
 ## Fix offer
 
-When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report
-and show the findings covered by the offer with IDs and evidence, following
-[decisions during Ready Check](references/decision-questions.md). A widget counts when it shows the relevant
-findings alongside the report link. For a review fix offer in a client that renders MCP Apps, use the
-[review widget](../qa/references/interactive-ui.md#review-and-static-findings) for per-finding decisions
-and fixing in the current session. Read and match the saved decisions when the user submits them from the
-widget. That explicit action is approval for the saved fix IDs in this session.
+When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report.
+For a review fix offer, prepare and call `show_review_report` first when it is available in an MCP Apps client.
+Follow the [review widget flow](../qa/references/interactive-ui.md#review-and-static-findings). After the tool
+succeeds, reply with the review status and `report.md` link in one line and wait for the user's selection.
+Read and match their decision on the next turn. Their confirmed selection authorizes those fix IDs in this session.
 
-Use a question or chat when the widget is unavailable or the user wants a different execution option. When
-the findings do not fit in a few lines, use the
+Use a question or chat when the widget is unavailable, its tool call fails, or the user asks for a different
+execution option. In this flow, show the findings with IDs and evidence following
+[decisions during Ready Check](references/decision-questions.md). When the findings do not fit in a few lines, use the
 [long-context flow](references/decision-questions.md#long-context); otherwise call the native question tool. Name
 the finding IDs and ask once, in the user's language, how to proceed:
 
@@ -277,6 +277,7 @@ At the end of every round, and at the final verdict, record the round:
 preceded an explicitly narrowed selection. Statuses: PASS, FAIL, INCOMPLETE, N/A, NOT_SELECTED, NOT_RUN. Finding
 status is `open` or `fixed`; the area is the checklist section or `code quality`, `tests`, `rule`, `bug fix`.
 Repeat a QA case with a higher attempt number when rerun. These summaries feed `reflect`; keep them factual.
+When the output lists `next`, complete each step before replying to the user.
 
 When a user confirms a decision for a finding, also persist it for Reflect:
 

@@ -25,6 +25,11 @@ SHOW_REVIEW_TOOL = "show_review_report"
 SUBMIT_REVIEW_TOOL = "submit_review_decisions"
 SHOW_PLAN_TOOL = "show_qa_plan"
 SUBMIT_PLAN_TOOL = "submit_qa_plan_decision"
+SHOWN_QA = "The widget shows these results to the user. Reply in one line with the QA verdict and this report link; do not repeat the results."
+SHOWN_REVIEW = ("The widget shows the findings and collects the user's decisions. Reply in one line with the review "
+                "status and this report link, then end the turn; do not repeat the findings.")
+SHOWN_PLAN = ("The widget shows the plan and collects the user's approval. Reply in one line with this plan link and "
+              "a request to approve it in the widget, then end the turn; do not repeat the scenarios.")
 
 
 def tool(name, description, fields, metadata):
@@ -106,7 +111,7 @@ class ReportServer:
         labels = qa_labels(current["data"])
         outcomes = f"{labels['qaResults']} · {labels['round']} {current['data']['round']}"
         report_path = quote(view.path("report.md").as_posix(), safe="/:")
-        response = result(f"{outcomes}\n\n[report.md]({report_path})", dict(current, handle=handle))
+        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{SHOWN_QA}", dict(current, handle=handle))
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -127,7 +132,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         title = markdown_text(current["data"].get("title") or "Code review")
-        return result(f"{title}\n\n[report.md]({report})", dict(current, handle=handle, decision=decision))
+        return result(f"{title}\n\n[report.md]({report})\n\n{SHOWN_REVIEW}",
+                      dict(current, handle=handle, decision=decision))
 
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])
@@ -147,7 +153,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         title = markdown_text(data.get("title") or "QA plan")
         path = quote(plan.as_posix(), safe="/:")
-        return result(f"{title}\n\n[{filename}]({path})", dict(current, handle=handle, decision=view.decision(current)))
+        return result(f"{title}\n\n[{filename}]({path})\n\n{SHOWN_PLAN}",
+                      dict(current, handle=handle, decision=view.decision(current)))
 
     def submit_plan(self, args):
         session = self.sessions.get(args["handle"])

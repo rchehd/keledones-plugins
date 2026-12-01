@@ -170,9 +170,10 @@ Set `fixable: false` on findings that the current fix offer does not authorize. 
 as `{name, status}` rows for completed stages and `stats` with measured `files_reviewed`, `additions` and
 `deletions`. Omit unmeasured values.
 
-Call `ready-ui` tool `show_review_report` with `project` and `task`. Link `report.md` below the widget and let
-the user select and submit decisions there. Keep the findings list in the widget and the file.
-When the widget is unavailable, use the [native question or chat flow](../../check/references/decision-questions.md).
+Call `ready-ui` tool `show_review_report` with `project` and `task` before asking for a fix decision. After a
+successful call, end the turn with one line containing the localized review verdict and the `report.md` link.
+Keep the findings, diffs and rationale in the widget and the file. Wait for the user to select and submit decisions
+in the widget. If it is unavailable or the call fails, use the [native question or chat flow](../../check/references/decision-questions.md).
 
 On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
 --task <task-id> --view review`. Match its task, round, revision and fix IDs to the user message. Apply only
