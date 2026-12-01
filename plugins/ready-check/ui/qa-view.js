@@ -49,7 +49,7 @@ function openAction(label, open, unavailable) {
   return { control, status };
 }
 
-function openPreview(title, content, context) {
+function openPreview(title, content, context, onClose) {
   const dialog = element("dialog", undefined, "qa-preview");
   const surface = element("div", undefined, "qa-preview-surface");
   const header = element("header", undefined, "qa-preview-header");
@@ -62,6 +62,7 @@ function openPreview(title, content, context) {
   surface.append(header, body);
   dialog.append(surface);
   dialog.addEventListener("close", () => {
+    onClose?.();
     for (const video of dialog.querySelectorAll("video")) video.pause();
     dialog.remove();
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
@@ -69,6 +70,7 @@ function openPreview(title, content, context) {
   document.body.append(dialog);
   dialog.showModal();
   close.focus();
+  return dialog;
 }
 
 function mediaError(container, context) {
@@ -115,11 +117,29 @@ function chapterControls(asset, video) {
   return controls;
 }
 
+async function expandVideo(container, player, video, title, context) {
+  const playing = !video.paused;
+  let hostFullscreen = false;
+  const dialog = openPreview(title, player, context, () => {
+    const resume = !video.paused;
+    if (container.isConnected) {
+      container.append(player);
+      if (resume) video.play().catch(() => {});
+    }
+    if (hostFullscreen) void context.changeDisplayMode("inline");
+  });
+  dialog.classList.add("qa-video-preview");
+  if (playing) video.play().catch(() => {});
+  hostFullscreen = await context.changeDisplayMode?.("fullscreen");
+  if (hostFullscreen && !dialog.open) await context.changeDisplayMode("inline");
+}
+
 function videoPlayer(container, asset, title, source, context) {
   const player = element("div", undefined, "qa-player");
   const frame = element("div", undefined, "qa-media-frame");
   const video = element("video");
   video.controls = true;
+  if (document.fullscreenEnabled === false) video.setAttribute("controlslist", "nofullscreen");
   video.playsInline = true;
   video.preload = "metadata";
   video.setAttribute("aria-label", title);
@@ -129,6 +149,16 @@ function videoPlayer(container, asset, title, source, context) {
   });
   video.src = source.url;
   frame.append(video);
+  if (document.fullscreenEnabled === false) {
+    const label = context.labels.media.viewRecording;
+    const expand = button(undefined, () => void expandVideo(container, player, video, title, context), "qa-action qa-expand-video");
+    const icon = element("span", undefined, "qa-expand-video-icon");
+    icon.setAttribute("aria-hidden", "true");
+    expand.setAttribute("aria-label", label);
+    expand.title = label;
+    expand.append(icon);
+    frame.append(expand);
+  }
   player.append(frame, chapterControls(asset, video));
   container.replaceChildren(player);
   video.focus();

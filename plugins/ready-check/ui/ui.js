@@ -27,7 +27,8 @@ let hostVariables = [];
 let clearMedia = () => {};
 
 function resetMedia() {
-  document.querySelector("dialog.qa-preview[open]")?.close();
+  const previews = [...document.querySelectorAll("dialog.qa-preview[open]")].reverse();
+  for (const preview of previews) preview.close();
   clearMedia();
 }
 
@@ -141,6 +142,12 @@ function decisionWorkflow(value, name, key) {
   };
 }
 
+async function changeDisplayMode(mode) {
+  if (!app?.getHostContext()?.availableDisplayModes?.includes(mode)) return false;
+  const reply = await app.requestDisplayMode({ mode }, { timeout: 1500 }).catch(() => null);
+  return reply?.mode === mode;
+}
+
 function render(value, meta) {
   resetMedia();
   const reflect = value.view === "reflect";
@@ -168,7 +175,7 @@ function render(value, meta) {
   } else {
     const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
     renderQA(main, value, {
-      labels, locale, loadMedia,
+      labels, locale, loadMedia, changeDisplayMode,
       localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
       downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
     });
