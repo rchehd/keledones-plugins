@@ -23,13 +23,13 @@
     "artifact": "View evidence",
     "noMedia": "No media evidence.",
     "screenshot": "Screenshot",
-    "staleEvidence": "The evidence could not be loaded. Reopen the current QA round.",
+    "staleEvidence": "Could not download here. Open report.md for the saved file.",
     "presentation": {
       "all": "All tests", "total": "Total", "duration": "Duration", "filter": "Filter scenarios",
       "empty": "No scenarios match this filter.", "steps": "Steps to reproduce", "play": "Play recording",
       "coverage": "Requirements coverage", "limitations": "Deviations and remaining risks",
-      "localReport": "Open full report", "close": "Close",
-      "loadingMedia": "Loading evidence…", "mediaError": "Evidence unavailable in this view.",
+      "close": "Close",
+      "loadingMedia": "Loading evidence…", "mediaError": "Open report.md for the saved evidence.",
       "other": "Other"
     },
     "media": {
@@ -79,13 +79,13 @@
     "artifact": "Переглянути доказ",
     "screenshot": "Скріншот",
     "noMedia": "Медіадоказів немає.",
-    "staleEvidence": "Не вдалося завантажити доказ. Відкрий поточний раунд QA ще раз.",
+    "staleEvidence": "Завантаження тут недоступне. Файл можна відкрити через report.md.",
     "presentation": {
       "all": "Усі тести", "total": "Усього", "duration": "Тривалість", "filter": "Фільтр сценаріїв",
       "empty": "За цим фільтром сценаріїв немає.", "steps": "Кроки відтворення", "play": "Відтворити запис",
       "coverage": "Покриття вимог", "limitations": "Відхилення й залишкові ризики",
-      "localReport": "Відкрити повний звіт", "close": "Закрити",
-      "loadingMedia": "Завантажуємо доказ…", "mediaError": "Доказ недоступний у цьому вікні.",
+      "close": "Закрити",
+      "loadingMedia": "Завантажуємо доказ…", "mediaError": "Доказ можна відкрити через report.md.",
       "other": "Інші"
     },
     "media": {
@@ -127,13 +127,13 @@
     "artifact": "Посмотреть материалы",
     "screenshot": "Скриншот",
     "noMedia": "Скриншотов и видео нет.",
-    "staleEvidence": "Не удалось загрузить материалы. Открой текущий раунд QA заново.",
+    "staleEvidence": "Загрузка здесь недоступна. Файл можно открыть через report.md.",
     "presentation": {
       "all": "Все тесты", "total": "Всего", "duration": "Длительность", "filter": "Фильтр сценариев",
       "empty": "По этому фильтру нет сценариев.", "steps": "Шаги воспроизведения", "play": "Смотреть запись",
       "coverage": "Покрытие требований", "limitations": "Отклонения и оставшиеся риски",
-      "localReport": "Открыть полный отчёт", "close": "Закрыть",
-      "loadingMedia": "Загружаем материалы…", "mediaError": "Материал недоступен в этом окне.",
+      "close": "Закрыть",
+      "loadingMedia": "Загружаем материалы…", "mediaError": "Материал можно открыть через report.md.",
       "other": "Другие"
     },
     "media": {

@@ -47,3 +47,8 @@ export async function showHandoff(footer, notice, words, message, send) {
   prompt.addEventListener("focus", () => prompt.select());
   footer.append(prompt);
 }
+
+export async function sendDecisionToChat(footer, notice, words, view, request, send) {
+  const message = `${words.chatHandoff}\nTask: ${view.task}\nRound: ${view.data.round}\nView revision: ${view.revision}\n${JSON.stringify(request)}`;
+  await showHandoff(footer, notice, { sent: words.chatSent, manual: words.chatManual }, message, send);
+}

@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import secrets
 import sys
 from time import monotonic
@@ -16,6 +17,7 @@ APP_MIME = "text/html;profile=mcp-app"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
 PREVIEW_LIMIT = 256_000
+SSH_MEDIA_LIMIT = 2_000_000
 SHOW_TOOL = "show_qa_report"
 MEDIA_TOOL = "read_qa_media"
 REPORT_LINK_TOOL = "get_qa_report_link"
@@ -59,25 +61,28 @@ def encoded(path, limit):
         return base64.b64encode(data).decode("ascii")
 
 
-def image_previews(view, current):
-    previews = {}
-    remaining = PREVIEW_LIMIT
-    for case in current["data"]["scenarios"]:
+def embedded_media(view, current, remaining, file_limit, mime_prefixes):
+    assets = {}
+    cases = sorted(current["data"]["scenarios"], key=lambda case: case.get("status") != "FAIL")
+    for case in cases:
         for asset in case.get("artifacts", []):
             name = asset["path"]
-            if name in previews or not name.lower().endswith((".png", ".jpeg", ".jpg", ".webp", ".gif")):
+            if name in assets:
                 continue
             try:
                 path = view.artifact_path(name)
-                image = encoded(path, min(remaining, 128_000))
+                mime = ASSET_TYPES[path.suffix.lower()]
+                if not mime.startswith(mime_prefixes):
+                    continue
+                blob = encoded(path, min(remaining, file_limit))
             except (OSError, ValueError):
                 continue
-            if image:
-                previews[name] = dict(mimeType=ASSET_TYPES[path.suffix.lower()], blob=image)
-                remaining -= len(image) * 3 // 4
+            if blob:
+                assets[name] = dict(mimeType=mime, blob=blob)
+                remaining -= len(blob) * 3 // 4 - blob[-2:].count("=")
             if remaining <= 0:
-                return previews
-    return previews
+                return assets
+    return assets
 
 
 class ReportServer:
@@ -98,20 +103,19 @@ class ReportServer:
         view = View(args["project"], args["task"], "qa-results")
         current = view.current(require_current_round=True)
         handle, session = self.session(view, current)
-        try:
-            self.report_url(session)
-        except OSError:
-            pass
-        url = session.get("url")
         labels = qa_labels(current["data"])
         outcomes = f"{labels['qaResults']} · {labels['round']} {current['data']['round']}"
         report_path = quote(view.path("report.md").as_posix(), safe="/:")
-        links = [f"[report.md]({report_path})"]
-        if url:
-            label = markdown_text(labels['presentation']['localReport'])
-            links.append(f"[{label} (HTML)]({url})")
-        response = result(outcomes + "\n\n" + " · ".join(links), dict(current, handle=handle, url=url))
-        previews = image_previews(view, current)
+        response = result(f"{outcomes}\n\n[report.md]({report_path})", dict(current, handle=handle))
+        if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
+            response["structuredContent"]["embeddedMedia"] = embedded_media(
+                view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
+            return response
+        try:
+            response["structuredContent"]["url"] = self.report_url(session)
+        except OSError:
+            pass
+        previews = embedded_media(view, current, PREVIEW_LIMIT, 128_000, ("image/",))
         if previews:
             response["_meta"] = {"previews": previews}
         return response
@@ -128,7 +132,7 @@ class ReportServer:
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])
         if not session or session["view"].kind != "review" or session["expires"] <= monotonic():
-            raise ValueError("Reopen the current review before saving decisions.")
+            return result("Continue with the review decisions in the chat.", dict(status="CHAT_REQUIRED"))
         decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
         return result("Review decisions saved.", decision)
 
@@ -148,7 +152,7 @@ class ReportServer:
     def submit_plan(self, args):
         session = self.sessions.get(args["handle"])
         if not session or session["view"].kind != "qa-plan" or session["expires"] <= monotonic():
-            raise ValueError("Reopen the current QA plan before saving a decision.")
+            return result("Continue with the QA plan decision in the chat.", dict(status="CHAT_REQUIRED"))
         request = args["decision"]
         if not isinstance(request, dict) or request.get("action") not in {"approve", "revise"}:
             raise ValueError("Choose a supported QA plan action")

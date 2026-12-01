@@ -9,6 +9,9 @@
     "saving": "Saving decisions…", "sent": "Decisions saved and sent to the chat.", "failed": "Could not save decisions. Reopen the current review.",
     "manual": "Decisions saved. Send this message in the same chat to continue.", "chatOnly": "Give your decisions in chat using the finding IDs.",
     "handoff": "Continue Ready Check for the saved review decisions below.",
+    "chatHandoff": "Apply the following review decisions in this chat.",
+    "chatSent": "Decisions passed to the chat. Send them if they appear as a draft.",
+    "chatManual": "Send these decisions in the same chat to continue.",
     "severity": {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low", "other": "Unrated"}
   },
   "uk": {
@@ -21,6 +24,9 @@
     "saving": "Зберігаємо рішення…", "sent": "Рішення збережено й надіслано в чат.", "failed": "Не вдалося зберегти рішення. Відкрийте поточне рев’ю ще раз.",
     "manual": "Рішення збережено. Надішліть це повідомлення в тому самому чаті, щоб продовжити.", "chatOnly": "Вкажіть рішення в чаті за ID знахідок.",
     "handoff": "Продовж Ready Check за збереженими рішеннями рев’ю нижче.",
+    "chatHandoff": "Застосуй у цьому чаті мої рішення щодо рев’ю.",
+    "chatSent": "Рішення передано в чат. Надішліть їх, якщо вони залишилися чернеткою.",
+    "chatManual": "Надішліть ці рішення в тому самому чаті, щоб продовжити.",
     "severity": {"critical": "Критична", "high": "Висока", "medium": "Середня", "low": "Низька", "other": "Без оцінки"}
   },
   "ru": {
@@ -33,6 +39,9 @@
     "saving": "Сохраняем решения…", "sent": "Решения сохранены и отправлены в чат.", "failed": "Не удалось сохранить решения. Откройте текущее ревью ещё раз.",
     "manual": "Решения сохранены. Отправьте это сообщение в том же чате, чтобы продолжить.", "chatOnly": "Укажите решения в чате по ID замечаний.",
     "handoff": "Продолжи Ready Check по сохранённым решениям ревью ниже.",
+    "chatHandoff": "Примени в этом чате мои решения по ревью.",
+    "chatSent": "Решения переданы в чат. Отправьте их, если они остались черновиком.",
+    "chatManual": "Отправьте эти решения в том же чате, чтобы продолжить.",
     "severity": {"critical": "Критическая", "high": "Высокая", "medium": "Средняя", "low": "Низкая", "other": "Без оценки"}
   }
 }

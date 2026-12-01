@@ -12,7 +12,8 @@ as `recording`, the relevant `recording_scope`, and `recording_required: true` o
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-plan --input qa-plan.json
 ```
 
-Call `ready-ui` tool `show_qa_plan` with `project` and `task`. Link the returned Markdown plan below the widget.
+Call `ready-ui` tool `show_qa_plan` with `project` and `task`. Below the widget, link the Markdown plan and ask
+for approval in one sentence. Keep the scenarios and environment details in the widget and the file.
 The widget lets the user skip optional scenarios with an optional reason, decide on proposed recordings,
 approve the selection, or request a revision. Use the existing approval flow when the widget is unavailable.
 
@@ -26,10 +27,16 @@ scenarios runs no tests. If the user requests changes, use the saved feedback to
 and repeat approval. A saved decision without a corresponding user message stays pending. The widget shows a
 message to send manually when the host cannot send it.
 
+If the widget hands off a user message with `View revision` and an approval or change request, read
+`ui decision --view qa-plan` for the same project and task. Compare its current revision and the report's
+round and scope with the message. Handle a matching submission as a chat decision, keeping the selected
+and skipped IDs, skip reasons, and recording choices. For the gate, use the exact user reply as
+`approval.answer`. If a decision is already saved, compare it with the message before using it.
+
 ## QA results
 
-Record the current `Round: <number>` in the task report and prepare one `report.json` for that round. Post the
-result with the packaged [Markdown QA template](../../../templates/qa-results.md): use the scenario data from
+Record the current `Round: <number>` in the task report and prepare one `report.json` for that round. Write the
+results in `report.md` using the packaged [Markdown QA template](../../../templates/qa-results.md): use the scenario data from
 the Markdown export, replace remaining placeholders with verified results and
 artifact links, keep section order and IDs, translate displayed status labels and captions to the chat language,
 and repeat the scenario block by ID, failed cases first. Count every case once by recorded status. A failed case
@@ -37,9 +44,8 @@ gets its finding ID, impact, brief steps and decisive evidence; a case that did 
 result. Report RC coverage gaps, plan deviations, unresolved defects and remaining risks; mark empty sections
 explicitly.
 
-Use the [client's supported preview format](evidence.md#share-files-with-the-user) for selected screenshots, a
-regular file or replay link beside each selected recording, an inline player when supported, and keep the task
-report link in the message. The widget and local HTML report use the same prepared results as the Markdown export.
+In `report.md`, include links to the selected screenshots, recordings and replays. The widget and local HTML
+report use the same prepared results as the Markdown export.
 
 ### Prepare the results
 
@@ -119,19 +125,21 @@ Short supported recordings load when clicked and use the browser's media control
 comparison to enlarge it. On narrow views, switch between Before and After in the comparison preview. Use
 the download icon beside each artifact to save its original file.
 
-In your final chat reply below the widget, include the `report.md` and HTML links returned by the tool on
-one line. Use the same links if the client only shows a text result. In Cursor, use native chat links. In
-Claude Code, also [share the Markdown file](evidence.md#share-files-with-the-user) with `SendUserFile` in
-render mode when the tool is available. Use a brief status line if needed. The chat client controls where
-its links open. If the tool is unavailable or returns no HTML link, start the loopback server in the background:
+Below the widget, give the verdict in one short line and link only the saved `report.md` as the full report.
+Use the harness's native workspace file link or [file-sharing tool](evidence.md#share-files-with-the-user).
+Keep scenario tables, findings details, screenshots and recording links in the widget and file. If the widget
+is unavailable, include a brief summary of the decisive outcome with the report link. If the file cannot be
+saved, show the results in chat. Ask for any outstanding fix decision without repeating the full report.
+
+For SSH tool sessions, the widget carries small listed screenshots and recordings with the original result.
+Open larger evidence through `report.md` using the harness's workspace file support.
+When the user requests an HTML report and the harness browser can reach it, start the loopback server:
 
 ```text
 <python> <plugin>/scripts/ready-check.py ui serve --project <repo> --task <task-id> --view qa-results
 ```
 
-Add the printed URL as a regular Markdown link alongside the saved `report.md`. The URL is local and time
-limited, so for a user on another machine or a remote client, say where the report is stored. When asked to
-open the report and the client's visible browser can reach it, open the URL there (this does not rerun QA).
+Open the printed URL in the harness's browser. The URL is local and time limited. Opening it does not rerun QA.
 Prepare the latest round before creating a new link and report any preparation or server error in chat.
 
 Handle retest, false-positive investigation and comment drafts in chat. Retest starts a new QA round under the
@@ -162,8 +170,8 @@ Set `fixable: false` on findings that the current fix offer does not authorize. 
 as `{name, status}` rows for completed stages and `stats` with measured `files_reviewed`, `additions` and
 `deletions`. Omit unmeasured values.
 
-Call `ready-ui` tool `show_review_report` with `project` and `task`. Link `report.md` in the chat and let
-the user select decisions and submit them from the widget. The submit action is for the current session.
+Call `ready-ui` tool `show_review_report` with `project` and `task`. Link `report.md` below the widget and let
+the user select and submit decisions there. Keep the findings list in the widget and the file.
 When the widget is unavailable, use the [native question or chat flow](../../check/references/decision-questions.md).
 
 On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
@@ -173,6 +181,11 @@ Recapture the source before editing and compare the branch and fingerprint with 
 Compare the requirements revision too. If either changed, refresh the findings and request a fresh decision.
 A saved selection without a user follow-up is pending. If the host cannot send the follow-up, the widget
 shows a message for the user to send in the same chat.
+
+If the widget hands off a user message with `View revision` and triage rows, read
+`ui decision --view review` for the same project and task. Match the current revision and report round and
+compare any saved decision. Use the rows as the user's chat decisions and perform the same current source
+and requirements checks before applying the selected fixes.
 
 ## Saved decisions from earlier versions
 

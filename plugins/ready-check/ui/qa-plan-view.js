@@ -1,5 +1,5 @@
 import translations from "./qa-plan-labels.json";
-import { button, indicator, node, radioChoices, showHandoff } from "./decision-ui.js";
+import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
 
 function fact(body, label, value, ordered = false) {
   const items = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item.trim());
@@ -145,6 +145,10 @@ export function renderQAPlan(container, value, common, workflow) {
     for (const control of controls) control.disabled = true;
     notice.textContent = words.saving;
     const saved = await workflow.save(request);
+    if (saved?.status === "CHAT_REQUIRED") {
+      await sendDecisionToChat(footer, notice, words, value, request, workflow.send);
+      return;
+    }
     if (!saved) {
       notice.textContent = words.failed;
       for (const control of controls) control.disabled = false;

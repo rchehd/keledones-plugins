@@ -11,7 +11,10 @@
     "changesSaved": "Changes requested.", "cancelled": "Plan cancelled.", "empty": "No scenarios in this plan.",
     "saving": "Saving…", "sent": "Decision saved and sent to the chat.", "failed": "Could not save the decision. Reopen the current plan.",
     "manual": "Decision saved. Send this message in the same chat to continue.", "chatOnly": "Approve this plan or suggest changes in the chat.",
-    "handoff": "Continue Ready Check with my saved QA plan decision."
+    "handoff": "Continue Ready Check with my saved QA plan decision.",
+    "chatHandoff": "Apply the following QA plan decision in this chat.",
+    "chatSent": "Decision passed to the chat. Send it if it appears as a draft.",
+    "chatManual": "Send this decision in the same chat to continue."
   },
   "uk": {
     "title": "План QA", "revision": "Версія", "scenarios": "Сценарії", "required": "Обов’язковий", "optional": "Необов’язковий",
@@ -25,7 +28,10 @@
     "changesSaved": "Запит на зміни збережено.", "cancelled": "План скасовано.", "empty": "У цьому плані немає сценаріїв.",
     "saving": "Зберігаємо…", "sent": "Рішення збережено й надіслано в чат.", "failed": "Не вдалося зберегти рішення. Відкрийте поточний план ще раз.",
     "manual": "Рішення збережено. Надішліть це повідомлення в тому самому чаті, щоб продовжити.", "chatOnly": "Затвердьте план або запропонуйте зміни в чаті.",
-    "handoff": "Продовж Ready Check за моїм збереженим рішенням щодо QA-плану."
+    "handoff": "Продовж Ready Check за моїм збереженим рішенням щодо QA-плану.",
+    "chatHandoff": "Застосуй у цьому чаті моє рішення щодо QA-плану.",
+    "chatSent": "Рішення передано в чат. Надішліть його, якщо воно залишилося чернеткою.",
+    "chatManual": "Надішліть це рішення в тому самому чаті, щоб продовжити."
   },
   "ru": {
     "title": "План QA", "revision": "Версия", "scenarios": "Сценарии", "required": "Обязательный", "optional": "Необязательный",
@@ -39,6 +45,9 @@
     "changesSaved": "Запрос на изменения сохранён.", "cancelled": "План отменён.", "empty": "В этом плане нет сценариев.",
     "saving": "Сохраняем…", "sent": "Решение сохранено и отправлено в чат.", "failed": "Не удалось сохранить решение. Откройте текущий план ещё раз.",
     "manual": "Решение сохранено. Отправьте это сообщение в том же чате, чтобы продолжить.", "chatOnly": "Утвердите план или предложите изменения в чате.",
-    "handoff": "Продолжи Ready Check по моему сохранённому решению по QA-плану."
+    "handoff": "Продолжи Ready Check по моему сохранённому решению по QA-плану.",
+    "chatHandoff": "Примени в этом чате моё решение по QA-плану.",
+    "chatSent": "Решение передано в чат. Отправьте его, если оно осталось черновиком.",
+    "chatManual": "Отправьте это решение в том же чате, чтобы продолжить."
   }
 }

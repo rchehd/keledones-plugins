@@ -1,6 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
-import { button, indicator, node, radioChoices, showHandoff } from "./decision-ui.js";
+import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
@@ -162,6 +162,10 @@ export function renderReview(container, value, common, workflow) {
       notice.textContent = words.saving;
       const payload = decisions().map(({ id, action, reason }) => ({ id, action, reason: action === "fix" ? "" : reason.trim() }));
       const decision = await workflow.save(payload);
+      if (decision?.status === "CHAT_REQUIRED") {
+        await sendDecisionToChat(footer, notice, words, value, { action: "triage", rows: payload }, workflow.send);
+        return;
+      }
       if (!decision) {
         notice.textContent = words.failed;
         for (const control of controls) control.disabled = false;

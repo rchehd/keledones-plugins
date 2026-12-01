@@ -94,7 +94,7 @@ and which the user reported.
 ## Create a replay and hand off from QA
 
 Decide per attempt, once its outcome is known, what to keep and what to show. Keep the journal, expected and
-observed result and relevant evidence in the report; in chat show the evidence that establishes the result.
+observed result and relevant evidence in the report. Show decisive evidence through the QA widget.
 
 | What the case checks | Evidence to show beside the scenario ID |
 | --- | --- |
@@ -103,11 +103,10 @@ observed result and relevant evidence in the report; in chat show the evidence t
 | A sequence and a final visual state | Both if each establishes something different, labeled by moment and state. |
 | API, persistence, accessibility scan or CI result | The decisive value or short excerpt, with a link to the trace, journal or raw result; a screenshot or clip when a visual claim needs it. |
 
-Use the [Markdown QA template and local HTML report](interactive-ui.md#qa-results): decisive screenshots,
-recording links and replays beside the scenario result, the HTML link for full-size images and playback, other
-evidence in the report. Never present a planned action, placeholder or inaccessible file as evidence. If no
-video was approved or the clip is unavailable, state the limitation when it affects what can be shown and link
-what was collected.
+Use the [Markdown QA template](interactive-ui.md#qa-results) to link decisive screenshots, recordings and replays
+beside the scenario result in the report. Never present a planned action, placeholder or inaccessible file as
+evidence. If no video was approved or the clip is unavailable, state the limitation when it affects what can be
+shown and link what was collected.
 
 Report failures as soon as observed; a retry is unnecessary to get a picture or clip of an observed failure. On
 a passing retry report both outcomes and keep the failed attempt's evidence. Show a planned demo or required
@@ -155,8 +154,8 @@ Use the richest delivery the client offers and always keep a regular link to eac
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.
-- **Cursor:** `![Saved state]` immediately followed by the absolute path of a PNG or JPEG inside the open
-  workspace; images outside it do not render. Link each video, replay and HTML report.
+- **Cursor:** link `report.md` with the absolute path inside the open workspace. When sharing an individual
+  image, use `![Saved state]` immediately followed by its absolute workspace path in parentheses.
 - **Claude Code without `SendUserFile`** (terminal): regular links.
 
 In remote and mobile sessions use links or attachments the client can access, and give the persistent report path

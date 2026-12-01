@@ -109,12 +109,15 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertFalse(tool["annotations"]["readOnlyHint"])
         handle = shown["structuredContent"]["handle"]
 
-        def submit(decision, view_handle=handle):
-            return server.dispatch("tools/call", dict(name="submit_qa_plan_decision",
+        def submit(decision, view_handle=handle, receiver=server):
+            return receiver.dispatch("tools/call", dict(name="submit_qa_plan_decision",
                                    arguments=dict(handle=view_handle, decision=decision)))
 
         approval = dict(action="approve", selected=["QA-001", "QA-003"], recordings=["QA-001"],
                         declined_recordings=["QA-003"], skip_reasons={"QA-002": "Run in the next round"})
+        for request in (approval, dict(action="revise", feedback="Change the scope")):
+            response = submit(request, receiver=module.ReportServer())
+            self.assertEqual(response["structuredContent"], {"status": "CHAT_REQUIRED"})
         self.assertTrue(submit(dict(approval, selected=["QA-003"], recordings=[]))["isError"])
         self.assertTrue(submit(dict(approval, recordings=[]))["isError"])
         self.assertTrue(submit(dict(approval, declined_recordings=[]))["isError"])
@@ -223,11 +226,13 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertIn("[report.md]", response["content"][0]["text"])
         handle = response["structuredContent"]["handle"]
 
-        def submit(rows):
-            return server.dispatch("tools/call", dict(name="submit_review_decisions", arguments=dict(handle=handle, rows=rows)))
+        def submit(rows, receiver=server):
+            return receiver.dispatch("tools/call", dict(name="submit_review_decisions", arguments=dict(handle=handle, rows=rows)))
 
         fix = dict(id="F-001", action="fix")
         accepted = dict(id="F-002", action="accept-risk", reason="Known trade-off")
+        response = submit([fix, accepted], receiver=module.ReportServer())
+        self.assertEqual(response["structuredContent"], {"status": "CHAT_REQUIRED"})
         self.assertTrue(submit([dict(id="F-002", action="fix")])["isError"])
         self.assertTrue(submit([dict(id="F-002", action="accept-risk")])["isError"])
         self.assertTrue(submit([dict(id="F-999", action="fix")])["isError"])
@@ -575,7 +580,8 @@ class InteractiveViewTest(unittest.TestCase):
                 server.stdin.close()
                 server.wait(timeout=5)
 
-    def test_qa_chat_links_use_the_report_language_and_download_url_refreshes(self):
+    @patch.dict("os.environ", {"SSH_CONNECTION": "", "SSH_CLIENT": ""})
+    def test_qa_chat_links_only_the_report_and_download_url_refreshes(self):
         spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -584,9 +590,9 @@ class InteractiveViewTest(unittest.TestCase):
         artifact = "evidence/clip.webm"
         (self.directory / "evidence").mkdir()
         (self.directory / artifact).touch()
-        for locale, caption, label, passed in (
-            ("ru-RU", "Результаты QA", "Открыть полный отчёт", "Пройдено"),
-            ("en-US", "QA results", "Open full report", "Passed"),
+        for locale, caption, passed in (
+            ("ru-RU", "Результаты QA", "Пройдено"),
+            ("en-US", "QA results", "Passed"),
         ):
             with self.subTest(locale=locale):
                 _, snapshot = self.prepare("qa-results", dict(round=1, locale=locale,
@@ -597,7 +603,9 @@ class InteractiveViewTest(unittest.TestCase):
                     shown = server.show(args)
                     chat = shown["content"][0]["text"]
                     self.assertIn(caption, chat)
-                    self.assertIn(f"[report.md]({self.report_file.as_posix()}) · [{label} (HTML)]({original})", chat)
+                    self.assertIn(f"[report.md]({self.report_file.as_posix()})", chat)
+                    self.assertNotIn(original, chat)
+                    self.assertEqual(shown["structuredContent"]["url"], original)
                     self.assertIn(passed, qa_markdown(snapshot["data"]))
                     handle = shown["structuredContent"]["handle"]
                     server.sessions[handle]["expires"] = 0
@@ -611,6 +619,29 @@ class InteractiveViewTest(unittest.TestCase):
         self.report_revisions(round_number=2)
         with self.assertRaisesRegex(ValueError, "Round changed"):
             server.report_link(handle, artifact)
+
+    def test_ssh_qa_widget_carries_listed_media_within_its_size_budget(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        media_files = {"listed.png": b"image", "listed.webm": b"clip", "large.webm": b"long clip",
+                       "private.png": b"private"}
+        for name, content in media_files.items():
+            (evidence / name).write_bytes(content)
+        assets = [dict(path="evidence/" + name) for name in media_files if name != "private.png"]
+        rows = [dict(id="QA-001", status="FAIL", artifacts=assets)]
+        self.prepare("qa-results", dict(round=1, scenarios=rows))
+
+        with patch.dict(module.os.environ, {"SSH_CONNECTION": "test"}), patch.object(module, "SSH_MEDIA_LIMIT", 9):
+            server = module.ReportServer()
+            shown = server.show(dict(project=str(self.project), task=self.task))
+        data = shown["structuredContent"]
+        self.assertNotIn("url", data)
+        self.assertNotIn("_meta", shown)
+        files = {path: base64.b64decode(asset["blob"]) for path, asset in data["embeddedMedia"].items()}
+        self.assertEqual(files, {"evidence/listed.png": b"image", "evidence/listed.webm": b"clip"})
 
     def test_loopback_requires_token_identity_and_serves_a_media_range(self):
         evidence = self.directory / "evidence"

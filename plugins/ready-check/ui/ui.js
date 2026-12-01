@@ -99,7 +99,18 @@ function mediaLoader(value, previews) {
   };
 }
 
-async function downloadAppArtifact(value, asset) {
+async function downloadAppArtifact(value, asset, loadMedia) {
+  if (value.embeddedMedia) {
+    if (!Object.hasOwn(value.embeddedMedia, asset.path)) return false;
+    const { url } = await loadMedia(asset);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = asset.path.split("/").at(-1);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    return true;
+  }
   let url;
   if (value.url) {
     const report = new URL(value.url);
@@ -155,10 +166,11 @@ function render(value, meta) {
   } else if (value.view === "qa-plan") {
     renderQAPlan(main, value, labels, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
   } else {
+    const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
     renderQA(main, value, {
-      labels, locale, loadMedia: mediaLoader(value, meta?.previews || {}),
+      labels, locale, loadMedia,
       localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
-      downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset)),
+      downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
     });
   }
   main.setAttribute("aria-busy", "false");
