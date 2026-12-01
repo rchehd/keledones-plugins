@@ -31,7 +31,8 @@ and repeat approval. A saved decision without a corresponding user message stays
 message to send manually when the host cannot send it.
 
 If the widget hands off a user message with `View revision` and an approval or change request, read
-`ui decision --view qa-plan` for the same project and task. Compare its current revision and the report's
+`ui decision --view qa-plan` for the same project and task, saving a pending one first
+([decisions handed to chat](#decisions-handed-to-chat)). Compare its current revision and the report's
 round and scope with the message. Handle a matching submission as a chat decision, keeping the selected
 and skipped IDs, skip reasons, and recording choices. For the gate, use the exact user reply as
 `approval.answer`. If a decision is already saved, compare it with the message before using it.
@@ -150,7 +151,8 @@ Open the printed URL in the harness's browser. The URL is local and time limited
 Prepare the latest round before creating a new link and report any preparation or server error in chat.
 
 On a user message with `Task`, `Round`, `View revision` and QA rows, run
-`ui decision --project <repo> --task <task-id> --view qa-results` and match the task, round, revision and rows.
+`ui decision --project <repo> --task <task-id> --view qa-results` (save a pending one first, as
+[handed to chat](#decisions-handed-to-chat)) and match the task, round, revision and rows.
 `fix`: hand those QA finding IDs to the `check` fix offer as approved; a new QA round then reruns them and
 related cases. `retest`: start a new QA round for those cases without code changes. `false-positive` and
 `accept-risk`: record each with `summary --disposition "QA-00X:<action>:QA:<reason>"`. Investigate the original
@@ -197,9 +199,22 @@ A saved selection without a user follow-up is pending. If the host cannot send t
 shows a message for the user to send in the same chat.
 
 If the widget hands off a user message with `View revision` and triage rows, read
-`ui decision --view review` for the same project and task. Match the current revision and report round and
+`ui decision --view review` for the same project and task, saving a pending one first
+([decisions handed to chat](#decisions-handed-to-chat)). Match the current revision and report round and
 compare any saved decision. Use the rows as the user's chat decisions and perform the same current source
 and requirements checks before applying the selected fixes.
+
+## Decisions handed to chat
+
+A remote client may send a widget's save to another server, so the decision can arrive only as the user's
+message with `View revision` and a JSON decision line while `ui decision` reports `PENDING`. Save it before
+acting, then read `ui decision` again:
+
+```text
+<python> <plugin>/scripts/ready-check.py ui submit --project <repo> --view <view> [--task <task-id> | --snapshot <id>] --revision <View revision> --decision '<JSON line>'
+```
+
+It applies the widget's validation; a changed revision fails, so refresh the view and ask again.
 
 ## Saved decisions from earlier versions
 

@@ -78,8 +78,9 @@ and rules in English and in the checklist's style.
    (the path is relative to the reflect directory).
 3. Call the `ready-ui` tool `show_reflect_proposals` (`project`, `snapshot`), looking it up in the tool list first
    when MCP tools load on demand; reply in one line and end the turn.
-4. On the follow-up with `Snapshot` and `View revision`, run `ui decision --view reflect-proposals --snapshot <id>`,
-   match the revision and rows, then apply (step 5). "PR" means prepare only; publishing still needs explicit chat
+4. On the follow-up with `Snapshot` and `View revision`, run `ui decision --view reflect-proposals --snapshot <id>`;
+   save a pending one first ([decisions handed to chat](../qa/references/interactive-ui.md#decisions-handed-to-chat)).
+   Match the revision and rows, then apply (step 5). "PR" means prepare only; publishing still needs explicit chat
    approval per the `contribute` skill.
 
 Fallback when the tool is unavailable or fails: ask in one message; the user may pick several options per item:

@@ -12,6 +12,7 @@ from dependency_support import PLUGIN, bundle_path, data_root, installed
 from git_exclude import git
 from process_support import execute, find_command, node_entry
 from project import BASE, ensure_excluded, migrate, toplevel
+import settings
 
 OUTPUT = BASE / "tmp/playwright-mcp"
 
@@ -80,6 +81,18 @@ def write_atomic(path, text):
         temporary.unlink(missing_ok=True)
 
 
+def headless_mode(project, headed, headless):
+    if headed or headless:
+        return headless
+
+    preference = settings.load(toplevel(project)).get("browser")
+
+    if preference in ("background", "visible"):
+        return preference == "background"
+
+    return sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
 def launch(node, argv, env, project):
     os.chdir(project)
     if os.name == "nt":
@@ -96,7 +109,8 @@ def main():
     mode.add_argument("--headless", action="store_true")
     args = parser.parse_args()
     try:
-        return launch(*command(args.project.resolve(strict=True), args.browser, args.headless and not args.headed))
+        project = args.project.resolve(strict=True)
+        return launch(*command(project, args.browser, headless_mode(project, args.headed, args.headless)))
     except (OSError, ValueError) as error:
         print(f"Cannot start Ready Check Playwright MCP: {error}", file=sys.stderr)
         return 2

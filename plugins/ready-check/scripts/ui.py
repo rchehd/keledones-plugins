@@ -211,7 +211,7 @@ def qa_markdown(data):
 
 def main():
     parser = argparse.ArgumentParser(description="Prepare or serve a Ready Check HTML report, read a saved decision, or capture a review snapshot.")
-    parser.add_argument("operation", choices=("snapshot", "prepare", "serve", "decision", "markdown"))
+    parser.add_argument("operation", choices=("snapshot", "prepare", "serve", "decision", "submit", "markdown"))
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--task")
     parser.add_argument("--view", required=True, choices=VIEWS)
@@ -221,6 +221,8 @@ def main():
     parser.add_argument("--tasks", type=int, default=10, help="Number of recent tasks in Reflect")
     parser.add_argument("--locale", default="en", help="Display language tag")
     parser.add_argument("--snapshot", help="Use the saved Reflect snapshot from reflect-collect")
+    parser.add_argument("--revision", help="View revision from a widget message handed to chat")
+    parser.add_argument("--decision", help="JSON decision line from a widget message handed to chat")
     args = parser.parse_args()
     try:
         if args.operation == "snapshot":
@@ -234,6 +236,16 @@ def main():
             if not args.input:
                 raise ValueError("View preparation requires --input")
             emit({"status": "PASS", **view.prepare(args.input)})
+        elif args.operation == "submit":
+            if not args.revision or not args.decision:
+                raise ValueError("Submitting a chat decision requires --revision and --decision")
+
+            request = json.loads(args.decision)
+
+            if not isinstance(request, dict):
+                raise ValueError("Expected a decision object")
+
+            emit(dict(status="PASS", decision=view.submit(dict(request, revision=args.revision))))
         elif args.operation == "markdown":
             if view.kind != "qa-results":
                 raise ValueError("Markdown export requires the QA results view.")

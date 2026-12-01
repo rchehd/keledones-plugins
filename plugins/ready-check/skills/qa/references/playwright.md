@@ -109,7 +109,9 @@ this run's named sessions; if one fails to close, record it for cleanup.
 
 The client starts the bundled server when the plugin is enabled (`node <plugin>/scripts/mcp.mjs` runs
 `scripts/ready-check.py mcp` with the managed browser, an isolated context and artifacts under
-`.ai/ready-check/tmp/playwright-mcp/`). Use the official Microsoft Playwright MCP tools connected to the
+`.ai/ready-check/tmp/playwright-mcp/`). It runs headless for the `background` browser setting, visible for
+`visible`, and otherwise headless only on Linux without a display. When its mode differs from the approved one,
+use the CLI with a run-local config. Use the official Microsoft Playwright MCP tools connected to the
 harness, normally `ready-playwright`; record the connection identity, browser mode and any fallback reason, and
 resolve an unclear origin or configuration before use. Do not substitute an unrelated browser integration, start
 another harness, install a server or edit MCP settings during `/check`.
