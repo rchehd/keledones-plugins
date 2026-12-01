@@ -34,6 +34,9 @@ function scenario(row, words, common, editable, saved, refresh) {
   const headline = node("span", undefined, "review-headline");
   headline.append(node("span", row.id, "review-id"));
   if (row.title) headline.append(" ", node("strong", row.title, "review-title"));
+  const badge = node("span", words.needsDecision, "qa-plan-badge");
+  badge.hidden = true;
+  headline.append(" ", badge);
   const status = node("span", undefined, "review-choice");
   summary.append(mark, headline, status, indicator());
 
@@ -88,7 +91,14 @@ function scenario(row, words, common, editable, saved, refresh) {
 
   update();
   card.append(summary, body);
-  return { card, decision };
+
+  function reveal() {
+    card.open = true;
+    recording.scrollIntoView({ block: "center" });
+    recording.querySelector("input")?.focus({ preventScroll: true });
+  }
+
+  return { card, decision, badge, reveal };
 }
 
 function handoff(saved, words) {
@@ -134,7 +144,22 @@ export function renderQAPlan(container, value, common, workflow) {
     const declined = selected.filter((row) => row.mandatoryVideo && row.video === "no");
     const waiting = declined.length ? declined : pending;
     const message = declined.length ? words.mandatoryVideo : words.missingConsent;
-    warning.textContent = waiting.length ? `${message} ${waiting.map((row) => row.id).join(", ")}` : "";
+    warning.replaceChildren();
+
+    if (waiting.length) {
+      warning.append(`${message} `);
+      waiting.forEach((row, index) => {
+        const jump = button(row.id, "qa-plan-jump");
+        jump.addEventListener("click", () => rows.find(({ decision }) => decision === row).reveal());
+        warning.append(index ? ", " : "", jump);
+      });
+    }
+
+    for (const row of rows) {
+      const needs = waiting.includes(row.decision);
+      row.card.classList.toggle("needs-decision", needs);
+      row.badge.hidden = !needs;
+    }
     approve.disabled = !rows.length || waiting.length > 0;
     approve.textContent = selected.length ? `${words.approve} (${selected.length})` : words.approveSelection;
     send.disabled = !feedback.input.value.trim();

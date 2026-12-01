@@ -157,6 +157,10 @@
 .qa-plan-scenario[data-required="true"] { --review-tone: var(--qa-focus); }
 .qa-plan-fact h3 { font-size: .73rem; font-weight: 650; color: var(--qa-muted); }
 .qa-plan-fact :is(ul, ol) { margin: 0; padding-inline-start: 1.35rem; }
+.qa-plan-scenario.needs-decision { box-shadow: inset 3px 0 0 var(--review-high); }
+.qa-plan-badge { padding: 1px 6px; border: 1px solid var(--review-high); border-radius: 999px; color: var(--review-high); font-size: .68rem; white-space: nowrap; }
+.qa-plan-badge[hidden] { display: none; }
+.qa-plan-jump { padding: 0; border: 0; background: none; color: var(--qa-focus); font: inherit; text-decoration: underline; cursor: pointer; }
 .qa-plan-recording { display: grid; gap: 5px; }
 .qa-plan-recording:not(:first-child) { border-top: 1px solid var(--qa-edge); padding-top: 7px; }
 .qa-plan-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }

@@ -90,12 +90,14 @@ playwright-cli -s=tc-run-member click e15
 playwright-cli -s=tc-run-member console error
 playwright-cli -s=tc-run-member requests
 playwright-cli -s=tc-run-member screenshot --filename=/absolute/reports-directory/browser/QA-001.png
+playwright-cli -s=tc-run-member screenshot e12 --filename=/absolute/reports-directory/browser/QA-001-element.png
 playwright-cli -s=tc-run-member resize 375 812
 playwright-cli -s=tc-run-member close
 ```
 
-Read the saved snapshot before choosing refs (`e12`, `e15` are illustrative). Link relevant output files to the
-scenario. Request headers and bodies may contain authentication material; use them only when needed. For waits
+Capture the decisive element (`screenshot <ref>`; Playwright MCP: `browser_take_screenshot` with `ref`), and the
+whole page (`--full-page`) only when the layout is the claim. Read the saved snapshot before choosing refs (`e12`,
+`e15` are illustrative). Link relevant output files to the scenario. Request headers and bodies may contain authentication material; use them only when needed. For waits
 or assertions that need code, inspect `run-code --help` and save a small probe beside the report; verify the
 page and exact expected state, since a successful snippet is not proof.
 
