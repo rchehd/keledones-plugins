@@ -183,3 +183,13 @@
   .review-choice { grid-column: 2; justify-self: start; max-width: none; }
   .review-choice:empty { display: none; }
 }
+
+.qa-decision { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--qa-edge); }
+.qa-decision .review-decision { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.qa-decision textarea, .qa-triage-footer textarea {
+  width: 100%; min-width: 0; resize: vertical; padding: 6px 8px; border: 1px solid var(--qa-edge);
+  border-radius: 5px; background: var(--qa-sheet); color: var(--qa-ink); font: inherit;
+}
+.qa-triage-footer { display: grid; gap: 5px; padding: 12px clamp(12px, 3.5vw, 22px); border-top: 1px solid var(--qa-edge); }
+.qa-triage-footer .review-message { font: .73rem/1.4 ui-monospace, monospace; }
+.qa-triage-footer p:empty { display: none; }

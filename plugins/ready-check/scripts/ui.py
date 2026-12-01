@@ -192,6 +192,8 @@ def qa_markdown(data):
             lines.extend(("", f"**{words['steps']}**", ""))
             for index, step in enumerate(steps if isinstance(steps, list) else [steps], 1):
                 lines.append(f"{index}. {markdown_text(step)}")
+        if row.get("log"):
+            lines.extend(("", f"**{words['log']}**", "", "~~~text", row["log"], "~~~"))
         if row.get("location"):
             lines.extend(("", markdown_text(row["location"])))
         if row.get("artifacts"):

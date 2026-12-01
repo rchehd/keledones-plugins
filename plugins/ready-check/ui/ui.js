@@ -195,6 +195,7 @@ function render(value, meta) {
     const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
     renderQA(main, value, {
       labels, locale, loadMedia, changeDisplayMode,
+      workflow: decisionWorkflow(value, "submit_qa_decisions", "rows"),
       localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
       downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
     });

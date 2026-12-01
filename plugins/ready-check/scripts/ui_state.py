@@ -17,6 +17,7 @@ ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4",
                ".webm": "video/webm", ".txt": "text/plain", ".log": "text/plain"}
 TRIAGE = ("fix", "accept-risk", "false-positive", "out-of-scope")
+QA_TRIAGE = ("fix", "retest", "false-positive", "accept-risk")
 IDE_STATUSES = ("unverified", "available", "unavailable")
 COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
 DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
@@ -30,7 +31,8 @@ ROW_FIELDS = {
     "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
                 "environment", "preconditions", "execution", "test_data", "cleanup", "recording_scope",
                 "kind", "category"),
-    "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location"),
+    "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location",
+                   "log"),
     "review": ("description", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
     "reflect-proposals": ("type", "case", "evidence", "text", "target"),
 }
@@ -81,7 +83,7 @@ def check_qa_labels(data):
                     labels[group] = {key: value for key, value in labels[group].items() if key != field}
             data["labels"] = labels
             expected = {key: value for key, value in expected.items()
-                        if key not in {"presentation", "media", "downloads"} or key in labels}
+                        if key not in {"presentation", "media", "downloads", "decisions"} or key in labels}
         validate_label_map(expected, labels)
 
 
@@ -190,6 +192,9 @@ class View:
         if self.kind == "qa-results":
             for row in data[row_key]:
                 row["artifacts"] = self.qa_artifacts(row.get("artifacts", []))
+
+                if "log" in row and (not isinstance(row["log"], str) or len(row["log"]) > 4_000):
+                    raise ValueError("A scenario log excerpt must be text of up to 4,000 characters")
 
         with migration_lock(self.directory):
             self.check_freshness(data, require_current_round=True)
@@ -301,7 +306,7 @@ class View:
         if (decision["revision"] != revision or decision["view"] != self.kind
                 or decision["task"] != self.task):
             return None
-        if self.kind == "qa-results":
+        if self.kind == "qa-results" and decision.get("action") != "triage":
             return dict(decision, actions=gallery_actions(decision))
         return decision
 
@@ -340,7 +345,7 @@ class View:
                 decision["round"] = current["data"]["round"]
             previous = self.decision(current)
             path = self.decision_path(current["revision"])
-            if self.kind == "qa-results":
+            if self.kind == "qa-results" and decision["action"] != "triage":
                 return self.save_gallery_action(path, decision, previous)
             if self.kind == "review":
                 decision["reviewed_source"] = current["data"]["reviewed_source"]
@@ -397,6 +402,8 @@ class View:
                         requirements_revision=data["requirements_revision"])
         if self.kind == "qa-results":
             cases = indexed(data["scenarios"], r"QA-\d{3,}")
+            if action == "triage":
+                return self.qa_triage(request, cases)
             ids = request.get("selected")
             if action not in {"retest", "draft", "false-positive"} or not valid_ids(ids, cases) or not ids:
                 raise ValueError("Select a result and a supported action")
@@ -422,6 +429,25 @@ class View:
             if isinstance(source, str) and source:
                 decisions[-1]["source"] = source
         return dict(action=action, rows=decisions)
+
+    def qa_triage(self, request, cases):
+        rows = indexed(request.get("rows"), r"QA-\d{3,}")
+
+        if not rows or any(cases.get(key, {}).get("status") != "FAIL" for key in rows):
+            raise ValueError("Choose an action for one or more failed scenarios")
+
+        decisions = []
+
+        for identifier, row in rows.items():
+            choice = row.get("action")
+
+            if choice not in QA_TRIAGE:
+                raise ValueError("Unsupported QA action")
+
+            required = choice in ("false-positive", "accept-risk")
+            decisions.append(dict(id=identifier, action=choice, reason=note(row.get("reason", ""), required)))
+
+        return dict(action="triage", rows=decisions)
 
     def proposals_decision(self, action, request, data):
         proposals = indexed(data["proposals"], r"P-\d{3,}")

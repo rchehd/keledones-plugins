@@ -214,6 +214,9 @@ Follow the [review widget flow](../qa/references/interactive-ui.md#review-and-st
 succeeds, reply with the review status and `report.md` link in one line and wait for the user's selection.
 Read and match their decision on the next turn. Their confirmed selection authorizes those fix IDs in this session.
 
+A QA `FAIL` fix offer uses the decisions in the QA results widget when it is available, looked up in the tool
+list when MCP tools load on demand; the question or chat flow below is the fallback.
+
 Use a question or chat when the widget is unavailable, its tool call fails, or the user asks for a different
 execution option. In this flow, show the findings with IDs and evidence following
 [decisions during Ready Check](references/decision-questions.md). When the findings do not fit in a few lines, use the

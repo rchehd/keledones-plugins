@@ -101,6 +101,7 @@ observed result and relevant evidence in the report. Show decisive evidence thro
 | Stable layout, visible message or saved form state | A screenshot of the decisive element or region, not the whole viewport (full page only when the layout is the claim); two labeled screenshots when the comparison matters (before/after, orientations). |
 | Timing, focus movement, animation, drag or intermittent behavior | The approved and verified video when playback is supported; for a long one, the replay link and relevant steps or timestamps. |
 | A sequence and a final visual state | Both if each establishes something different, labeled by moment and state. |
+| Console error, failed request, crash or app error | The decisive lines in the scenario's `log` and the filtered log for the case's time window as `evidence/round-<N>/<ID>-console.txt`; quote the key line in the actual result. |
 | API, persistence, accessibility scan or CI result | The decisive value or short excerpt, with a link to the trace, journal or raw result; a screenshot or clip when a visual claim needs it. |
 
 Use the [Markdown QA template](interactive-ui.md#qa-results) to link decisive screenshots, recordings and replays

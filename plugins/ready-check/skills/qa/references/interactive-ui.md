@@ -86,7 +86,8 @@ This example uses English:
 ```
 
 Include the measured wall-clock `duration_seconds` when available. Use seconds for a scenario's `elapsed`.
-For failures include observed `steps` and the test's `location` when known.
+For failures include observed `steps` and the test's `location` when known, and in `log` up to about 20 decisive
+console, network or crash lines (4,000 characters at most).
 
 List only approved evidence files under `evidence/`, with distinct paths per round and attempt; chapter
 positions are seconds from the start of the retained clip. Redact sensitive data. Link trace files, replay HTML
@@ -125,6 +126,9 @@ Short supported recordings load when clicked and use the browser's media control
 comparison to enlarge it. On narrow views, switch between Before and After in the comparison preview. Use
 the download icon beside each artifact to save its original file.
 
+For failed scenarios the widget collects triage: fix, retest, false positive or accept risk. After showing it,
+wait for the user's decisions.
+
 Below the widget, give the verdict in one short line and link only the saved `report.md` as the full report.
 Use the harness's native workspace file link or [file-sharing tool](evidence.md#share-files-with-the-user).
 Keep scenario tables, findings details, screenshots and recording links in the widget and file. If the widget
@@ -142,9 +146,13 @@ When the user requests an HTML report and the harness browser can reach it, star
 Open the printed URL in the harness's browser. The URL is local and time limited. Opening it does not rerun QA.
 Prepare the latest round before creating a new link and report any preparation or server error in chat.
 
-Handle retest, false-positive investigation and comment drafts in chat. Retest starts a new QA round under the
-existing recheck rules; investigate the original round before reclassifying a result; prepare a comment through
-the draft skill with its separate publication authorization.
+On a user message with `Task`, `Round`, `View revision` and QA rows, run
+`ui decision --project <repo> --task <task-id> --view qa-results` and match the task, round, revision and rows.
+`fix`: hand those QA finding IDs to the `check` fix offer as approved; a new QA round then reruns them and
+related cases. `retest`: start a new QA round for those cases without code changes. `false-positive` and
+`accept-risk`: record each with `summary --disposition "QA-00X:<action>:QA:<reason>"`. Investigate the original
+round before reclassifying a result; prepare a comment through the draft skill with its separate publication
+authorization.
 
 ## Review and static findings
 

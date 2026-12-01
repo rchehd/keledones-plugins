@@ -95,6 +95,7 @@ playwright-cli -s=tc-run-member resize 375 812
 playwright-cli -s=tc-run-member close
 ```
 
+When a step logs console errors or failed requests, save that output as `<ID>-console.txt` for the case.
 Capture the decisive element (`screenshot <ref>`; Playwright MCP: `browser_take_screenshot` with `ref`), and the
 whole page (`--full-page`) only when the layout is the claim. Read the saved snapshot before choosing refs (`e12`,
 `e15` are illustrative). Link relevant output files to the scenario. Request headers and bodies may contain authentication material; use them only when needed. For waits

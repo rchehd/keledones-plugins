@@ -1,3 +1,5 @@
+import { radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
+
 const outcomes = {
   PASS: ["✓", "pass"],
   FAIL: ["×", "fail"],
@@ -299,7 +301,90 @@ function nameOf(values, key) {
   return Object.hasOwn(values, name) ? values[name] : undefined;
 }
 
-function scenario(result, context) {
+const triageActions = ["fix", "retest", "false-positive", "accept-risk"];
+
+function triageRow(result, context, triage) {
+  const words = context.labels.decisions;
+  const saved = triage.saved.get(result.id);
+  const rowDecision = { id: result.id, action: saved?.action ?? "", reason: "" };
+  const wrap = element("div", undefined, "qa-decision");
+  const reason = element("textarea");
+  reason.maxLength = 4000;
+  reason.rows = 2;
+  const explanation = element("label", words.reason, "review-reason");
+  explanation.hidden = true;
+  explanation.append(reason);
+  const options = triageActions.map((action) => [action, words[action]]);
+  const choices = radioChoices(result.id, words.decision, options, rowDecision.action, (action) => {
+    rowDecision.action = action;
+    explanation.hidden = action === "fix" || action === "retest";
+    reason.required = !explanation.hidden;
+    triage.changed();
+  });
+  reason.addEventListener("input", () => {
+    rowDecision.reason = reason.value;
+    triage.changed();
+  });
+  wrap.append(choices, explanation);
+  if (!triage.editable) {
+    for (const input of choices.querySelectorAll("input")) input.disabled = true;
+    if (saved?.reason) wrap.replaceChildren(choices, element("p", saved.reason, "qa-note"));
+  }
+  triage.rows.push(rowDecision);
+  return wrap;
+}
+
+function handoff(saved, words) {
+  const rows = saved.rows.map((row) => `${row.id}: ${row.action}${row.reason ? " — " + row.reason : ""}`);
+  return [words.handoff, `Task: ${saved.task}`, `Round: ${saved.round}`, `View revision: ${saved.revision}`, ...rows].join("\n");
+}
+
+function triageFooter(panel, value, context, triage, failures) {
+  const words = context.labels.decisions;
+  const footer = element("footer", undefined, "qa-triage-footer");
+  const notice = element("p", "", "qa-note");
+  notice.role = "status";
+  const submit = button(words.apply, undefined, "review-submit");
+  const selected = () => triage.rows.filter((row) => row.action);
+  const refresh = () => {
+    const chosen = selected();
+    notice.textContent = words.note.replace("{count}", chosen.length).replace("{total}", failures);
+    submit.textContent = chosen.length ? `${words.apply} (${chosen.length})` : words.apply;
+    submit.disabled = !chosen.length ||
+      chosen.some((row) => (row.action === "false-positive" || row.action === "accept-risk") && !row.reason.trim());
+  };
+  triage.changed = refresh;
+  panel.append(footer);
+
+  if (value.decision) {
+    void showHandoff(footer, notice, words, handoff(value.decision, words));
+    return;
+  }
+  footer.append(notice, submit);
+  refresh();
+  submit.addEventListener("click", async () => {
+    const controls = [submit, ...panel.querySelectorAll(".qa-decision input, .qa-decision textarea")];
+    for (const control of controls) control.disabled = true;
+    notice.textContent = words.saving;
+    const rows = selected().map(({ id, action, reason }) => ({
+      id, action, reason: action === "false-positive" || action === "accept-risk" ? reason.trim() : "",
+    }));
+    const decision = await context.workflow.save(rows);
+    if (decision?.status === "CHAT_REQUIRED") {
+      await sendDecisionToChat(footer, notice, words, value, { action: "triage", rows }, context.workflow.send);
+      return;
+    }
+    if (!decision) {
+      for (const control of controls) control.disabled = false;
+      refresh();
+      notice.textContent = words.failed;
+      return;
+    }
+    await showHandoff(footer, notice, words, handoff(decision, words), context.workflow.send);
+  });
+}
+
+function scenario(result, context, triage) {
   const { labels, locale } = context;
   const words = labels.presentation;
   const row = element("details", undefined, "qa-case");
@@ -327,6 +412,9 @@ function scenario(result, context) {
   for (const line of [fact(labels.expected, result.expected), fact(labels.actual, result.actual, "qa-observed")]) {
     if (line) body.append(line);
   }
+  if (triage && result.status === "FAIL" && (triage.editable || triage.saved.has(result.id))) {
+    body.append(triageRow(result, context, triage));
+  }
   const assets = result.artifacts || [];
   if (assets.length) {
     const showEvidence = () => {
@@ -344,6 +432,9 @@ function scenario(result, context) {
     body.append(element("h3", words.steps), steps);
   } else if (typeof result.steps === "string" && result.steps.trim()) {
     body.append(element("h3", words.steps), element("p", result.steps));
+  }
+  if (typeof result.log === "string" && result.log.trim()) {
+    body.append(element("h3", words.log), element("pre", result.log, "qa-log"));
   }
   if (result.location && context.localAssetUrl) body.append(element("code", result.location, "qa-location"));
   row.append(body);
@@ -404,7 +495,10 @@ export function renderQA(container, value, context) {
   filters.setAttribute("role", "group");
   filters.setAttribute("aria-label", words.filter);
   const list = element("div", undefined, "qa-list");
-  const scenarios = data.scenarios.map((row) => ({ row, entry: scenario(row, context) }));
+  const saved = new Map(value.decision?.rows?.map((row) => [row.id, row]) ?? []);
+  const editable = Boolean(context.workflow?.save) && !value.decision;
+  const triage = counts.FAIL && (editable || saved.size) ? { saved, editable, rows: [], changed() {} } : null;
+  const scenarios = data.scenarios.map((row) => ({ row, entry: scenario(row, context, triage) }));
   const firstFailure = scenarios.find(({ row }) => row.status === "FAIL");
   if (firstFailure) firstFailure.entry.open = true;
   for (const { entry } of scenarios) list.append(entry);
@@ -432,6 +526,7 @@ export function renderQA(container, value, context) {
   }
   select("all");
   panel.append(filters, list);
+  if (triage) triageFooter(panel, value, context, triage, counts.FAIL);
   for (const [label, value] of [[words.coverage, data.coverage], [words.limitations, data.limitations]]) {
     const line = fact(label, value, "qa-footnote");
     if (line) panel.append(line);

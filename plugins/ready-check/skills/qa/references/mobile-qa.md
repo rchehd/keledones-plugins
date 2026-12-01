@@ -33,6 +33,10 @@ to the actual device screenshot. Use a provisioned, authorized environment for a
   `adb -s <serial> pull <unique-device-file>.mp4 <case-evidence-file>.mp4`. macOS:
   `xcrun simctl io <UDID> recordVideo <case-evidence-file>.mp4`, stop gracefully. Works for a manually exercised
   app without Maestro. Remove only the temporary device file created for this capture.
+- **Logs.** For a crash or app error, keep only the case's time window: Android
+  `adb -s <serial> logcat -d -T '<MM-DD HH:MM:SS.mmm>' '*:E'`; iOS Simulator `xcrun simctl spawn <UDID> log show
+  --start '<YYYY-MM-DD HH:MM:SS>' --predicate 'process == "<App>"' --style compact`; Maestro
+  `--debug-output <case-evidence-dir>`. Save the filtered output as the case's console log and redact secrets.
 
 [Maestro device selection](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/specify-and-start-devices) ·
 [Maestro Flutter support](https://docs.maestro.dev/get-started/supported-platform/flutter) ·

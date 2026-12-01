@@ -7,7 +7,7 @@ from time import monotonic
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from ui import TTL, emit, html, markdown_text, qa_labels, start
-from ui_state import ASSET_TYPES, TRIAGE, View
+from ui_state import ASSET_TYPES, QA_TRIAGE, TRIAGE, View
 
 
 APP_URI = "ui://ready-check/qa-results.html"
@@ -23,6 +23,7 @@ SSH_MEDIA_LIMIT = 2_000_000
 SHOW_TOOL = "show_qa_report"
 MEDIA_TOOL = "read_qa_media"
 REPORT_LINK_TOOL = "get_qa_report_link"
+SUBMIT_QA_TOOL = "submit_qa_decisions"
 SHOW_REVIEW_TOOL = "show_review_report"
 SUBMIT_REVIEW_TOOL = "submit_review_decisions"
 SHOW_PLAN_TOOL = "show_qa_plan"
@@ -30,7 +31,7 @@ SUBMIT_PLAN_TOOL = "submit_qa_plan_decision"
 SHOW_REFLECT_TOOL = "show_reflect_report"
 SHOW_PROPOSALS_TOOL = "show_reflect_proposals"
 SUBMIT_PROPOSALS_TOOL = "submit_reflect_proposals"
-SHOWN_QA = "The widget shows these results to the user. Reply in one line with the QA verdict and this report link; do not repeat the results."
+SHOWN_QA = ("The widget shows these results to the user and collects decisions for failed scenarios. Reply in one line with the QA verdict and this report link; do not repeat the results.")
 SHOWN_REVIEW = ("The widget shows the findings and collects the user's decisions. Reply in one line with the review "
                 "status and this report link, then end the turn; do not repeat the findings.")
 SHOWN_PLAN = ("The widget shows the plan and collects the user's approval. Reply in one line with this plan link and "
@@ -120,7 +121,10 @@ class ReportServer:
         labels = qa_labels(current["data"])
         outcomes = f"{labels['qaResults']} · {labels['round']} {current['data']['round']}"
         report_path = quote(view.path("report.md").as_posix(), safe="/:")
-        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{SHOWN_QA}", dict(current, handle=handle))
+        decision = view.decision(current)
+        decision = decision if decision and decision.get("action") == "triage" else None
+        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{SHOWN_QA}",
+                          dict(current, handle=handle, decision=decision))
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -150,6 +154,13 @@ class ReportServer:
             return result("Continue with the review decisions in the chat.", dict(status="CHAT_REQUIRED"))
         decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
         return result("Review decisions saved.", decision)
+
+    def submit_qa(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "qa-results" or session["expires"] <= monotonic():
+            return result("Continue with the QA decisions in the chat.", dict(status="CHAT_REQUIRED"))
+        decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
+        return result("QA decisions saved.", decision)
 
     def show_plan(self, args):
         view = View(args["project"], args["task"], "qa-plan")
@@ -269,12 +280,19 @@ class ReportServer:
                 type="object", required=["id", "action"], additionalProperties=False, properties=dict(
                     id={"type": "string"}, action={"type": "string", "enum": list(TRIAGE)},
                     reason={"type": "string", "maxLength": 4000})))
+            submit_qa = tool(SUBMIT_QA_TOOL, "Save the user's decisions for the failed scenarios of the current QA round.",
+                             ["handle", "rows"], private)
+            submit_qa["annotations"]["readOnlyHint"] = False
+            submit_qa["inputSchema"]["properties"]["rows"] = dict(type="array", minItems=1, items=dict(
+                type="object", required=["id", "action"], additionalProperties=False, properties=dict(
+                    id={"type": "string"}, action={"type": "string", "enum": list(QA_TRIAGE)},
+                    reason={"type": "string", "maxLength": 4000})))
             return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
                                     ["project", "task"], ui),
                                tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.",
                                     ["handle", "path"], private),
                                tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
-                                    ["handle", "path"], private),
+                                    ["handle", "path"], private), submit_qa,
                                tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
                                     ["project", "task"], review), submit,
                                tool(SHOW_PLAN_TOOL, "Show the current QA plan and its Markdown link. Wait for explicit approval.",
@@ -292,6 +310,8 @@ class ReportServer:
                     return result("QA evidence loaded.", self.media(args["handle"], args["path"]))
                 if params["name"] == REPORT_LINK_TOOL:
                     return self.report_link(args["handle"], args["path"])
+                if params["name"] == SUBMIT_QA_TOOL:
+                    return self.submit_qa(args)
                 if params["name"] == SHOW_REVIEW_TOOL:
                     return self.show_review(args)
                 if params["name"] == SUBMIT_REVIEW_TOOL:
