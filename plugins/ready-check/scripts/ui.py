@@ -240,7 +240,7 @@ def main():
             current = view.current()
             decision = view.decision(current)
             result = dict(status="PASS" if decision else "PENDING", decision=decision)
-            if view.kind in ("qa-plan", "review"):
+            if view.kind in ("qa-plan", "review", "reflect-proposals"):
                 result["revision"] = current["revision"]
             if view.kind == "qa-results":
                 previous = view.previous_gallery_decisions(current)

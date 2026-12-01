@@ -7,6 +7,7 @@ import { renderDashboard } from "./dashboard.js";
 import { renderQA } from "./qa-view.js";
 import { renderReview } from "./review-view.js";
 import { renderQAPlan } from "./qa-plan-view.js";
+import { renderProposals } from "./proposals-view.js";
 import "./review.css";
 
 const main = document.getElementById("ready-check");
@@ -156,9 +157,25 @@ function render(value, meta) {
   const custom = value.data.labels;
   labels = reflect ? defaults : { ...defaults, ...custom };
   document.documentElement.lang = locale;
-  document.documentElement.classList.toggle("qa-evidence", !reflect);
+  document.documentElement.classList.toggle("qa-evidence", !reflect || Boolean(app));
   main.replaceChildren();
-  if (reflect) {
+  if (reflect && app) {
+    const panel = document.createElement("section");
+    panel.className = "qa-panel review-panel";
+    const header = document.createElement("header");
+    header.className = "review-header";
+    const title = document.createElement("h1");
+    title.textContent = value.data.title;
+    const body = document.createElement("div");
+    body.className = "dashboard-body";
+    const heading = document.createElement("div");
+    heading.className = "review-heading";
+    heading.append(title);
+    header.append(heading);
+    panel.append(header, body);
+    main.append(panel);
+    renderDashboard(body, value.data);
+  } else if (reflect) {
     const header = document.createElement("header");
     const title = document.createElement("h1");
     title.textContent = value.data.title;
@@ -170,6 +187,8 @@ function render(value, meta) {
     renderDashboard(main, value.data);
   } else if (value.view === "review") {
     renderReview(main, value, labels, decisionWorkflow(value, "submit_review_decisions", "rows"));
+  } else if (value.view === "reflect-proposals") {
+    renderProposals(main, value, labels, decisionWorkflow(value, "submit_reflect_proposals", "rows"));
   } else if (value.view === "qa-plan") {
     renderQAPlan(main, value, labels, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
   } else {
@@ -206,7 +225,7 @@ function applyTheme(context = {}) {
 
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
-    if (isError || !["qa-results", "review", "qa-plan"].includes(structuredContent?.view)) {
+    if (isError || !["qa-results", "review", "qa-plan", "reflect", "reflect-proposals"].includes(structuredContent?.view)) {
       paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
       return;
     }

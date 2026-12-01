@@ -10,7 +10,8 @@ from project import BASE, ensure_excluded, migrate, migration_lock, redirected, 
 from reports import branch_name, prepare
 
 
-VIEWS = ("qa-plan", "qa-results", "review", "settings", "reflect")
+VIEWS = ("qa-plan", "qa-results", "review", "settings", "reflect", "reflect-proposals")
+PROPOSAL_TYPES = ("review-item", "qa-item", "rule", "process", "ready-check-bug")
 PREFERENCES = ("browser", "remind", "captureTasks", "phpstormMcp")
 ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4",
@@ -23,6 +24,7 @@ VIEW_FIELDS = {
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment"),
     "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats"),
+    "reflect-proposals": ("proposals", "snapshot"),
 }
 ROW_FIELDS = {
     "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
@@ -30,6 +32,7 @@ ROW_FIELDS = {
                 "kind", "category"),
     "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location"),
     "review": ("description", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
+    "reflect-proposals": ("type", "case", "evidence", "text", "target"),
 }
 
 
@@ -115,7 +118,15 @@ class View:
                 raise ValueError("Reflect needs a positive task count and a supported display language")
             digest = read_snapshot(self.root, snapshot) if snapshot is not None else collect(self.root, tasks)
             self.reflect_data = dashboard(digest, locale)
-        if kind not in {"settings", "reflect"}:
+        self.snapshot = None
+        if kind == "reflect-proposals":
+            from reflect_collect import read_snapshot, snapshot_path
+
+            read_snapshot(self.root, snapshot)
+            self.snapshot = snapshot
+            self.directory = snapshot_path(self.root, snapshot).parent
+            self.view_file = self.directory / f"ui-reflect-proposals-{snapshot}.json"
+        if kind not in {"settings", "reflect", "reflect-proposals"}:
             if not task:
                 raise ValueError("A task ID is required for this view")
             target = prepare(project, task, dry_run=True)
@@ -142,9 +153,16 @@ class View:
         if not self.directory:
             raise ValueError("This view reads existing project data without preparation")
         data = object_at(self.path(name))
-        if not positive_number(data.get("round")):
+        if self.kind != "reflect-proposals" and not positive_number(data.get("round")):
             raise ValueError("A positive round is required")
-        if self.kind == "review":
+        if self.kind == "reflect-proposals":
+            if data.get("snapshot") != self.snapshot:
+                raise ValueError("The proposals must reference this Reflect snapshot")
+            for row in indexed(data.get("proposals"), r"P-\d{3,}").values():
+                if (row.get("type") not in PROPOSAL_TYPES or not isinstance(row.get("title"), str) or
+                    not row["title"].strip()):
+                    raise ValueError("Every proposal needs a title and a supported type")
+        elif self.kind == "review":
             findings = indexed(data.get("findings"), r"F-\d{3,}")
             if any("fixable" in item and type(item["fixable"]) is not bool for item in findings.values()):
                 raise ValueError("Each review finding's fixable field must be a boolean")
@@ -166,7 +184,7 @@ class View:
             check_qa_labels(data)
 
         data = {key: data[key] for key in (*COMMON, *VIEW_FIELDS[self.kind]) if key in data}
-        row_key = "findings" if self.kind == "review" else "scenarios"
+        row_key = {"review": "findings", "reflect-proposals": "proposals"}.get(self.kind, "scenarios")
         data[row_key] = [{key: row[key] for key in (*DETAILS, *ROW_FIELDS[self.kind]) if key in row}
                          for row in data[row_key]]
         if self.kind == "qa-results":
@@ -315,7 +333,11 @@ class View:
             if request.get("revision") != current["revision"]:
                 raise ValueError("This view is out of date. Open the current round or revision.")
             decision = self.validate(request, current["data"])
-            decision.update(view=self.kind, task=self.task, revision=current["revision"], round=current["data"]["round"])
+            decision.update(view=self.kind, task=self.task, revision=current["revision"])
+            if self.kind == "reflect-proposals":
+                decision["snapshot"] = self.snapshot
+            else:
+                decision["round"] = current["data"]["round"]
             previous = self.decision(current)
             path = self.decision_path(current["revision"])
             if self.kind == "qa-results":
@@ -380,6 +402,9 @@ class View:
                 raise ValueError("Select a result and a supported action")
             return dict(action=action, selected=ids, reason=note(request.get("reason", ""), action == "false-positive"))
 
+        if self.kind == "reflect-proposals":
+            return self.proposals_decision(action, request, data)
+
         findings = indexed(data["findings"], r"F-\d{3,}")
         rows = indexed(request.get("rows"), r"F-\d{3,}")
         if action != "triage" or not rows or not rows.keys() <= findings.keys():
@@ -397,6 +422,30 @@ class View:
             if isinstance(source, str) and source:
                 decisions[-1]["source"] = source
         return dict(action=action, rows=decisions)
+
+    def proposals_decision(self, action, request, data):
+        proposals = indexed(data["proposals"], r"P-\d{3,}")
+        rows = indexed(request.get("rows"), r"P-\d{3,}")
+
+        if action != "decide" or not rows.keys() <= proposals.keys():
+            raise ValueError("Choose an action for current proposals")
+
+        decided = []
+
+        for identifier, row in rows.items():
+            local, pr = row.get("local"), row.get("pr")
+
+            if local not in ("project", "global", None) or type(pr) is not bool:
+                raise ValueError("Unsupported proposal action")
+
+            if local and proposals[identifier]["type"] == "ready-check-bug":
+                raise ValueError(f"{identifier} can only be prepared as a PR")
+
+            if local or pr:
+                decided.append(dict(id=identifier, local=local, pr=pr))
+
+        chosen = {row["id"] for row in decided}
+        return dict(action=action, rows=decided, skipped=[key for key in proposals if key not in chosen])
 
     def plan_decision(self, action, request, data):
         cases = indexed(data["scenarios"], r"QA-\d{3,}")
