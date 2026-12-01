@@ -3,7 +3,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const entry = join(dirname(fileURLToPath(import.meta.url)), "ready-check.py");
-const args = [entry, "mcp", ...process.argv.slice(2)];
+const options = process.argv.slice(2);
+const args = options[0] === "--ui"
+  ? [entry, "ui-mcp", ...options.slice(1)]
+  : [entry, "mcp", ...options];
 
 // 9009 is the Windows "command not found" exit, also returned by the Store python3 stub.
 function run(candidates) {

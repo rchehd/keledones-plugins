@@ -1,4 +1,5 @@
 import base64
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 
 PLUGIN = Path(__file__).resolve().parent.parent
@@ -17,7 +19,7 @@ import git_exclude
 from reports import prepare
 from reflect_collect import view_feedback
 from setup import enable_phpstorm
-from ui import LocalView, html
+from ui import LocalView, html, qa_markdown
 from ui_state import View, reviewed_source
 
 
@@ -76,9 +78,11 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("qa-plan", self.plan())
         approval = dict(action="approve", revision=snapshot["revision"], selected=["QA-001"], recordings=["QA-001"])
         view.submit(approval)
-        for requirements, plan, label in ((2, 1, "Requirements revision"), (1, 2, "QA plan revision")):
+        for requirements, plan, round_number, label in (
+            (2, 1, 1, "Requirements revision"), (1, 2, 1, "QA plan revision"), (1, 1, 2, "Round"),
+        ):
             with self.subTest(label=label):
-                self.report_revisions(requirements, plan)
+                self.report_revisions(requirements, plan, round_number)
                 with self.assertRaisesRegex(ValueError, label + " changed"):
                     view.submit(approval)
                 with self.assertRaisesRegex(ValueError, label + " changed"):
@@ -86,7 +90,55 @@ class InteractiveViewTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, label + " changed"):
                     self.prepare("qa-plan", self.plan())
 
+    def test_plan_mcp_saves_optional_skips_and_explicit_video_choices(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        args = dict(project=str(self.project), task=self.task)
+        data = self.plan()
+        data["scenarios"].append(dict(id="QA-003", required=False, recording="Record the draft preview"))
+        view, snapshot = self.prepare("qa-plan", data)
+        with self.assertRaisesRegex(ValueError, "Markdown QA plan"):
+            server.show_plan(args)
+        (self.directory / "qa-plan-round-1-rev-1.md").write_text("# QA plan\n", encoding="utf-8")
+        shown = server.show_plan(args)
+        self.assertIn("[qa-plan-round-1-rev-1.md]", shown["content"][0]["text"])
+        tool = next(tool for tool in server.dispatch("tools/list", {})["tools"] if tool["name"] == "submit_qa_plan_decision")
+        self.assertEqual(tool["_meta"]["ui"]["visibility"], ["app"])
+        self.assertFalse(tool["annotations"]["readOnlyHint"])
+        handle = shown["structuredContent"]["handle"]
+
+        def submit(decision, view_handle=handle, receiver=server):
+            return receiver.dispatch("tools/call", dict(name="submit_qa_plan_decision",
+                                   arguments=dict(handle=view_handle, decision=decision)))
+
+        approval = dict(action="approve", selected=["QA-001", "QA-003"], recordings=["QA-001"],
+                        declined_recordings=["QA-003"], skip_reasons={"QA-002": "Run in the next round"})
+        for request in (approval, dict(action="revise", feedback="Change the scope")):
+            response = submit(request, receiver=module.ReportServer())
+            self.assertEqual(response["structuredContent"], {"status": "CHAT_REQUIRED"})
+        self.assertTrue(submit(dict(approval, selected=["QA-003"], recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, declined_recordings=[]))["isError"])
+        self.assertTrue(submit(dict(approval, skip_reasons={"QA-003": "Selected"}))["isError"])
+        self.assertIsNone(view.decision())
+        saved = submit(approval)["structuredContent"]
+        self.assertEqual(saved, dict(approval, view="qa-plan", task=self.task, revision=snapshot["revision"],
+                                     round=1, qa_plan_revision=1, requirements_revision=1))
+        self.assertEqual(view.decision(), saved)
+        self.assertEqual(server.show_plan(args)["structuredContent"]["decision"], saved)
+        self.report_revisions(plan=2)
+        self.prepare("qa-plan", dict(data, qa_plan_revision=2))
+        self.assertIn("out of date", submit(approval)["content"][0]["text"])
+        (self.directory / "qa-plan-round-1-rev-2.md").write_text("# Revised QA plan\n", encoding="utf-8")
+        current_handle = server.show_plan(args)["structuredContent"]["handle"]
+        revised = submit(dict(action="revise", feedback="Use an isolated account"), current_handle)["structuredContent"]
+        self.assertEqual((revised["action"], revised["feedback"], revised["qa_plan_revision"]),
+                         ("revise", "Use an isolated account", 2))
+
     def test_review_keeps_explicit_row_reasons(self):
+        self.report_revisions(round_number=2)
         payload = dict(round=2, requirements_revision=1, findings=[dict(id="F-001")],
                        reviewed_source=reviewed_source(self.project))
         view, snapshot = self.prepare("review", payload)
@@ -96,6 +148,7 @@ class InteractiveViewTest(unittest.TestCase):
         result = view.submit(dict(initial, rows=[dict(id="F-001", action="accept-risk", reason="Accepted in scope")]))
         self.assertEqual(result["rows"], [dict(id="F-001", action="accept-risk", reason="Accepted in scope")])
         self.assertEqual(view.decision(), result)
+        self.report_revisions(round_number=3)
         self.prepare("review", dict(payload, round=3))
         self.assertIsNone(view.decision())
         self.assertEqual(list(view_feedback(self.directory)), [dict(result["rows"][0], round=2)])
@@ -144,7 +197,7 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("review", payload)
         request = dict(action="triage", revision=snapshot["revision"], rows=[dict(id="F-001", action="fix")])
         self.assertEqual(view.submit(request)["requirements_revision"], 1)
-        self.report_file.write_text("# Ready Check\n\nRequirements revision: 2\n", encoding="utf-8")
+        self.report_revisions(requirements=2)
         with self.assertRaisesRegex(ValueError, "Requirements revision changed"):
             view.submit(request)
         with self.assertRaisesRegex(ValueError, "Requirements revision changed"):
@@ -154,6 +207,43 @@ class InteractiveViewTest(unittest.TestCase):
         _, current = self.prepare("review", dict(payload, requirements_revision=2))
         self.assertNotEqual(current["revision"], snapshot["revision"])
         self.assertIsNone(view.decision())
+
+    def test_review_mcp_saves_only_authorized_current_decisions(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        findings = [dict(id="F-001", source="Review"), dict(id="F-002", fixable=False)]
+        view, snapshot = self.prepare("review", dict(round=1, requirements_revision=1, findings=findings,
+                                      reviewed_source=reviewed_source(self.project), checks=[dict(name="Lint", status="PASS")]))
+        tools = {tool["name"]: tool for tool in server.dispatch("tools/list", {})["tools"]}
+        submit_tool = tools["submit_review_decisions"]
+        self.assertEqual(submit_tool["_meta"]["ui"]["visibility"], ["app"])
+        self.assertFalse(submit_tool["annotations"]["readOnlyHint"])
+        show_args = dict(project=str(self.project), task=self.task)
+        response = server.show_review(show_args)
+        self.assertEqual(response["structuredContent"]["data"], snapshot["data"])
+        self.assertIn("[report.md]", response["content"][0]["text"])
+        handle = response["structuredContent"]["handle"]
+
+        def submit(rows, receiver=server):
+            return receiver.dispatch("tools/call", dict(name="submit_review_decisions", arguments=dict(handle=handle, rows=rows)))
+
+        fix = dict(id="F-001", action="fix")
+        accepted = dict(id="F-002", action="accept-risk", reason="Known trade-off")
+        response = submit([fix, accepted], receiver=module.ReportServer())
+        self.assertEqual(response["structuredContent"], {"status": "CHAT_REQUIRED"})
+        self.assertTrue(submit([dict(id="F-002", action="fix")])["isError"])
+        self.assertTrue(submit([dict(id="F-002", action="accept-risk")])["isError"])
+        self.assertTrue(submit([dict(id="F-999", action="fix")])["isError"])
+        self.assertIsNone(view.decision())
+        saved = submit([fix, accepted])["structuredContent"]
+        self.assertEqual(saved["rows"], [dict(fix, source="Review", reason=""), accepted])
+        self.assertEqual(submit([fix, accepted])["structuredContent"], saved)
+        self.assertEqual(server.show_review(show_args)["structuredContent"]["decision"], saved)
+        self.assertTrue(submit([fix])["isError"])
+        self.report_revisions(round_number=2)
+        self.assertIn("Round changed", submit([fix, accepted])["content"][0]["text"])
 
     @unittest.skipIf(sys.platform == "win32", "This case changes POSIX executable permissions")
     def test_review_snapshot_tracks_git_modes_and_is_stable_across_staging(self):
@@ -405,6 +495,153 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("qa-results", dict(data, labels=labels))
         self.assertEqual(view.current(require_current_round=True), snapshot)
         self.assertEqual(snapshot["data"]["labels"]["statuses"]["FAIL"], "Niepowodzenie")
+        labels.pop("media")
+        self.prepare("qa-results", dict(data, labels=labels))
+
+    def test_qa_results_keep_explicit_comparisons_and_reject_ambiguous_pairs(self):
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        for name in ("old.png", "new.png", "new.webm"):
+            (evidence / name).write_bytes(b"evidence")
+
+        def asset(name, side):
+            return dict(path="evidence/" + name, title=name,
+                        comparison=dict(id="save-screen", side=side))
+
+        def prepare_pair(*items):
+            return self.prepare("qa-results", dict(round=1, locale="uk",
+                                scenarios=[dict(id="QA-001", status="PASS", artifacts=list(items))]))
+
+        before, after = asset("old.png", "before"), asset("new.png", "after")
+        view, snapshot = prepare_pair(before, after)
+        data = snapshot["data"]
+        self.assertEqual(data["scenarios"][0]["artifacts"], [before, after])
+        self.assertIn("**До** · [old.png](evidence/old.png)", qa_markdown(data))
+        self.assertIn("**Після** · [new.png](evidence/new.png)", qa_markdown(data))
+        for items, message in [
+            ((before,), "both a before and an after"),
+            ((before, before), "more than one before"),
+            ((before, asset("old.png", "after")), "two distinct images"),
+            ((before, asset("new.webm", "after")), "two distinct images"),
+            ((before, asset("new.png", "unknown")), "before or after side"),
+        ]:
+            with self.subTest(items=items), self.assertRaisesRegex(ValueError, message):
+                prepare_pair(*items)
+        self.assertEqual(view.current(), snapshot)
+
+    def test_qa_widget_and_markdown_use_the_same_round_and_evidence(self):
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        (evidence / "listed clip.webm").write_bytes(b"clip")
+        (evidence / "private.webm").write_bytes(b"private")
+        (evidence / "saved.png").write_bytes(b"screenshot")
+        rows = [dict(id="QA-001", title="Save [record]", status="PASS", artifacts=[
+                    dict(path="evidence/saved.png", title="Saved state")]),
+                dict(id="QA-002", status="FAIL", steps=["Open the form"], artifacts=[
+                    dict(path="evidence/listed clip.webm", title="Recording")])]
+        _, snapshot = self.prepare("qa-results", dict(round=1, duration_seconds=7.5, scenarios=rows))
+        args = dict(project=str(self.project), task=self.task)
+        with subprocess.Popen([sys.executable, str(ENTRY), "ui-mcp"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, encoding="utf-8") as server:
+            def call(method, params=None):
+                server.stdin.write(json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params or {})) + "\n")
+                server.stdin.flush()
+                return json.loads(server.stdout.readline())
+
+            try:
+                call("initialize", {"protocolVersion": "2025-11-25"})
+                show, media, report_link, *_ = call("tools/list")["result"]["tools"]
+                self.assertEqual(media["_meta"]["ui"]["visibility"], ["app"])
+                self.assertEqual(report_link["_meta"]["ui"]["visibility"], ["app"])
+                self.assertEqual(report_link["inputSchema"]["required"], ["handle", "path"])
+                uri = show["_meta"]["ui"]["resourceUri"]
+                widget = call("resources/read", dict(uri=uri))["result"]["contents"][0]
+                self.assertEqual(widget["mimeType"], "text/html;profile=mcp-app")
+                self.assertIs(widget["_meta"]["ui"]["prefersBorder"], False)
+                self.assertIn('id="ready-check"', widget["text"])
+                shown = call("tools/call", dict(name=show["name"], arguments=args))["result"]
+                self.assertIn(f"[report.md]({self.report_file.as_posix()})", shown["content"][0]["text"])
+                data = shown["structuredContent"]
+                self.assertEqual(data["data"], snapshot["data"])
+                markdown = qa_markdown(data["data"])
+                self.assertLess(markdown.index("QA-002"), markdown.index("QA-001"))
+                self.assertIn(r"Save \[record\]", markdown)
+                self.assertIn("[Recording](evidence/listed%20clip.webm)", markdown)
+                self.assertIn("[Saved state](evidence/saved.png)", markdown)
+                media_uri = f"ready-check-media://evidence/{data['handle']}/evidence%2Flisted%20clip.webm"
+                clip = call("resources/read", dict(uri=media_uri))["result"]["contents"][0]
+                self.assertEqual(base64.b64decode(clip["blob"]), b"clip")
+                hidden = dict(handle=data["handle"], path="evidence/private.webm")
+                reply = call("tools/call", dict(name=media["name"], arguments=hidden))["result"]
+                self.assertTrue(reply["isError"])
+                self.report_revisions(round_number=2)
+                self.assertIn("Round changed", call("resources/read", dict(uri=media_uri))["error"]["message"])
+            finally:
+                server.stdin.close()
+                server.wait(timeout=5)
+
+    @patch.dict("os.environ", {"SSH_CONNECTION": "", "SSH_CLIENT": ""})
+    def test_qa_chat_links_only_the_report_and_download_url_refreshes(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        args = dict(project=str(self.project), task=self.task)
+        server = module.ReportServer()
+        artifact = "evidence/clip.webm"
+        (self.directory / "evidence").mkdir()
+        (self.directory / artifact).touch()
+        for locale, caption, passed in (
+            ("ru-RU", "Результаты QA", "Пройдено"),
+            ("en-US", "QA results", "Passed"),
+        ):
+            with self.subTest(locale=locale):
+                _, snapshot = self.prepare("qa-results", dict(round=1, locale=locale,
+                                           scenarios=[dict(id="QA-001", status="PASS", artifacts=[dict(path=artifact)])]))
+                original = "http://127.0.0.1:43001/#original"
+                updated = "http://127.0.0.1:43002/#updated"
+                with patch.object(module, "start", side_effect=[(original, None, None), (updated, None, None)]):
+                    shown = server.show(args)
+                    chat = shown["content"][0]["text"]
+                    self.assertIn(caption, chat)
+                    self.assertIn(f"[report.md]({self.report_file.as_posix()})", chat)
+                    self.assertNotIn(original, chat)
+                    self.assertEqual(shown["structuredContent"]["url"], original)
+                    self.assertIn(passed, qa_markdown(snapshot["data"]))
+                    handle = shown["structuredContent"]["handle"]
+                    server.sessions[handle]["expires"] = 0
+                    refreshed = urlsplit(server.report_link(handle, artifact)["structuredContent"]["url"])
+                    self.assertEqual((refreshed.port, refreshed.path), (43002, "/asset"))
+                    self.assertEqual(parse_qs(refreshed.query)["access"], ["updated"])
+        with patch.object(module, "start", side_effect=OSError):
+            chat = server.show(args)["content"][0]["text"]
+            self.assertIn("[report.md]", chat)
+            self.assertNotIn("(HTML)", chat)
+        self.report_revisions(round_number=2)
+        with self.assertRaisesRegex(ValueError, "Round changed"):
+            server.report_link(handle, artifact)
+
+    def test_ssh_qa_widget_carries_listed_media_within_its_size_budget(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        media_files = {"listed.png": b"image", "listed.webm": b"clip", "large.webm": b"long clip",
+                       "private.png": b"private"}
+        for name, content in media_files.items():
+            (evidence / name).write_bytes(content)
+        assets = [dict(path="evidence/" + name) for name in media_files if name != "private.png"]
+        rows = [dict(id="QA-001", status="FAIL", artifacts=assets)]
+        self.prepare("qa-results", dict(round=1, scenarios=rows))
+
+        with patch.dict(module.os.environ, {"SSH_CONNECTION": "test"}), patch.object(module, "SSH_MEDIA_LIMIT", 9):
+            server = module.ReportServer()
+            shown = server.show(dict(project=str(self.project), task=self.task))
+        data = shown["structuredContent"]
+        self.assertNotIn("url", data)
+        self.assertNotIn("_meta", shown)
+        files = {path: base64.b64decode(asset["blob"]) for path, asset in data["embeddedMedia"].items()}
+        self.assertEqual(files, {"evidence/listed.png": b"image", "evidence/listed.webm": b"clip"})
 
     def test_loopback_requires_token_identity_and_serves_a_media_range(self):
         evidence = self.directory / "evidence"
@@ -449,6 +686,10 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertEqual(response.getheader("Content-Type"), "video/webm")
         self.assertEqual(response.getheader("Content-Range"), "bytes 2-5/10")
         self.assertEqual(response.read(), b"2345")
+        connection.request("GET", url + "&download=1")
+        response = connection.getresponse()
+        self.assertEqual(response.getheader("Content-Disposition"), "attachment; filename*=UTF-8''play.webm")
+        self.assertEqual(response.read(), b"0123456789")
         self.report_revisions(round_number=2)
         for route, headers in (("/state", {"Authorization": "Bearer " + server.token}), (url, {})):
             status, body = get(route, headers)

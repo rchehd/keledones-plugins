@@ -1,0 +1,363 @@
+import base64
+import json
+import os
+import secrets
+import sys
+from time import monotonic
+from urllib.parse import quote, unquote, urlencode, urlsplit
+
+from ui import TTL, emit, html, markdown_text, qa_labels, start
+from ui_state import ASSET_TYPES, QA_TRIAGE, TRIAGE, View
+
+
+APP_URI = "ui://ready-check/qa-results.html"
+REVIEW_URI = "ui://ready-check/review.html"
+PLAN_URI = "ui://ready-check/qa-plan.html"
+REFLECT_URI = "ui://ready-check/reflect.html"
+PROPOSALS_URI = "ui://ready-check/reflect-proposals.html"
+APP_MIME = "text/html;profile=mcp-app"
+MEDIA_URI = "ready-check-media://evidence/"
+MEDIA_LIMIT = 4_000_000
+PREVIEW_LIMIT = 256_000
+SSH_MEDIA_LIMIT = 2_000_000
+SHOW_TOOL = "show_qa_report"
+MEDIA_TOOL = "read_qa_media"
+REPORT_LINK_TOOL = "get_qa_report_link"
+SUBMIT_QA_TOOL = "submit_qa_decisions"
+SHOW_REVIEW_TOOL = "show_review_report"
+SUBMIT_REVIEW_TOOL = "submit_review_decisions"
+SHOW_PLAN_TOOL = "show_qa_plan"
+SUBMIT_PLAN_TOOL = "submit_qa_plan_decision"
+SHOW_REFLECT_TOOL = "show_reflect_report"
+SHOW_PROPOSALS_TOOL = "show_reflect_proposals"
+SUBMIT_PROPOSALS_TOOL = "submit_reflect_proposals"
+SHOWN_QA = ("The widget shows these results to the user and collects decisions for failed scenarios. Reply in one line with the QA verdict and this report link; do not repeat the results.")
+SHOWN_REVIEW = ("The widget shows the findings and collects the user's decisions. Reply in one line with the review "
+                "status and this report link, then end the turn; do not repeat the findings.")
+SHOWN_PLAN = ("The widget shows the plan and collects the user's approval. Reply in one line with this plan link and "
+              "a request to approve it in the widget, then end the turn; do not repeat the scenarios.")
+SHOWN_PROPOSALS = ("The widget shows the proposals and collects the user's decisions. Reply in one line and end the turn; "
+                   "do not repeat the proposals.")
+SHOWN_REFLECT = ("The widget shows this overview to the user. Reply in one line with the task count and period, then ask "
+                 "whether to propose improvements; do not repeat the overview.")
+
+
+def tool(name, description, fields, metadata):
+    return dict(name=name, description=description, _meta={"ui": metadata},
+                annotations={"readOnlyHint": True, "openWorldHint": False},
+                inputSchema=dict(type="object", required=fields, additionalProperties=False,
+                                 properties={field: {"type": "string"} for field in fields}))
+
+
+def result(text, data):
+    return dict(content=[dict(type="text", text=text)], structuredContent=data)
+
+
+def plan_tool():
+    submit = tool(SUBMIT_PLAN_TOOL, "Save the user's approval or change request for the current QA plan.",
+                  ["handle", "decision"], {"resourceUri": PLAN_URI, "visibility": ["app"]})
+    ids = {"type": "array", "items": {"type": "string"}, "uniqueItems": True}
+    entry = {"type": "string", "maxLength": 4000}
+    approve = dict(action={"const": "approve"}, selected=ids, recordings=ids, declined_recordings=ids,
+                   skip_reasons={"type": "object", "additionalProperties": entry})
+    revise = dict(action={"const": "revise"}, feedback=entry)
+    submit["annotations"]["readOnlyHint"] = False
+    submit["inputSchema"]["properties"]["decision"] = {"oneOf": [
+        dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
+        for fields in (approve, revise)
+    ]}
+    return submit
+
+
+def encoded(path, limit):
+    with path.open("rb") as source:
+        data = source.read(limit + 1)
+    if 0 < len(data) <= limit:
+        return base64.b64encode(data).decode("ascii")
+
+
+def embedded_media(view, current, remaining, file_limit, mime_prefixes):
+    assets = {}
+    cases = sorted(current["data"]["scenarios"], key=lambda case: case.get("status") != "FAIL")
+    for case in cases:
+        for asset in case.get("artifacts", []):
+            name = asset["path"]
+            if name in assets:
+                continue
+            try:
+                path = view.artifact_path(name)
+                mime = ASSET_TYPES[path.suffix.lower()]
+                if not mime.startswith(mime_prefixes):
+                    continue
+                blob = encoded(path, min(remaining, file_limit))
+            except (OSError, ValueError):
+                continue
+            if blob:
+                assets[name] = dict(mimeType=mime, blob=blob)
+                remaining -= len(blob) * 3 // 4 - blob[-2:].count("=")
+            if remaining <= 0:
+                return assets
+    return assets
+
+
+class ReportServer:
+    def __init__(self):
+        self.sessions = {}
+
+    def session(self, view, current):
+        handle = secrets.token_urlsafe(24)
+        if len(self.sessions) >= 8:
+            old = self.sessions.pop(next(iter(self.sessions)))
+            if old.get("close") and old["expires"] > monotonic():
+                old["close"]()
+        session = dict(view=view, revision=current["revision"], expires=monotonic() + TTL)
+        self.sessions[handle] = session
+        return handle, session
+
+    def show(self, args):
+        view = View(args["project"], args["task"], "qa-results")
+        current = view.current(require_current_round=True)
+        handle, session = self.session(view, current)
+        labels = qa_labels(current["data"])
+        outcomes = f"{labels['qaResults']} · {labels['round']} {current['data']['round']}"
+        report_path = quote(view.path("report.md").as_posix(), safe="/:")
+        decision = view.decision(current)
+        decision = decision if decision and decision.get("action") == "triage" else None
+        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{SHOWN_QA}",
+                          dict(current, handle=handle, decision=decision))
+        if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
+            response["structuredContent"]["embeddedMedia"] = embedded_media(
+                view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
+            return response
+        try:
+            response["structuredContent"]["url"] = self.report_url(session)
+        except OSError:
+            pass
+        previews = embedded_media(view, current, PREVIEW_LIMIT, 128_000, ("image/",))
+        if previews:
+            response["_meta"] = {"previews": previews}
+        return response
+
+    def show_review(self, args):
+        view = View(args["project"], args["task"], "review")
+        current = view.current()
+        decision = view.decision(current)
+        handle, _ = self.session(view, current)
+        report = quote(view.path("report.md").as_posix(), safe="/:")
+        title = markdown_text(current["data"].get("title") or "Code review")
+        return result(f"{title}\n\n[report.md]({report})\n\n{SHOWN_REVIEW}",
+                      dict(current, handle=handle, decision=decision))
+
+    def submit_review(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "review" or session["expires"] <= monotonic():
+            return result("Continue with the review decisions in the chat.", dict(status="CHAT_REQUIRED"))
+        decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
+        return result("Review decisions saved.", decision)
+
+    def submit_qa(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "qa-results" or session["expires"] <= monotonic():
+            return result("Continue with the QA decisions in the chat.", dict(status="CHAT_REQUIRED"))
+        decision = session["view"].submit(dict(action="triage", revision=session["revision"], rows=args["rows"]))
+        return result("QA decisions saved.", decision)
+
+    def show_plan(self, args):
+        view = View(args["project"], args["task"], "qa-plan")
+        current = view.current(require_current_round=True)
+        data = current["data"]
+        filename = f"qa-plan-round-{data['round']}-rev-{data['qa_plan_revision']}.md"
+        plan = view.path(filename)
+        if not plan.is_file() or not plan.stat().st_size:
+            raise ValueError("Save the current Markdown QA plan before opening it.")
+        handle, _ = self.session(view, current)
+        title = markdown_text(data.get("title") or "QA plan")
+        path = quote(plan.as_posix(), safe="/:")
+        return result(f"{title}\n\n[{filename}]({path})\n\n{SHOWN_PLAN}",
+                      dict(current, handle=handle, decision=view.decision(current)))
+
+    def submit_plan(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "qa-plan" or session["expires"] <= monotonic():
+            return result("Continue with the QA plan decision in the chat.", dict(status="CHAT_REQUIRED"))
+        request = args["decision"]
+        if not isinstance(request, dict) or request.get("action") not in {"approve", "revise"}:
+            raise ValueError("Choose a supported QA plan action")
+        if request["action"] == "approve" and "declined_recordings" not in request:
+            raise ValueError("Choose whether to record every selected scenario that proposes video")
+        decision = session["view"].submit(dict(request, revision=session["revision"]))
+        return result("QA plan decision saved.", decision)
+
+    def show_reflect(self, args):
+        from reflect_collect import snapshot_path
+
+        view = View(args["project"], None, "reflect", locale=args["locale"], snapshot=args["snapshot"])
+        current = view.current()
+        title = markdown_text(current["data"].get("title") or "Ready Check overview")
+        directory = snapshot_path(view.root, args["snapshot"]).parent
+        links = "".join(f"\n\n[{page.name}]({quote(page.as_posix(), safe='/:')})"
+                        for page in sorted(directory.glob(f"overview-*-{args['snapshot']}.html")))
+        return result(f"{title}{links}\n\n{SHOWN_REFLECT}", current)
+
+    def show_proposals(self, args):
+        view = View(args["project"], None, "reflect-proposals", snapshot=args["snapshot"])
+        current = view.current()
+        handle, _ = self.session(view, current)
+        title = markdown_text(current["data"].get("title") or "Improvement proposals")
+        return result(f"{title}\n\n{SHOWN_PROPOSALS}", dict(current, handle=handle, decision=view.decision(current)))
+
+    def submit_proposals(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "reflect-proposals" or session["expires"] <= monotonic():
+            return result("Continue with the proposal decisions in the chat.", dict(status="CHAT_REQUIRED"))
+        decision = session["view"].submit(dict(action="decide", revision=session["revision"], rows=args["rows"]))
+        return result("Proposal decisions saved.", decision)
+
+    def report_url(self, session):
+        if not session.get("url") or session["expires"] <= monotonic():
+            url, _, close = start(session["view"], revision=session["revision"])
+            session.update(url=url, close=close, expires=monotonic() + TTL)
+        return session["url"]
+
+    def report_link(self, handle, artifact):
+        session = self.sessions.get(handle)
+        if not session:
+            raise ValueError("Open the current QA report again to get its local link.")
+        current = session["view"].current(session["revision"], require_current_round=True)
+        session["view"].artifact(artifact, session["revision"])
+        report = urlsplit(self.report_url(session))
+        query = urlencode(dict(name=artifact, access=report.fragment, revision=session["revision"], download=1))
+        url = report._replace(path="/asset", query=query, fragment="").geturl()
+        return result(qa_labels(current["data"])["downloads"]["label"], dict(url=url))
+
+    def media(self, handle, name):
+        session = self.sessions.get(handle)
+        if not session or session["expires"] <= monotonic():
+            raise ValueError("Open the current QA report again to view its evidence.")
+        path, mime = session["view"].artifact(name, session["revision"])
+        if not mime.startswith(("image/", "video/")):
+            raise ValueError("Open the local report to view this evidence.")
+        blob = encoded(path, MEDIA_LIMIT)
+        if not blob:
+            raise ValueError("This evidence is too large for the widget. Open the local report.")
+        return dict(mimeType=mime, blob=blob)
+
+    def resource(self, uri):
+        if uri in (APP_URI, REVIEW_URI, PLAN_URI, REFLECT_URI, PROPOSALS_URI):
+            return dict(contents=[dict(uri=uri, mimeType=APP_MIME, text=html(), _meta={"ui": {"prefersBorder": False}})])
+        if not isinstance(uri, str) or not uri.startswith(MEDIA_URI):
+            raise ValueError("Unknown Ready Check resource.")
+        handle, separator, path = uri[len(MEDIA_URI):].partition("/")
+        if not separator or not path:
+            raise ValueError("A QA evidence URI requires a report handle and path.")
+        return dict(contents=[dict(uri=uri, **self.media(handle, unquote(path, errors="strict")))])
+
+    def dispatch(self, method, params):
+        if method == "initialize":
+            versions = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
+            version = params["protocolVersion"]
+            return dict(protocolVersion=version if version in versions else "2025-11-25",
+                        serverInfo=dict(name="ready-ui", version="1.0.0"), capabilities=dict(tools={}, resources={}))
+        if method == "ping":
+            return {}
+        if method == "tools/list":
+            ui = {"resourceUri": APP_URI, "preferredModelDisplayMode": "inline"}
+            private = {"resourceUri": APP_URI, "visibility": ["app"]}
+            review = {"resourceUri": REVIEW_URI, "preferredModelDisplayMode": "inline"}
+            plan = {"resourceUri": PLAN_URI, "preferredModelDisplayMode": "inline"}
+            reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
+            proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}
+            save = tool(SUBMIT_PROPOSALS_TOOL, "Save the user's decisions for the current improvement proposals.",
+                        ["handle", "rows"], {"resourceUri": PROPOSALS_URI, "visibility": ["app"]})
+            save["annotations"]["readOnlyHint"] = False
+            save["inputSchema"]["properties"]["rows"] = dict(type="array", items=dict(
+                type="object", required=["id", "local", "pr"], additionalProperties=False, properties=dict(
+                    id={"type": "string"}, local={"enum": ["project", "global", None]}, pr={"type": "boolean"})))
+            submit = tool(SUBMIT_REVIEW_TOOL, "Save the user's decisions for the current review.",
+                          ["handle", "rows"], {"resourceUri": REVIEW_URI, "visibility": ["app"]})
+            submit["annotations"]["readOnlyHint"] = False
+            submit["inputSchema"]["properties"]["rows"] = dict(type="array", minItems=1, items=dict(
+                type="object", required=["id", "action"], additionalProperties=False, properties=dict(
+                    id={"type": "string"}, action={"type": "string", "enum": list(TRIAGE)},
+                    reason={"type": "string", "maxLength": 4000})))
+            submit_qa = tool(SUBMIT_QA_TOOL, "Save the user's decisions for the failed scenarios of the current QA round.",
+                             ["handle", "rows"], private)
+            submit_qa["annotations"]["readOnlyHint"] = False
+            submit_qa["inputSchema"]["properties"]["rows"] = dict(type="array", minItems=1, items=dict(
+                type="object", required=["id", "action"], additionalProperties=False, properties=dict(
+                    id={"type": "string"}, action={"type": "string", "enum": list(QA_TRIAGE)},
+                    reason={"type": "string", "maxLength": 4000})))
+            return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
+                                    ["project", "task"], ui),
+                               tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.",
+                                    ["handle", "path"], private),
+                               tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
+                                    ["handle", "path"], private), submit_qa,
+                               tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
+                                    ["project", "task"], review), submit,
+                               tool(SHOW_PLAN_TOOL, "Show the current QA plan and its Markdown link. Wait for explicit approval.",
+                                    ["project", "task"], plan), plan_tool(),
+                               tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line, then ask whether to propose improvements.",
+                                    ["project", "snapshot", "locale"], reflect),
+                               tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
+                                    ["project", "snapshot"], proposals), save])
+        if method == "tools/call":
+            try:
+                args = params.get("arguments", {})
+                if params["name"] == SHOW_TOOL:
+                    return self.show(args)
+                if params["name"] == MEDIA_TOOL:
+                    return result("QA evidence loaded.", self.media(args["handle"], args["path"]))
+                if params["name"] == REPORT_LINK_TOOL:
+                    return self.report_link(args["handle"], args["path"])
+                if params["name"] == SUBMIT_QA_TOOL:
+                    return self.submit_qa(args)
+                if params["name"] == SHOW_REVIEW_TOOL:
+                    return self.show_review(args)
+                if params["name"] == SUBMIT_REVIEW_TOOL:
+                    return self.submit_review(args)
+                if params["name"] == SHOW_PLAN_TOOL:
+                    return self.show_plan(args)
+                if params["name"] == SUBMIT_PLAN_TOOL:
+                    return self.submit_plan(args)
+                if params["name"] == SHOW_REFLECT_TOOL:
+                    return self.show_reflect(args)
+                if params["name"] == SHOW_PROPOSALS_TOOL:
+                    return self.show_proposals(args)
+                if params["name"] == SUBMIT_PROPOSALS_TOOL:
+                    return self.submit_proposals(args)
+                raise ValueError("Unknown Ready Check tool.")
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                return dict(content=[dict(type="text", text=str(error))], isError=True)
+        if method == "resources/list":
+            return dict(resources=[dict(uri=APP_URI, name="Ready Check QA results", mimeType=APP_MIME),
+                                   dict(uri=REVIEW_URI, name="Ready Check code review", mimeType=APP_MIME),
+                                   dict(uri=PLAN_URI, name="Ready Check QA plan", mimeType=APP_MIME),
+                                   dict(uri=REFLECT_URI, name="Ready Check overview", mimeType=APP_MIME),
+                                   dict(uri=PROPOSALS_URI, name="Ready Check proposals", mimeType=APP_MIME)])
+        if method == "resources/templates/list":
+            return dict(resourceTemplates=[dict(uriTemplate=MEDIA_URI + "{handle}/{path}", name="QA evidence")])
+        if method == "resources/read":
+            return self.resource(params["uri"])
+        raise LookupError("Unknown MCP method.")
+
+
+def main():
+    server = ReportServer()
+    for line in sys.stdin.buffer:
+        request = {}
+        error = None
+        try:
+            request = json.loads(line)
+            if not isinstance(request, dict) or request.get("jsonrpc") != "2.0":
+                raise ValueError("Expected a JSON-RPC request.")
+            if "id" not in request:
+                continue
+            data = server.dispatch(request["method"], request.get("params", {}))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as problem:
+            error = dict(code=-32602, message=str(problem))
+        except LookupError as problem:
+            error = dict(code=-32601, message=str(problem))
+        request_id = request.get("id") if isinstance(request, dict) else None
+        emit(dict(jsonrpc="2.0", id=request_id, **({"error": error} if error else {"result": data})))
+    return 0

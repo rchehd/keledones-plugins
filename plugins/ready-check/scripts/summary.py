@@ -61,6 +61,24 @@ def allowed_verdicts(stages, findings):
     return {"PARTIAL CHECK COMPLETE", "INCOMPLETE"} | (set() if "NOT_SELECTED" in states else {"READY TO PUSH"})
 
 
+def widget_steps(directory, round_number, stages):
+    views = []
+
+    if stages["qa"] in {"PASS", "FAIL"}:
+        views.append(("qa-results", "show_qa_report", "the QA results"))
+
+    if stages["review"] == "FAIL":
+        views.append(("review", "show_review_report", "the review fix offer"))
+    steps = []
+
+    for view, tool, purpose in views:
+        if read(directory / f"ui-{view}.json").get("round") != round_number:
+            steps.append(f"Prepare the {view} view for round {round_number} with `ui prepare --view {view}` and "
+                         f"show {purpose} with `{tool}` before replying; use chat only if the tool is unavailable.")
+
+    return steps
+
+
 def disposition_key(row):
     return row.get("round"), row.get("id")
 
@@ -161,6 +179,10 @@ def main():
                 entry["static_attempt"] = args.static_attempt
         path = save(directory, top, target["task_id"], args.round, entry, dispositions)
         result.update(status="PASS", file=str(path), task_id=target["task_id"])
+        steps = widget_steps(directory, args.round, stages) if entry else []
+
+        if steps:
+            result["next"] = steps
     except (OSError, ValueError) as error:
         result["reason"] = str(error)
 

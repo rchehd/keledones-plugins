@@ -1,222 +1,205 @@
+import { App, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import "@awesome.me/webawesome/dist/styles/webawesome.css";
 import "@awesome.me/webawesome/dist/styles/themes/awesome.css";
-import "@awesome.me/webawesome/dist/components/badge/badge.js";
-import "@awesome.me/webawesome/dist/components/button/button.js";
-import "@awesome.me/webawesome/dist/components/card/card.js";
-import "@awesome.me/webawesome/dist/components/dialog/dialog.js";
-import "@awesome.me/webawesome/dist/translations/ru.js";
-import "@awesome.me/webawesome/dist/translations/uk.js";
 import "./ui.css";
 import strings from "./qa-labels.json";
 import { renderDashboard } from "./dashboard.js";
+import { renderQA } from "./qa-view.js";
+import { renderReview } from "./review-view.js";
+import { renderQAPlan } from "./qa-plan-view.js";
+import { renderProposals } from "./proposals-view.js";
+import "./review.css";
 
 const main = document.getElementById("ready-check");
 const token = location.hash.slice(1);
+const app = window.parent !== window
+  ? new App({ name: "Ready Check", version: "1.0.0" })
+  : null;
 const systemColor = matchMedia("(prefers-color-scheme: dark)");
-function displayLocale(locale) {
+
+function labelsFor(locale) {
   const language = typeof locale === "string" ? locale.toLowerCase().split("-")[0] : "";
-  return Object.hasOwn(strings, language) ? language : "en";
+  return Object.hasOwn(strings, language) ? strings[language] : strings.en;
 }
 
-let labels = strings[displayLocale(navigator.language)];
-let state;
-let status;
+let labels = labelsFor(navigator.language);
+let hostTheme;
+let hostVariables = [];
+let clearMedia = () => {};
 
-function element(tag, text, className) {
-  const item = document.createElement(tag);
-  if (text !== undefined && text !== null) item.textContent = text;
-  if (className) item.className = className;
-  return item;
+function resetMedia() {
+  const previews = [...document.querySelectorAll("dialog.qa-preview[open]")].reverse();
+  for (const preview of previews) preview.close();
+  clearMedia();
 }
 
-function statusLabel(statusCode) {
-  return labels.statuses?.[statusCode] ?? statusCode;
+function paintMessage(text, error = false) {
+  resetMedia();
+  const message = document.createElement("p");
+  message.className = error ? "status error" : "status";
+  message.textContent = text;
+  message.role = "status";
+  main.replaceChildren(message);
+  main.setAttribute("aria-busy", String(!error));
 }
 
-function scenarioLabel(options, value) {
-  if (typeof value !== "string") return;
-  const key = value.trim().toLowerCase();
-  return Object.hasOwn(options, key) ? options[key] : undefined;
+function assetUrl(asset, access, revision, download = false) {
+  const params = new URLSearchParams({ name: asset.path, access, revision });
+  if (download) params.set("download", "1");
+  return "/asset?" + params;
 }
 
-function button(text, action) {
-  const item = element("wa-button", text);
-  item.type = "button";
-  item.size = "small";
-  item.appearance = "outlined";
-  item.addEventListener("click", action);
-  return item;
+async function appMedia(handle, asset) {
+  const capabilities = app.getHostCapabilities();
+  if (capabilities?.serverResources) {
+    const uri = "ready-check-media://evidence/" + encodeURIComponent(handle) + "/" + encodeURIComponent(asset.path);
+    const reply = await app.readServerResource({ uri }, { timeout: 10000 }).catch(() => null);
+    const media = reply?.contents?.find((item) => item.uri === uri && item.blob);
+    if (media) return media;
+  }
+  if (capabilities?.serverTools) {
+    const reply = await app.callServerTool({ name: "read_qa_media", arguments: { handle, path: asset.path } },
+      { timeout: 10000 }).catch(() => null);
+    if (reply?.structuredContent?.blob) return reply.structuredContent;
+  }
+  throw new Error("QA media unavailable");
 }
 
-function message(text, error = false) {
-  status.classList.toggle("error", error);
-  status.textContent = text;
-}
-
-function facts(card, caption, value, className = "qa-fact") {
-  if (!value || (Array.isArray(value) && !value.length)) return;
-  const line = element("p", undefined, className);
-  line.append(element("strong", caption), element("span", Array.isArray(value) ? value.join(" · ") : value));
-  card.append(line);
-}
-
-function openImage(src, title) {
-  const dialog = element("wa-dialog");
-  dialog.label = title;
-  dialog.className = "preview";
-  const image = element("img");
-  image.src = src;
-  image.alt = title;
-  dialog.append(image);
-  dialog.addEventListener("wa-after-hide", () => dialog.remove(), { once: true });
-  document.body.append(dialog);
-  dialog.open = true;
-}
-
-function addVideo(row, asset, src, title, onError) {
-  const player = element("video");
-  player.controls = true;
-  player.playsInline = true;
-  player.preload = "metadata";
-  player.setAttribute("aria-label", title);
-  player.addEventListener("error", onError, { once: true });
-  player.src = src;
-  row.replaceChildren(element("strong", title), player);
-  const chapters = Array.isArray(asset.chapters) ? asset.chapters : [];
-  for (const chapter of chapters) {
-    if (Number.isFinite(chapter.start) && chapter.start >= 0) {
-      row.append(button(chapter.title, () => { player.currentTime = chapter.start; }));
+function mediaLoader(value, previews) {
+  if (!app) return (asset) => Promise.resolve({ url: assetUrl(asset, token, value.revision) });
+  const images = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+  const clips = ["video/webm", "video/mp4"];
+  const urls = new Set();
+  const pending = new Map();
+  let current = true;
+  clearMedia = () => {
+    current = false;
+    for (const url of urls) URL.revokeObjectURL(url);
+    pending.clear();
+  };
+  async function load(asset) {
+    const { mimeType, blob } = Object.hasOwn(previews, asset.path)
+      ? previews[asset.path]
+      : await appMedia(value.handle, asset);
+    if (!current || typeof blob !== "string") throw new Error("QA media unavailable");
+    const dataUrl = () => "data:" + mimeType + ";base64," + blob;
+    if (images.includes(mimeType)) return { url: dataUrl() };
+    if (!clips.includes(mimeType)) throw new Error("Unsupported QA media type");
+    const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    urls.add(url);
+    return { url, fallback: dataUrl };
+  }
+  return (asset) => {
+    if (!pending.has(asset.path)) {
+      pending.set(asset.path, load(asset).catch((error) => {
+        pending.delete(asset.path);
+        throw error;
+      }));
     }
-  }
+    return pending.get(asset.path);
+  };
 }
 
-function isScreenshot(asset) {
-  return /\.(png|jpe?g|webp|gif)$/i.test(asset.path);
-}
-
-function isRecording(asset) {
-  return /\.(mp4|webm)$/i.test(asset.path);
-}
-
-function localAssetUrl(asset) {
-  return "/asset?" + new URLSearchParams({ name: asset.path, access: token, revision: state.revision });
-}
-
-function screenshotButton(url, title) {
-  const control = element("button", undefined, "screenshot-preview");
-  control.type = "button";
-  const image = element("img");
-  image.alt = title;
-  image.loading = "lazy";
-  image.addEventListener("error", () => message(labels.staleEvidence, true), { once: true });
-  image.src = url;
-  control.append(image);
-  control.addEventListener("click", () => openImage(url, title));
-  return control;
-}
-
-function screenshotFigure(title, view) {
-  const figure = element("figure", undefined, "screenshot-figure");
-  figure.append(element("figcaption", title), view);
-  return figure;
-}
-
-function screenshotPair(card, assets) {
-  const row = element("div", undefined, "evidence");
-  const pair = element("div", undefined, "screenshot-pair");
-  for (const [index, asset] of assets.entries()) {
-    const title = asset.title || labels.screenshot + " " + (index + 1);
-    pair.append(screenshotFigure(title, screenshotButton(localAssetUrl(asset), title)));
-  }
-  row.append(pair);
-  card.append(row);
-}
-
-function artifact(card, asset) {
-  const row = element("div", undefined, "evidence");
-  const title = asset.title || labels.artifact;
-  const url = localAssetUrl(asset);
-  if (isRecording(asset)) {
-    addVideo(row, asset, url, title, () => message(labels.staleEvidence, true));
-  } else if (isScreenshot(asset)) {
-    row.append(screenshotButton(url, title));
-  } else {
-    const link = element("a", title);
+async function downloadAppArtifact(value, asset, loadMedia) {
+  if (value.embeddedMedia) {
+    if (!Object.hasOwn(value.embeddedMedia, asset.path)) return false;
+    const { url } = await loadMedia(asset);
+    const link = document.createElement("a");
     link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    row.append(link);
+    link.download = asset.path.split("/").at(-1);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    return true;
   }
-  card.append(row);
-}
-
-function qaResults(rows, data) {
-  const scenarios = [...data.scenarios].sort((first, second) => Number(second.status === "FAIL") - Number(first.status === "FAIL"));
-  for (const result of scenarios) {
-    const card = element("wa-card", undefined, "card");
-    card.appearance = "outlined";
-    const heading = element("div", undefined, "heading");
-    const title = element("h2", [result.id, result.title].filter(Boolean).join(" · "));
-    const tags = [
-      scenarioLabel(labels.scenarioKinds, result.kind),
-      scenarioLabel(labels.scenarioCategories, result.category),
-    ].filter(Boolean);
-    if (tags.length) title.append(" ", element("span", "[" + tags.join("; ") + "]", "qa-tags"));
-    heading.append(title);
-    if (result.status) {
-      card.dataset.status = result.status;
-      const badge = element("wa-badge", statusLabel(result.status));
-      const variants = { PASS: "success", FAIL: "danger", BLOCKED: "danger", INCOMPLETE: "warning" };
-      badge.variant = variants[result.status] || "neutral";
-      badge.appearance = "filled";
-      heading.append(badge);
-    }
-    card.append(heading);
-    facts(card, labels.expected, result.expected);
-    facts(card, labels.actual, result.actual, "qa-fact qa-actual");
-    const assets = result.artifacts || [];
-    const screenshots = assets.filter(isScreenshot);
-    const hasPair = screenshots.length === 2;
-    if (hasPair) screenshotPair(card, screenshots);
-    for (const asset of hasPair ? assets.filter((asset) => !isScreenshot(asset)) : assets) {
-      artifact(card, asset);
-    }
-    if (!assets.length) card.append(element("small", labels.noMedia));
-    rows.append(card);
+  let url;
+  if (value.url) {
+    const report = new URL(value.url);
+    url = new URL(assetUrl(asset, report.hash.slice(1), value.revision, true), report).href;
   }
+  if (app.getHostCapabilities()?.serverTools) {
+    const reply = await app.callServerTool({ name: "get_qa_report_link",
+      arguments: { handle: value.handle, path: asset.path } }, { timeout: 2500 }).catch(() => null);
+    url = reply?.structuredContent?.url || url;
+  }
+  if (!url) return false;
+  const decision = await app.openLink({ url }, { timeout: 2500 }).catch(() => null);
+  return Boolean(decision && !decision.isError);
 }
 
-function showError(text) {
-  state = undefined;
-  main.replaceChildren(element("p", text || labels.unavailable, "status error"));
-  main.setAttribute("aria-busy", "false");
+function decisionWorkflow(value, name, key) {
+  return {
+    save: value.handle && app?.getHostCapabilities()?.serverTools && (async (payload) => {
+      const request = { name, arguments: { handle: value.handle, [key]: payload } };
+      const reply = await app.callServerTool(request, { timeout: 10000 }).catch(() => null);
+      return reply?.structuredContent;
+    }),
+    send: async (text) => {
+      const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
+        { timeout: 5000 }).catch(() => null);
+      return Boolean(reply && !reply.isError);
+    },
+  };
 }
 
-function render(value) {
-  state = value;
-  const locale = value.data.locale || navigator.language;
+async function changeDisplayMode(mode) {
+  if (!app?.getHostContext()?.availableDisplayModes?.includes(mode)) return false;
+  const reply = await app.requestDisplayMode({ mode }, { timeout: 1500 }).catch(() => null);
+  return reply?.mode === mode;
+}
+
+function render(value, meta) {
+  resetMedia();
   const reflect = value.view === "reflect";
+  const locale = typeof value.data.locale === "string" ? value.data.locale : (reflect ? navigator.language : "en");
+  const defaults = labelsFor(locale);
+  const custom = value.data.labels;
+  labels = value.view === "qa-results" ? { ...defaults, ...custom } : defaults;
   document.documentElement.lang = locale;
-  labels = reflect ? strings[displayLocale(locale)] : value.data.labels || strings[displayLocale(locale)];
-  const data = value.data;
-  document.documentElement.classList.toggle("qa-evidence", !reflect);
-  const pane = element("section");
-  const header = element("header", undefined, reflect ? undefined : "qa-toolbar");
-  const summary = reflect ? header : element("div", undefined, "qa-summary");
-  if (!reflect) header.append(summary);
-  summary.append(element("h1", reflect ? data.title : labels.qaResults));
-  const meta = [reflect ? data.summary : data.title, statusLabel(data.status), data.round && labels.round + " " + data.round].filter(Boolean);
-  if (meta.length) summary.append(element("p", meta.join(" · "), "meta"));
-  if (data.coverage) summary.append(element("p", data.coverage, "meta"));
-  if (data.limitations) summary.append(element("p", data.limitations, "meta"));
-  const rows = element("div", undefined, "rows");
-  pane.append(header, rows);
-  if (reflect) renderDashboard(pane, data);
-  else qaResults(rows, data);
-  status = element("p", "", "status");
-  status.setAttribute("role", "status");
-  pane.append(status);
-  main.replaceChildren(pane);
+  document.documentElement.classList.toggle("qa-evidence", !reflect || Boolean(app));
+  main.replaceChildren();
+  if (reflect && app) {
+    const panel = document.createElement("section");
+    panel.className = "qa-panel review-panel";
+    const header = document.createElement("header");
+    header.className = "review-header";
+    const title = document.createElement("h1");
+    title.textContent = value.data.title;
+    const body = document.createElement("div");
+    body.className = "dashboard-body";
+    const heading = document.createElement("div");
+    heading.className = "review-heading";
+    heading.append(title);
+    header.append(heading);
+    panel.append(header, body);
+    main.append(panel);
+    renderDashboard(body, value.data);
+  } else if (reflect) {
+    const header = document.createElement("header");
+    const title = document.createElement("h1");
+    title.textContent = value.data.title;
+    const summary = document.createElement("p");
+    summary.className = "meta";
+    summary.textContent = value.data.summary || "";
+    header.append(title, summary);
+    main.append(header);
+    renderDashboard(main, value.data);
+  } else if (value.view === "review") {
+    renderReview(main, value, decisionWorkflow(value, "submit_review_decisions", "rows"));
+  } else if (value.view === "reflect-proposals") {
+    renderProposals(main, value, decisionWorkflow(value, "submit_reflect_proposals", "rows"));
+  } else if (value.view === "qa-plan") {
+    renderQAPlan(main, value, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
+  } else {
+    const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
+    renderQA(main, value, {
+      labels, locale, loadMedia, changeDisplayMode,
+      workflow: decisionWorkflow(value, "submit_qa_decisions", "rows"),
+      localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
+      downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
+    });
+  }
   main.setAttribute("aria-busy", "false");
 }
 
@@ -227,15 +210,41 @@ async function openLocal() {
   render(result);
 }
 
-function applyTheme() {
-  const dark = systemColor.matches;
+function applyTheme(context = {}) {
+  hostTheme = context.theme ?? hostTheme;
+  const dark = hostTheme ? hostTheme === "dark" : systemColor.matches;
   const root = document.documentElement;
   root.classList.toggle("wa-dark", dark);
   root.classList.toggle("wa-light", !dark);
+  root.style.colorScheme = dark ? "dark" : "light";
+  if (context.styles?.variables) {
+    for (const variable of hostVariables) root.style.removeProperty(variable);
+    applyHostStyleVariables(context.styles.variables, root);
+    hostVariables = Object.keys(context.styles.variables);
+  }
 }
 
-document.documentElement.lang = displayLocale(navigator.language);
+async function openApp() {
+  app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
+    if (isError || !["qa-results", "review", "qa-plan", "reflect", "reflect-proposals"].includes(structuredContent?.view)) {
+      paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
+      return;
+    }
+    render(structuredContent, _meta);
+  };
+  app.onhostcontextchanged = (context) => applyTheme(context);
+  app.onteardown = async () => {
+    resetMedia();
+    main.replaceChildren();
+    return {};
+  };
+  await app.connect();
+  applyTheme(app.getHostContext());
+}
+
+document.documentElement.lang = navigator.language;
+document.documentElement.classList.toggle("qa-embedded", Boolean(app));
 applyTheme();
 systemColor.addEventListener("change", () => applyTheme());
-main.append(element("p", labels.loading, "status"));
-openLocal().catch((error) => showError(error.message));
+paintMessage(labels.loading);
+(app ? openApp() : openLocal()).catch((error) => paintMessage(error.message || labels.unavailable, true));

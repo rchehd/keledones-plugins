@@ -90,12 +90,15 @@ playwright-cli -s=tc-run-member click e15
 playwright-cli -s=tc-run-member console error
 playwright-cli -s=tc-run-member requests
 playwright-cli -s=tc-run-member screenshot --filename=/absolute/reports-directory/browser/QA-001.png
+playwright-cli -s=tc-run-member screenshot e12 --filename=/absolute/reports-directory/browser/QA-001-element.png
 playwright-cli -s=tc-run-member resize 375 812
 playwright-cli -s=tc-run-member close
 ```
 
-Read the saved snapshot before choosing refs (`e12`, `e15` are illustrative). Link relevant output files to the
-scenario. Request headers and bodies may contain authentication material; use them only when needed. For waits
+When a step logs console errors or failed requests, save that output as `<ID>-console.txt` for the case.
+Capture the decisive element (`screenshot <ref>`; Playwright MCP: `browser_take_screenshot` with `ref`), and the
+whole page (`--full-page`) only when the layout is the claim. Read the saved snapshot before choosing refs (`e12`,
+`e15` are illustrative). Link relevant output files to the scenario. Request headers and bodies may contain authentication material; use them only when needed. For waits
 or assertions that need code, inspect `run-code --help` and save a small probe beside the report; verify the
 page and exact expected state, since a successful snippet is not proof.
 
@@ -106,7 +109,9 @@ this run's named sessions; if one fails to close, record it for cleanup.
 
 The client starts the bundled server when the plugin is enabled (`node <plugin>/scripts/mcp.mjs` runs
 `scripts/ready-check.py mcp` with the managed browser, an isolated context and artifacts under
-`.ai/ready-check/tmp/playwright-mcp/`). Use the official Microsoft Playwright MCP tools connected to the
+`.ai/ready-check/tmp/playwright-mcp/`). It runs headless for the `background` browser setting, visible for
+`visible`, and otherwise headless only on Linux without a display. When its mode differs from the approved one,
+use the CLI with a run-local config. Use the official Microsoft Playwright MCP tools connected to the
 harness, normally `ready-playwright`; record the connection identity, browser mode and any fallback reason, and
 resolve an unclear origin or configuration before use. Do not substitute an unrelated browser integration, start
 another harness, install a server or edit MCP settings during `/check`.

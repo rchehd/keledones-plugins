@@ -48,10 +48,9 @@ Describe advisory findings and explicit scope limitations even on a ready result
 unverified acceptance condition or required check. Readiness applies to the recorded code and runtime state, not
 to publication or untested environments.
 
-In the local chat result, show the screenshot, video or observed technical result that demonstrates each outcome
-per the [QA evidence handoff rules](../../qa/references/evidence.md#create-a-replay-and-hand-off-from-qa). Link
-the supporting evidence, identify a failed attempt separately when a retry passes, and keep local media links in
-the chat handoff and report.
+Use the [QA widget and report](../../qa/references/interactive-ui.md#open-the-report) for scenario outcomes and
+evidence. Below the widget, give the verdict and the native report link. Keep repeat attempts and their evidence
+in the report and use chat for any outstanding decision.
 
 ## Continue a successful partial run
 

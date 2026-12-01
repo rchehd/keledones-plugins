@@ -1,1 +1,2 @@
 * text=auto eol=lf
+ui/dist/** whitespace=-blank-at-eol

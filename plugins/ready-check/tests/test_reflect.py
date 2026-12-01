@@ -60,7 +60,7 @@ class ReflectTest(RepoTest):
         self.assertIn("<h1>Огляд задач</h1>", page)
         self.assertIn("<td>Є блокери</td>", page)
         self.assertNotIn("<td>BLOCKED</td>", page)
-        with self.assertRaisesRegex(ValueError, "complete translation"):
+        with self.assertRaisesRegex(ValueError, "Provide translated Reflect labels"):
             reflect_collect.render_html(digest, "pl-PL")
 
     def test_html_combines_historical_widget_and_confirmed_chat_decisions(self):

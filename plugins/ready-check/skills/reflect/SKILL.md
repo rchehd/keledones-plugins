@@ -21,12 +21,17 @@ if available. Wait for the choice before reading data. An explicit request for `
 1. When a phrase triggered this skill rather than the explicit command, ask once: "Show the Ready Check overview of
    the last 10 tasks?" Ask how many tasks only if the user wants a different number.
 2. Run `ready-check.py reflect-collect --project <app> --tasks <N> --html --locale <language-tag>`.
-   Use the chosen report language. For languages other than English and Ukrainian, copy the
+   Use the chosen report language. Built in: `en`, `uk`, `ru`. For any other language, copy the
    `en` object from [the Reflect labels](../../ui/reflect-labels.json) and translate every value.
-   Save it as a JSON file in private report storage and pass `--labels <file>`.
-3. Give the collector's offline HTML path and a short summary in chat. For a localized local browser
-   overview when requested, run `ready-check.py ui serve --project <app> --view reflect --snapshot
-   <snapshot_id> --locale <en|uk>` in the background and give its URL. Use this format for the summary:
+   Save it as a JSON file in private report storage and pass `--labels <file>`; the widget uses the translation
+   saved with the snapshot.
+3. Keep the collector's `--html` run: it saves the snapshot. Call the `ready-ui` tool
+   `show_reflect_report` with `project`, the collector's `snapshot_id` and `locale`; when MCP tools load on demand,
+   look it up in the tool list first. After it succeeds, reply in one line (task count and period) followed by the
+   step 2 question, with no summary block. Only when the lookup finds no such tool, or the call fails,
+   give the collector's offline HTML path and a short summary in chat. For a localized local browser overview when requested, run `ready-check.py ui serve
+   --project <app> --view reflect --snapshot <snapshot_id> --locale <language-tag>` in the background and give its URL.
+   Use this format for the summary:
 
    ```text
    Overview: <N> tasks, <first date>–<last date>
@@ -64,7 +69,21 @@ and rules in English and in the checklist's style.
 
 ## 4. Decide
 
-Ask in one message; the user may pick several options per item, or one choice for all:
+1. Save `proposals.json` in the reflect directory (next to the snapshot): `{"locale": "<language-tag>", "title": "…",
+   "snapshot": "<id>", "proposals": [{"id": "P-001", "title": "…", "type": "review-item|qa-item|rule|process|ready-check-bug",
+   "case": "…", "evidence": "…", "text": "<exact English item>", "target": "…"}]}`.
+   Built in: `en`, `uk`, `ru`. For another language add `labels`: copy the `en` object from
+   [the proposals labels](../../ui/proposals-labels.json) and translate every value, keeping keys.
+2. Run `ready-check.py ui prepare --project <app> --view reflect-proposals --snapshot <id> --input proposals.json`
+   (the path is relative to the reflect directory).
+3. Call the `ready-ui` tool `show_reflect_proposals` (`project`, `snapshot`), looking it up in the tool list first
+   when MCP tools load on demand; reply in one line and end the turn.
+4. On the follow-up with `Snapshot` and `View revision`, run `ui decision --view reflect-proposals --snapshot <id>`;
+   save a pending one first ([decisions handed to chat](../qa/references/interactive-ui.md#decisions-handed-to-chat)).
+   Match the revision and rows, then apply (step 5). "PR" means prepare only; publishing still needs explicit chat
+   approval per the `contribute` skill.
+
+Fallback when the tool is unavailable or fails: ask in one message; the user may pick several options per item:
 
 ```text
 1. <short title>   [ ] project   [ ] global   [ ] PR to Ready Check   [ ] skip

@@ -37,3 +37,39 @@
 .dashboard tr:last-child td { border-bottom: 0; }
 .dashboard-compare { display: inline-flex; align-items: center; gap: .35rem; font-size: .87rem; }
 .dashboard-compare input { accent-color: var(--dashboard-accent); }
+.dashboard-note { color: var(--dashboard-muted); font-size: .78rem; font-weight: 400; }
+
+.dashboard-body { padding: 4px var(--review-pad) 14px; }
+.qa-embedded .dashboard-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 0 1.75rem;
+  margin: .4rem 0 .9rem;
+}
+.qa-embedded .dashboard-tile {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .5rem 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--dashboard-border);
+  border-radius: 0;
+}
+.qa-embedded .dashboard-tile dt { font-size: .85rem; }
+.qa-embedded .dashboard-tile dd { margin: 0; font-size: 1rem; font-weight: 600; text-align: end; white-space: nowrap; }
+.qa-embedded .dashboard-section { margin-top: .6rem; padding: .65rem .85rem; }
+.qa-embedded .dashboard-section summary { margin: 0; padding: .1rem 0; border: 0; }
+.qa-embedded .dashboard-section::details-content { padding: 0; }
+.qa-embedded .dashboard-section[open] summary { margin-bottom: .45rem; }
+.qa-embedded .dashboard-wide thead { display: none; }
+.qa-embedded .dashboard-wide :is(tbody, tr, td) { display: block; }
+.qa-embedded .dashboard-wide tr { padding: .55rem 0; border-top: 0; border-bottom: 1px solid var(--dashboard-border); }
+.qa-embedded .dashboard-wide tr:last-child { border-bottom: 0; }
+.qa-embedded .dashboard-wide td { display: inline-block; margin: .15rem 1.1rem 0 0; padding: 0; border: 0; }
+.qa-embedded .dashboard-wide td::before { content: attr(data-label) ": "; color: var(--dashboard-muted); }
+.qa-embedded .dashboard-wide td:first-child { display: block; margin: 0 0 .1rem; font-weight: 600; overflow-wrap: anywhere; }
+.qa-embedded .dashboard-wide td:first-child::before { content: none; }
+.qa-embedded .dashboard table:not(.dashboard-wide) :is(th, td):last-child { width: 7rem; padding-right: 0; text-align: end; }
+.qa-embedded .dashboard-section summary { display: flex; align-items: center; justify-content: space-between; list-style: none; }
+.qa-embedded .dashboard-section summary::after { content: ""; flex: none; }

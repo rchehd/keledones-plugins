@@ -6,6 +6,7 @@ from pathlib import Path
 from helpers import RepoTest
 
 import tasks
+from ui_state import View
 
 
 class QAGateTest(RepoTest):
@@ -71,6 +72,40 @@ class QAGateTest(RepoTest):
         self.assertEqual(result["status"], "PASS")
         self.assertTrue(result["can_proceed"])
         self.assertEqual([case["kind"] for case in result["scenarios"]], ["api", "cli", "ci"])
+
+    def test_widget_approval_verifies_selection_and_survives_an_unchanged_retest(self):
+        report = self.entry_json("reports", "--project", str(self.repo), "--task", "Widget approval")
+        self.gate_dir = Path(report["directory"])
+        report_path = Path(report["report"])
+        report_path.write_text("# QA\n\nRound: 1\nQA plan revision: 1\nRequirements revision: 1\n", encoding="utf-8")
+        plan_file = "qa-plan-round-1-rev-1.md"
+        (self.gate_dir / plan_file).write_text("# QA plan\n", encoding="utf-8")
+        self.plan["scenarios"].append(dict(id="QA-004", kind="cli", required=False, requirements=[]))
+        current = dict(round=1, qa_plan_revision=1, requirements_revision=1, scenarios=self.plan["scenarios"])
+        (self.gate_dir / "plan.json").write_text(json.dumps(current), encoding="utf-8")
+        view = View(self.repo, report["task_id"], "qa-plan")
+        revision = view.prepare("plan.json")["revision"]
+        self.plan.update(round=1, approval=dict(plan=plan_file, decision_revision=revision))
+        self.evidence(*(row["evidence"] for row in self.plan["results"]))
+        self.assertEqual(self.gate(2)["approval_check"], "UNVERIFIED")
+        view.submit(dict(revision=revision, action="approve", selected=["QA-001", "QA-002", "QA-003"],
+                         recordings=[], declined_recordings=[], skip_reasons={"QA-004": "Outside today's run"}))
+        self.stamp("evidence/QA-001-api.json", datetime.now(timezone.utc) - timedelta(minutes=1))
+        self.assertIn("QA-001", self.gate(2)["evidence_before_approval"])
+        self.evidence(*(row["evidence"] for row in self.plan["results"]))
+        self.assertEqual(self.gate(0)["approval_check"], "VERIFIED")
+
+        self.plan["results"].append(dict(id="QA-004", status="PASS", evidence="evidence/QA-004.txt"))
+        self.evidence("evidence/QA-004.txt")
+        self.assertIn("must remain NOT_RUN", self.gate(2)["approval_reason"])
+        self.plan["results"].pop()
+        self.plan["round"] = 2
+        report_path.write_text(report_path.read_text().replace("Round: 1", "Round: 2"), encoding="utf-8")
+        for result in self.plan["results"]:
+            result["recorded_round"] = 1
+        self.assertEqual(self.gate(0)["approval_check"], "VERIFIED")
+        (self.gate_dir / "qa-plan-round-1-rev-2.md").write_text("# Revised plan\n", encoding="utf-8")
+        self.assertIn("newer plan revision", self.gate(2)["approval_reason"])
 
     def test_failed_required_case_still_blocks_when_other_evidence_is_missing(self):
         self.plan["results"][1]["status"] = "FAIL"

@@ -1,0 +1,44 @@
+{
+  "en": {
+    "title": "Improvement proposals", "proposals": "Proposals", "case": "Case", "evidence": "Evidence", "item": "Item text",
+    "decision": "Decision", "project": "Add to project", "global": "Add globally", "pr": "Prepare PR",
+    "skipped": "Not selected — will be skipped", "note": "PR publication will be confirmed separately in chat.",
+    "save": "Save decisions", "saving": "Saving decisions…", "sent": "Decisions saved and sent to the chat.",
+    "failed": "Could not save decisions. Reopen the current proposals.",
+    "manual": "Decisions saved. Send this message in the same chat to continue.",
+    "chatOnly": "Give your decisions in chat using the proposal IDs.",
+    "handoff": "Continue Ready Check for the saved proposal decisions below.",
+    "chatHandoff": "Apply the following proposal decisions in this chat.",
+    "chatSent": "Decisions passed to the chat. Send them if they appear as a draft.",
+    "chatManual": "Send these decisions in the same chat to continue.",
+    "types": {"review-item": "Review checklist item", "qa-item": "QA checklist item", "rule": "Rule", "process": "Process note", "ready-check-bug": "Ready Check bug"}
+  },
+  "uk": {
+    "title": "Пропозиції покращень", "proposals": "Пропозиції", "case": "Випадок", "evidence": "Доказ", "item": "Текст пункту",
+    "decision": "Рішення", "project": "Внести в проєкт", "global": "Внести глобально", "pr": "Підготувати PR",
+    "skipped": "Не вибрано — буде пропущено", "note": "Публікацію PR агент підтвердить окремо в чаті.",
+    "save": "Зберегти рішення", "saving": "Зберігаємо рішення…", "sent": "Рішення збережено й надіслано в чат.",
+    "failed": "Не вдалося зберегти рішення. Відкрийте поточні пропозиції ще раз.",
+    "manual": "Рішення збережено. Надішліть це повідомлення в тому самому чаті, щоб продовжити.",
+    "chatOnly": "Вкажіть рішення в чаті за ID пропозицій.",
+    "handoff": "Продовж Ready Check за збереженими рішеннями щодо пропозицій нижче.",
+    "chatHandoff": "Застосуй у цьому чаті мої рішення щодо пропозицій.",
+    "chatSent": "Рішення передано в чат. Надішліть їх, якщо вони залишилися чернеткою.",
+    "chatManual": "Надішліть ці рішення в тому самому чаті, щоб продовжити.",
+    "types": {"review-item": "Пункт рев’ю-чекліста", "qa-item": "Пункт QA-чекліста", "rule": "Правило", "process": "Процесна нотатка", "ready-check-bug": "Баг Ready Check"}
+  },
+  "ru": {
+    "title": "Предложения по улучшению", "proposals": "Предложения", "case": "Случай", "evidence": "Доказательство", "item": "Текст пункта",
+    "decision": "Решение", "project": "Внести в проект", "global": "Внести глобально", "pr": "Подготовить PR",
+    "skipped": "Не выбрано — будет пропущено", "note": "Публикацию PR агент подтвердит отдельно в чате.",
+    "save": "Сохранить решения", "saving": "Сохраняем решения…", "sent": "Решения сохранены и отправлены в чат.",
+    "failed": "Не удалось сохранить решения. Откройте текущие предложения ещё раз.",
+    "manual": "Решения сохранены. Отправьте это сообщение в том же чате, чтобы продолжить.",
+    "chatOnly": "Укажите решения в чате по ID предложений.",
+    "handoff": "Продолжи Ready Check по сохранённым решениям по предложениям ниже.",
+    "chatHandoff": "Примени в этом чате мои решения по предложениям.",
+    "chatSent": "Решения переданы в чат. Отправьте их, если они остались черновиком.",
+    "chatManual": "Отправьте эти решения в том же чате, чтобы продолжить.",
+    "types": {"review-item": "Пункт ревью-чеклиста", "qa-item": "Пункт QA-чеклиста", "rule": "Правило", "process": "Заметка о процессе", "ready-check-bug": "Баг Ready Check"}
+  }
+}

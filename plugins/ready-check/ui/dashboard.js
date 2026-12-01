@@ -7,6 +7,16 @@ function node(tag, text, className) {
   return element;
 }
 
+function value(text) {
+  const cell = node("dd");
+  const [main, note] = String(text ?? "—").split(/ (?=\()/, 2);
+  cell.append(main);
+
+  if (note) cell.append(" ", node("span", note, "dashboard-note"));
+
+  return cell;
+}
+
 export function renderDashboard(container, data) {
   const dashboard = node("div", undefined, "dashboard");
   const { labels, periods, metrics, sections } = data;
@@ -15,7 +25,7 @@ export function renderDashboard(container, data) {
   const comparisons = [];
   for (const metric of metrics) {
     const tile = node("div", undefined, "dashboard-tile");
-    tile.append(node("dt", metric.label), node("dd", metric.value ?? "—"));
+    tile.append(node("dt", metric.label), value(metric.value));
     if (periods?.previous && Object.hasOwn(metric, "previous")) {
       const earlier = node("dd", labels.previous + " · " + (metric.previous ?? "—"), "dashboard-previous");
       comparisons.push(earlier);
@@ -44,7 +54,7 @@ export function renderDashboard(container, data) {
     if (!section.rows.length) {
       panel.append(node("p", labels.empty, "dashboard-period"));
     } else {
-      const table = node("table");
+      const table = node("table", undefined, section.columns.length > 3 ? "dashboard-wide" : undefined);
       table.setAttribute("aria-label", section.title);
       const header = node("tr");
       section.columns.forEach((label) => {
@@ -57,7 +67,11 @@ export function renderDashboard(container, data) {
       const body = node("tbody");
       for (const row of section.rows) {
         const line = node("tr");
-        row.forEach((value) => line.append(node("td", value ?? "—")));
+        row.forEach((cell, index) => {
+          const item = node("td", cell ?? "—");
+          item.dataset.label = section.columns[index];
+          line.append(item);
+        });
         body.append(line);
       }
       table.append(head, body);
