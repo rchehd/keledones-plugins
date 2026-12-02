@@ -132,7 +132,8 @@ class InteractiveViewTest(unittest.TestCase):
         self.prepare("qa-results", dict(round=1, scenarios=[dict(id="QA-001", artifacts=[
             dict(path="evidence/clip.webm"), dict(path="evidence/trace.log")])]))
         server = module.ReportServer()
-        with patch.dict(module.os.environ, {}, clear=True), patch.object(server, "report_url", side_effect=OSError):
+        local = {key: value for key, value in module.os.environ.items() if key not in ("SSH_CONNECTION", "SSH_CLIENT")}
+        with patch.dict(module.os.environ, local, clear=True), patch.object(server, "report_url", side_effect=OSError):
             result = server.show(dict(project=str(self.project), task=self.task))
         previews = result["_meta"]["previews"]
         self.assertEqual(set(previews), {"evidence/clip.webm", "evidence/trace.log"})
