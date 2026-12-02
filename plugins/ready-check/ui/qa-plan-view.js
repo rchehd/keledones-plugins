@@ -1,5 +1,5 @@
 import translations from "./qa-plan-labels.json";
-import { button, node, radioChoices, sendDecisionToChat, showHandoff, technicalDetails, viewWords } from "./decision-ui.js";
+import { button, node, pendingRows, radioChoices, sendDecisionToChat, showHandoff, technicalDetails, viewWords } from "./decision-ui.js";
 
 const riskKeys = { h: "high", m: "medium", l: "low" };
 
@@ -167,19 +167,7 @@ export function renderQAPlan(container, value, workflow) {
     const declined = selected.filter((row) => row.mandatoryVideo && row.video === "no");
     const waiting = declined.length ? declined : pending;
     const message = declined.length ? words.mandatoryVideo : words.missingConsent;
-    warning.replaceChildren();
-
-    if (waiting.length) {
-      warning.append(`${message} `);
-      waiting.forEach((row, index) => {
-        const jump = button(row.id, "qa-plan-jump");
-        jump.setAttribute("appearance", "plain");
-        jump.setAttribute("variant", "brand");
-        jump.setAttribute("size", "small");
-        jump.addEventListener("click", () => rows.find(({ decision }) => decision === row).reveal());
-        warning.append(index ? ", " : "", jump);
-      });
-    }
+    pendingRows(warning, message, waiting.map((row) => ({ id: row.id, reveal: rows.find(({ decision }) => decision === row).reveal })));
 
     for (const row of rows) {
       const needs = waiting.includes(row.decision);

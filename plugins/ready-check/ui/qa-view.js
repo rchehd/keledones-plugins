@@ -1,5 +1,5 @@
 import { icon } from "./icons.js";
-import { radioChoices, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
+import { pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
 
 const outcomes = {
   PASS: ["✓", "pass"],
@@ -386,6 +386,8 @@ function triageRow(result, context, triage) {
     triage.changed();
   });
   wrap.append(choices, explanation);
+  rowDecision.card = () => wrap.closest("wa-details.qa-case");
+  rowDecision.reveal = () => revealRow(rowDecision.card(), reason);
   if (!triage.editable) {
     choices.disabled = true;
     if (saved?.reason) wrap.replaceChildren(choices, element("p", saved.reason, "qa-note"));
@@ -407,13 +409,16 @@ function triageFooter(panel, value, context, triage, failures) {
   const submit = button(words.apply, undefined, "review-submit");
   submit.setAttribute("variant", "brand");
   submit.setAttribute("appearance", "accent");
+  const warning = element("p", "", "qa-note");
   const selected = () => triage.rows.filter((row) => row.action);
   const refresh = () => {
     const chosen = selected();
+    const missing = chosen.filter((row) => (row.action === "false-positive" || row.action === "accept-risk") && !row.reason.trim());
     notice.textContent = words.note.replace("{count}", chosen.length).replace("{total}", failures);
     submit.textContent = chosen.length ? `${words.apply} (${chosen.length})` : words.apply;
-    submit.disabled = !chosen.length ||
-      chosen.some((row) => (row.action === "false-positive" || row.action === "accept-risk") && !row.reason.trim());
+    submit.disabled = !chosen.length || missing.length > 0;
+    pendingRows(warning, words.reasonMissing, missing);
+    for (const row of triage.rows) row.card()?.classList.toggle("needs-decision", missing.includes(row));
   };
   triage.changed = refresh;
   panel.append(footer);
@@ -423,7 +428,7 @@ function triageFooter(panel, value, context, triage, failures) {
     return;
   }
   if (context.workflow.viaChat) footer.append(element("p", context.labels.viaChat, "qa-note"));
-  footer.append(notice, submit);
+  footer.append(warning, notice, submit);
   refresh();
   submit.addEventListener("click", async () => {
     const controls = [submit, ...panel.querySelectorAll(".qa-decision wa-radio-group, .qa-decision input, .qa-decision textarea")];

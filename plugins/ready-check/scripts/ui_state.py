@@ -24,8 +24,10 @@ OPTIONAL_LABELS = {
     "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
                             "viaChat", "approveInChat", "preparingChat"},
     "requirements-labels.json": {"undecided"},
-    "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat"},
-    "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated"},
+    "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
+                           "fixAll", "reasonMissing"},
+    "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
+                       "decisions.reasonMissing"},
 }
 IDE_STATUSES = ("unverified", "available", "unavailable")
 COMMON = ("locale", "title", "round", "status", "coverage", "limitations")

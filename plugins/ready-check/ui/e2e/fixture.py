@@ -97,6 +97,9 @@ def views(project, task, evidence, recorded):
             dict(id="QA-003", title="Надіслати форму з порожнім обов'язковим полем", required=False,
                  expected="Форма показує помилку валідації і не створює запис.", requirements=["RC-002"])]),
         "review": dict(round=1, requirements_revision=1, locale="uk", reviewed_source=reviewed_source(project),
+                       status="FAIL", stats=dict(files_reviewed=7, additions=46, deletions=3),
+                       checks=[dict(name="doctor", status="PASS"), dict(name="ruff", status="FAIL"),
+                               dict(name="migrations", status="FAIL"), dict(name="bandit", status="NOT_RUN")],
                        findings=[
             dict(id="F-001", title="Оновлення падає на порожніх налаштуваннях форми", blocking=True, fixable=True,
                  file="web/modules/custom/webform_integrations/webform_integrations.install", line=42,
@@ -264,9 +267,13 @@ ensure_excluded(project)
 seed_snapshot(project, snapshot, digest)
 decided, _ = seed_task(project, "widget test decided", evidence)
 seed_snapshot(project, "1" * 32, digest)
+submit_task, _ = seed_task(project, "widget test submit", evidence)
+seed_snapshot(project, "2" * 32, digest)
 
 target = simulations(project, task["task_id"], comments["task_id"], snapshot)
 helper_simulations(target, project, task["task_id"], decided["task_id"], "1" * 32)
 
 print(json.dumps(dict(project=str(project), task=task["task_id"], comments_task=comments["task_id"],
-                      snapshot=snapshot, locale="uk", simulations=str(target)), ensure_ascii=False))
+                      decided_task=decided["task_id"], submit_task=submit_task["task_id"], snapshot=snapshot,
+                      decided_snapshot="1" * 32, submit_snapshot="2" * 32, locale="uk", simulations=str(target)),
+                 ensure_ascii=False))

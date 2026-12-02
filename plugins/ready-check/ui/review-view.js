@@ -1,6 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
-import { button, node, radioChoices, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
+import { button, node, pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
@@ -97,7 +97,7 @@ function finding(row, words, editable, changed, saved) {
   }
   body.append(technical);
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
-  const rowDecision = { id: row.id, action: "", reason: "" };
+  const rowDecision = { id: row.id, action: "", reason: "", fixable: row.fixable !== false };
   if (editable) {
     const reason = node("textarea");
     reason.maxLength = 4000;
@@ -121,6 +121,11 @@ function finding(row, words, editable, changed, saved) {
       changed();
     });
     body.append(choices, explanation);
+    rowDecision.choose = (action) => {
+      choices.value = action;
+      choices.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    rowDecision.reveal = () => revealRow(card, reason);
   }
   card.append(summary, body);
   return { card, rowDecision };
@@ -154,14 +159,16 @@ export function renderReview(container, value, workflow) {
   const submit = button(words.apply, "review-submit");
   submit.setAttribute("variant", "brand");
   submit.setAttribute("appearance", "accent");
+  const fixAll = button(words.fixAll, "qa-action review-fix-all");
+  const warning = node("p", "", "review-meta-line");
   const pending = node("wa-badge", "0", "review-pending");
   pending.setAttribute("variant", "warning");
   pending.setAttribute("pill", "");
   pending.setAttribute("aria-label", words.undecided);
   const rows = ordered.map((row) => finding(row, words, editable, refresh, saved.get(row.id)));
   findings.append(...rows.map(({ card }) => card));
+  if (overview.childElementCount) findings.append(overview);
   panel.append(findings);
-  if (overview.childElementCount) panel.append(overview);
   panel.append(footer);
   container.append(panel);
 
@@ -174,8 +181,12 @@ export function renderReview(container, value, workflow) {
     pending.textContent = String(rows.length - selected.length);
     pending.hidden = selected.length === rows.length;
     const fixes = selected.filter((row) => row.action === "fix").length;
+    const missing = selected.filter((row) => row.action !== "fix" && !row.reason.trim());
     submit.textContent = fixes ? `${words.apply} (${fixes})` : selected.length ? words.save : words.apply;
-    submit.disabled = !selected.length || selected.some((row) => row.action !== "fix" && !row.reason.trim());
+    submit.disabled = !selected.length || missing.length > 0;
+    pendingRows(warning, words.reasonMissing, missing);
+    for (const { card, rowDecision } of rows) card.classList.toggle("needs-decision", missing.includes(rowDecision));
+    fixAll.hidden = !rows.some(({ rowDecision }) => rowDecision.fixable);
   }
 
   if (data.mode === "comments-only") {
@@ -184,7 +195,10 @@ export function renderReview(container, value, workflow) {
     void showHandoff(footer, notice, words, handoff(value.decision, words));
   } else if (editable && rows.length) {
     if (workflow.viaChat) footer.append(node("p", words.viaChat, "review-meta-line"));
-    footer.append(pending, submit, notice);
+    fixAll.addEventListener("click", () => {
+      for (const { rowDecision } of rows) if (rowDecision.fixable) rowDecision.choose("fix");
+    });
+    footer.append(warning, fixAll, pending, submit, notice);
     refresh();
     submit.addEventListener("click", async () => {
       const controls = findings.querySelectorAll("wa-radio-group, input, textarea");

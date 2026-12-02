@@ -33,6 +33,28 @@ export function technicalDetails(label, body, heading = "h3") {
   return section;
 }
 
+// Lists the rows still blocking submission as links that reveal each row.
+export function pendingRows(target, message, rows) {
+  target.replaceChildren();
+  if (!rows.length) return;
+  target.append(`${message} `);
+  rows.forEach((row, index) => {
+    const jump = button(row.id, "decision-jump");
+    jump.setAttribute("appearance", "plain");
+    jump.setAttribute("variant", "brand");
+    jump.setAttribute("size", "small");
+    jump.addEventListener("click", () => row.reveal());
+    target.append(index ? ", " : "", jump);
+  });
+}
+
+export async function revealRow(card, field) {
+  card.open = true;
+  await card.updateComplete;
+  (field ?? card).scrollIntoView({ block: "center" });
+  field?.focus();
+}
+
 export function radioChoices(name, label, options, selected, change) {
   const choices = node("wa-radio-group", undefined, "review-decision");
   choices.setAttribute("label", label);
