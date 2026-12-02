@@ -16,6 +16,7 @@ PLAN_URI = "ui://ready-check/qa-plan.html"
 REQUIREMENTS_URI = "ui://ready-check/requirements.html"
 REFLECT_URI = "ui://ready-check/reflect.html"
 PROPOSALS_URI = "ui://ready-check/reflect-proposals.html"
+SETTINGS_URI = "ui://ready-check/settings.html"
 APP_MIME = "text/html;profile=mcp-app"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
@@ -36,6 +37,8 @@ SUBMIT_REQUIREMENTS_TOOL = "submit_requirements_decision"
 SHOW_REFLECT_TOOL = "show_reflect_report"
 SHOW_PROPOSALS_TOOL = "show_reflect_proposals"
 SUBMIT_PROPOSALS_TOOL = "submit_reflect_proposals"
+SHOW_SETTINGS_TOOL = "show_settings"
+SUBMIT_SETTINGS_TOOL = "submit_settings"
 SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
             "Reply in one line with the QA verdict and this report link.")
 SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat. "
@@ -49,6 +52,8 @@ SHOWN_REQUIREMENTS = ("The widget shows the criteria. Do not repeat them in chat
                       "visible. Ask in one line to decide in the widget or chat and wait for a decision.")
 SHOWN_PROPOSALS = ("The widget shows the proposals and collects the user's decisions. Reply in one line and end the turn; "
                    "do not repeat the proposals.")
+SHOWN_SETTINGS = ("The widget shows the Ready Check settings and saves changes itself. Reply in one line and do not repeat "
+                  "the settings. A PhpStorm connection request returns to the chat; then follow the setup skill.")
 SHOWN_REFLECT = ("The widget shows this overview to the user. Reply in one line with the task count and period, then ask "
                  "whether to propose improvements; do not repeat the overview.")
 
@@ -64,6 +69,23 @@ def media_tool(metadata):
     media = tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.", ["handle", "path"], metadata)
     media["inputSchema"]["properties"].update({field: {"type": "string"} for field in ("project", "task", "revision")})
     return media
+
+
+def settings_tool():
+    submit = tool(SUBMIT_SETTINGS_TOOL, "Save the settings the user changed in the settings widget.",
+                  ["handle", "request"], {"resourceUri": SETTINGS_URI, "visibility": ["app"]})
+    submit["annotations"]["readOnlyHint"] = False
+    text = {"type": "string", "maxLength": 20000}
+    item = lambda required, **fields: dict(type="object", required=required, additionalProperties=False, properties=fields)
+    submit["inputSchema"]["properties"]["request"] = item([], phpstorm={"enum": ["connect", "disconnect"]},
+        changes={"type": "array", "items": item(["key", "value"], key={"type": "string"},
+                                                value={"type": ["string", "boolean"]})},
+        templates={"type": "array", "items": item(["key"], key={"type": "string"}, content=text, reset={"const": True})},
+        rules={"type": "array", "items": item(["action"], action={"enum": ["add", "replace", "remove"]},
+                                              source={"type": "string"}, text=text, new=text, must={"type": "boolean"})},
+        profiles={"type": "array", "items": item(["profile", "runner", "application"], profile={"type": "string"},
+                                                 runner={"type": "string"}, application={"type": "string"})})
+    return submit
 
 
 def result(text, data):
@@ -259,6 +281,20 @@ class ReportServer:
         decision = session["view"].submit(dict(action="decide", revision=session["revision"], rows=args["rows"]))
         return result("Proposal decisions saved.", decision)
 
+    def show_settings(self, args):
+        view = View(args["project"], None, "settings", locale=args["locale"])
+        current = view.current()
+        handle, _ = self.session(view, current)
+        return result(f"Ready Check settings\n\n{SHOWN_SETTINGS}", dict(current, handle=handle, decision=None))
+
+    def submit_settings(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "settings" or session["expires"] <= monotonic():
+            return result("Open the settings again to change them.", dict(status="CHAT_REQUIRED"))
+        current = session["view"].submit(dict(args["request"], action="apply", revision=session["revision"]))
+        session["revision"] = current["revision"]
+        return result("Settings saved.", dict(current, handle=args["handle"], decision=None))
+
     def report_url(self, session):
         if not session.get("url") or session["expires"] <= monotonic():
             url, _, close = start(session["view"], revision=session["revision"])
@@ -292,7 +328,7 @@ class ReportServer:
         return dict(mimeType=mime, blob=blob)
 
     def resource(self, uri):
-        if uri in (APP_URI, REVIEW_URI, PLAN_URI, REQUIREMENTS_URI, REFLECT_URI, PROPOSALS_URI):
+        if uri in (APP_URI, REVIEW_URI, PLAN_URI, REQUIREMENTS_URI, REFLECT_URI, PROPOSALS_URI, SETTINGS_URI):
             return dict(contents=[dict(uri=uri, mimeType=APP_MIME, text=html(), _meta={"ui": {"prefersBorder": False}})])
         if not isinstance(uri, str) or not uri.startswith(MEDIA_URI):
             raise ValueError("Unknown Ready Check resource.")
@@ -325,6 +361,7 @@ class ReportServer:
                         required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject"]},
                                                                   reason={"type": "string", "maxLength": 4000}))}))
             reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
+            preferences = {"resourceUri": SETTINGS_URI, "preferredModelDisplayMode": "inline"}
             proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}
             save = tool(SUBMIT_PROPOSALS_TOOL, "Save the user's decisions for the current improvement proposals.",
                         ["handle", "rows"], {"resourceUri": PROPOSALS_URI, "visibility": ["app"]})
@@ -360,7 +397,9 @@ class ReportServer:
                                tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line, then ask whether to propose improvements.",
                                     ["project", "snapshot", "locale"], reflect),
                                tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
-                                    ["project", "snapshot"], proposals), save])
+                                    ["project", "snapshot"], proposals), save,
+                               tool(SHOW_SETTINGS_TOOL, "Show and change the Ready Check settings for this project. Reply in one line.",
+                                    ["project", "locale"], preferences), settings_tool()])
         if method == "tools/call":
             try:
                 args = params.get("arguments", {})
@@ -390,6 +429,10 @@ class ReportServer:
                     return self.show_proposals(args)
                 if params["name"] == SUBMIT_PROPOSALS_TOOL:
                     return self.submit_proposals(args)
+                if params["name"] == SHOW_SETTINGS_TOOL:
+                    return self.show_settings(args)
+                if params["name"] == SUBMIT_SETTINGS_TOOL:
+                    return self.submit_settings(args)
                 raise ValueError("Unknown Ready Check tool.")
             except (OSError, ValueError, TypeError, KeyError) as error:
                 return dict(content=[dict(type="text", text=str(error))], isError=True)
@@ -399,7 +442,8 @@ class ReportServer:
                                    dict(uri=PLAN_URI, name="Ready Check QA plan", mimeType=APP_MIME),
                                    dict(uri=REQUIREMENTS_URI, name="Ready Check requirements", mimeType=APP_MIME),
                                    dict(uri=REFLECT_URI, name="Ready Check overview", mimeType=APP_MIME),
-                                   dict(uri=PROPOSALS_URI, name="Ready Check proposals", mimeType=APP_MIME)])
+                                   dict(uri=PROPOSALS_URI, name="Ready Check proposals", mimeType=APP_MIME),
+                                   dict(uri=SETTINGS_URI, name="Ready Check settings", mimeType=APP_MIME)])
         if method == "resources/templates/list":
             return dict(resourceTemplates=[dict(uriTemplate=MEDIA_URI + "{handle}/{path}", name="QA evidence")])
         if method == "resources/read":

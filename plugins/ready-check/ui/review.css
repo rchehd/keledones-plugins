@@ -198,3 +198,35 @@
 .qa-triage-footer { display: grid; gap: 5px; padding: 12px clamp(12px, 3.5vw, 22px); border-top: 1px solid var(--qa-edge); }
 .qa-triage-footer .review-message { font: .73rem/1.4 ui-monospace, monospace; }
 .qa-triage-footer p:empty { display: none; }
+
+.settings-group-title { font-weight: 600; }
+.settings-group-body { display: grid; padding: 0 var(--wa-space-s) var(--wa-space-xs); }
+.settings-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 12px; padding: 10px 0; }
+.settings-group-body > :is(.settings-row, .settings-rules, .settings-runners, .settings-rule-additions) +
+  :is(.settings-row, .settings-rules, .settings-runners:not(:empty), .settings-rule-additions:not(:empty)),
+.settings-rules > * + *, .settings-runners > * + *, .settings-rule-additions > * + * { border-top: 1px solid var(--qa-edge); }
+.settings-row.is-switch { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.settings-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.settings-text strong { font-weight: 600; }
+.settings-template { display: grid; gap: 6px; }
+.settings-template textarea, .settings-rule textarea { font: .78rem/1.45 ui-monospace, monospace; }
+.settings-template-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--wa-space-xs); }
+.settings-segmented::part(form-control-label), .settings-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.settings-segmented::part(form-control-input) { display: inline-flex; flex-wrap: wrap; gap: 0; }
+.settings-row wa-switch { margin-top: 2px; --wa-form-control-activated-color: var(--qa-focus); }
+.settings-rule { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.settings-rule-actions { display: flex; gap: 2px; }
+.settings-rule-editor { grid-column: 1 / -1; display: grid; gap: 6px; }
+.settings-rule.is-removed .settings-text { opacity: .55; text-decoration: line-through; }
+.settings-rule-additions:empty { display: none; }
+.settings-group-body > .qa-action { justify-self: start; margin: 8px 0 4px; }
+.settings-group-body > .review-meta-line { padding: 8px 0 4px; }
+.settings-runners:empty { display: none; }
+.settings-segmented wa-radio { color: var(--qa-ink); }
+.settings-segmented wa-radio:state(checked) {
+  border-color: var(--qa-focus); background-color: color-mix(in srgb, var(--qa-focus) 24%, transparent); font-weight: 600;
+}
+.settings-profile-fields { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: var(--wa-space-s); align-items: start; }
+@media (max-width: 420px) { .settings-profile-fields { grid-template-columns: minmax(0, 1fr); } }

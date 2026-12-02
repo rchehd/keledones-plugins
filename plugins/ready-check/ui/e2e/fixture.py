@@ -11,6 +11,8 @@ plugin = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(plugin / "scripts"))
 from project import BASE, ensure_excluded, write_json
 from reflect_collect import collect, snapshot_data, snapshot_path
+import rules
+import settings
 from reports import prepare
 from ui_state import View, reviewed_source
 
@@ -150,6 +152,7 @@ def simulations(directory, task, comments_task, snapshot):
         "show_reflect_report": ("Покажи статистику Ready Check", overview),
         "show_reflect_proposals": ("Покажи пропозиції покращень",
                                    dict(project=str(directory), snapshot=snapshot)),
+        "show_settings": ("Покажи налаштування Ready Check", dict(project=str(directory), locale="uk")),
     }
     target = directory / BASE / "simulations"
     target.mkdir(parents=True, exist_ok=True)
@@ -269,6 +272,15 @@ decided, _ = seed_task(project, "widget test decided", evidence)
 seed_snapshot(project, "1" * 32, digest)
 submit_task, _ = seed_task(project, "widget test submit", evidence)
 seed_snapshot(project, "2" * 32, digest)
+
+template = project / BASE / "templates/commit.txt"
+template.parent.mkdir(exist_ok=True)
+template.write_text("<Subject>\n", encoding="utf-8")
+settings.store("browser", "background", project)
+settings.store("commitTemplate", (BASE / "templates/commit.txt").as_posix(), project)
+settings.store("profiles", [dict(profile="drupal", runner="ddev", application=".")], project)
+rules.add("Кожен update hook має тест на порожні налаштування", project, must=True)
+rules.add("Тексти інтерфейсу проходять через t()", project)
 
 target = simulations(project, task["task_id"], comments["task_id"], snapshot)
 helper_simulations(target, project, task["task_id"], decided["task_id"], "1" * 32)

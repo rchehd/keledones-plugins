@@ -482,6 +482,46 @@ class InteractiveViewTest(unittest.TestCase):
         subprocess.run(command, capture_output=True, check=True)
         self.assertTrue(view.current()["data"]["phpstormMcp"])
 
+    def test_settings_widget_saves_preferences_templates_rules_and_profiles(self):
+        environment = patch.dict("os.environ", {"READY_CHECK_DATA_DIR": str(self.project / "data")})
+        environment.start()
+        self.addCleanup(environment.stop)
+        spec = importlib.util.spec_from_file_location("settings_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        shown = server.show_settings(dict(project=str(self.project), locale="uk"))["structuredContent"]
+        self.assertEqual(shown["data"]["templates"]["commitTemplate"]["source"], "default")
+        self.assertIn("drupal", [option["id"] for option in shown["data"]["profileOptions"]])
+        submit = lambda request: server.submit_settings(dict(handle=shown["handle"], request=request))["structuredContent"]
+        saved = submit(dict(changes=[dict(key="browser", value="background")],
+                            templates=[dict(key="commitTemplate", content="<Subject>")],
+                            rules=[dict(action="add", new="Use t() for text", must=True)],
+                            profiles=[dict(profile="drupal", runner="ddev", application=".")]))["data"]
+        self.assertEqual((saved["browser"], saved["sources"]["browser"]), ("background", "project"))
+        self.assertEqual(saved["templates"]["commitTemplate"], dict(source="project", content="<Subject>\n"))
+        self.assertEqual((self.project / ".ai/ready-check/templates/commit-message.txt").read_text(encoding="utf-8"),
+                         "<Subject>\n")
+        self.assertEqual(saved["rules"], [dict(source="team", must=True, text="Use t() for text", editable=True)])
+        self.assertEqual(saved["profiles"], [dict(profile="drupal", runner="ddev", application=".")])
+        edited = submit(dict(rules=[dict(action="replace", source="team", text="Use t() for text", new="Use t()")]))
+        self.assertEqual(edited["data"]["rules"][0]["text"], "Use t()")
+        self.assertFalse(edited["data"]["rules"][0]["must"])
+        cleared = submit(dict(rules=[dict(action="remove", source="team", text="Use t()")],
+                              templates=[dict(key="commitTemplate", reset=True)], phpstorm="connect"))
+        self.assertEqual((cleared["data"]["rules"], cleared["data"]["templates"]["commitTemplate"]["source"]),
+                         ([], "default"))
+        self.assertTrue(cleared["data"]["phpstormPending"])
+        view = View(self.project, None, "settings", locale="uk")
+        for request, error in ((dict(changes=[dict(key="browser", value="loud")]), "Invalid value for browser"),
+                               (dict(changes=[dict(key="phpstormMcp", value=True)]), "Unsupported setting"),
+                               (dict(templates=[dict(key="commitTemplate", content=" ")]), "Invalid template text"),
+                               (dict(rules=[dict(action="remove", source="client settings", text="x")]),
+                                "personal and team rules"),
+                               (dict(profiles=[]), "valid profile")):
+            with self.assertRaisesRegex(ValueError, error):
+                view.submit(dict(request, action="apply", revision=cleared["revision"]))
+
     def test_cursor_setup_registers_only_an_approved_local_connection(self):
         view = View(self.project, None, "settings")
         config = self.project / ".cursor/mcp.json"

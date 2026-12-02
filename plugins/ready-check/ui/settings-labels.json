@@ -1,0 +1,296 @@
+{
+  "en": {
+    "title": "Ready Check settings",
+    "intro": "Changes apply to this project. Checker installation applies to all projects.",
+    "groups": {
+      "checks": "Checks",
+      "assistant": "Assistant",
+      "templates": "Draft templates",
+      "integrations": "Integrations",
+      "profiles": "Profiles",
+      "rules": "Coding rules"
+    },
+    "settings": {
+      "browser": {
+        "label": "QA browser",
+        "hint": "How browser scenarios run.",
+        "ask": "Ask each time",
+        "visible": "Visible",
+        "background": "Background"
+      },
+      "qaQuestions": {
+        "label": "Questions before the QA plan",
+        "hint": "Clarifying questions before QA plans its scenarios.",
+        "always": "Always",
+        "offer": "Offer",
+        "off": "Off"
+      },
+      "install": {
+        "label": "Checker installation",
+        "hint": "For all projects.",
+        "ask": "Ask",
+        "auto": "Automatically",
+        "never": "Never"
+      },
+      "remind": {
+        "label": "Offer a check after a task",
+        "hint": "Suggests Ready Check when a task that changes the project is done."
+      },
+      "captureTasks": {
+        "label": "Remember task requests",
+        "hint": "Keeps your messages to the agent on this computer for 30 days, so a check knows what the task was even in a new chat."
+      },
+      "phpstormMcp": {
+        "label": "PhpStorm MCP inspections",
+        "hint": "Turning it on asks the agent in this chat to connect PhpStorm.",
+        "pending": "Waiting for connection"
+      }
+    },
+    "templates": {
+      "commitTemplate": "Commit message",
+      "pullRequestTemplate": "PR/MR description",
+      "taskCommentTemplate": "Task comment",
+      "reviewFeedbackTemplate": "Review feedback"
+    },
+    "templateHint": "Template text. The widget saves it to a file in this project.",
+    "useDefault": "Use default",
+    "profilesHint": "Choose one or more profile presets. New profiles may need their checkers installed.",
+    "rulesHint": "Client settings rules change in the client's settings.",
+    "ruleSources": {
+      "user": "Personal, all projects",
+      "team": "Project rule",
+      "client settings": "From client settings"
+    },
+    "unsaved": "Unsaved changes",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Settings saved.",
+    "failed": "Could not save. Open the settings again and retry.",
+    "viaChat": "Changes will be applied through this chat.",
+    "sent": "Sent to the chat.",
+    "manual": "Send this message in the same chat:",
+    "changeHandoff": "Change these Ready Check settings for this project:",
+    "phpstormHandoff": "Connect PhpStorm MCP for Ready Check in this project.",
+    "templateNow": "Now:",
+    "templateSources": {
+      "project": "project file",
+      "repository": "repository template",
+      "user": "your template",
+      "client": "client settings",
+      "git": "git template",
+      "default": "default template"
+    },
+    "resetPending": "The default template applies after saving.",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "restore": "Restore",
+    "addRule": "Add rule",
+    "newRule": "New rule",
+    "mustRule": "Must (blocks the review)",
+    "mustShort": "must",
+    "profilesLabel": "Check profiles",
+    "runner": "Runner",
+    "profilesHandoff": "Ready Check profiles changed. Install the checkers for the new profiles:",
+    "application": "Application folder",
+    "applicationHint": "Path from the repository root; . is the root.",
+    "runnerHint": "Where this profile's checks run. For ddev and compose its tools must be in the container.",
+    "defaultMark": "default"
+  },
+  "uk": {
+    "title": "Налаштування Ready Check",
+    "intro": "Зміни діють для цього проєкту. Встановлення перевірок діє для всіх проєктів.",
+    "groups": {
+      "checks": "Перевірки",
+      "assistant": "Асистент",
+      "templates": "Шаблони чернеток",
+      "integrations": "Інтеграції",
+      "profiles": "Профілі",
+      "rules": "Правила коду"
+    },
+    "settings": {
+      "browser": {
+        "label": "Браузер для QA",
+        "hint": "Як запускаються браузерні сценарії.",
+        "ask": "Питати щоразу",
+        "visible": "Видимий",
+        "background": "Фоновий"
+      },
+      "qaQuestions": {
+        "label": "Питання перед планом QA",
+        "hint": "Уточнювальні питання до того, як QA складе сценарії.",
+        "always": "Завжди",
+        "offer": "Пропонувати",
+        "off": "Вимкнено"
+      },
+      "install": {
+        "label": "Встановлення перевірок",
+        "hint": "Для всіх проєктів.",
+        "ask": "Питати",
+        "auto": "Автоматично",
+        "never": "Ніколи"
+      },
+      "remind": {
+        "label": "Пропонувати перевірку після задачі",
+        "hint": "Пропонує Ready Check, коли задачу зі змінами в проєкті завершено."
+      },
+      "captureTasks": {
+        "label": "Запам'ятовувати опис задачі",
+        "hint": "Зберігає ваші повідомлення агенту на цьому комп'ютері 30 днів, щоб перевірка знала, що мало бути зроблено, навіть у новому чаті."
+      },
+      "phpstormMcp": {
+        "label": "Інспекції PhpStorm MCP",
+        "hint": "Якщо увімкнути, агент у цьому чаті підключить PhpStorm.",
+        "pending": "Чекає на підключення"
+      }
+    },
+    "templates": {
+      "commitTemplate": "Повідомлення коміту",
+      "pullRequestTemplate": "Опис PR/MR",
+      "taskCommentTemplate": "Коментар до задачі",
+      "reviewFeedbackTemplate": "Фідбек рев'ю"
+    },
+    "templateHint": "Текст шаблону. Віджет збереже його у файл цього проєкту.",
+    "useDefault": "Типовий",
+    "profilesHint": "Виберіть один або кілька пресетів. Новим профілям може знадобитися встановити перевірки.",
+    "rulesHint": "Правила з налаштувань клієнта змінюються в налаштуваннях клієнта.",
+    "ruleSources": {
+      "user": "Особисте, для всіх проєктів",
+      "team": "Правило проєкту",
+      "client settings": "З налаштувань клієнта"
+    },
+    "unsaved": "Незбережені зміни",
+    "save": "Зберегти",
+    "saving": "Зберігаю…",
+    "saved": "Налаштування збережено.",
+    "failed": "Не вдалося зберегти. Відкрийте налаштування ще раз і повторіть.",
+    "viaChat": "Зміни застосує агент у цьому чаті.",
+    "sent": "Надіслано в чат.",
+    "manual": "Надішліть це повідомлення в цей самий чат:",
+    "changeHandoff": "Зміни ці налаштування Ready Check для цього проєкту:",
+    "phpstormHandoff": "Підключи PhpStorm MCP для Ready Check у цьому проєкті.",
+    "templateNow": "Зараз:",
+    "templateSources": {
+      "project": "файл проєкту",
+      "repository": "шаблон репозиторію",
+      "user": "ваш шаблон",
+      "client": "налаштування клієнта",
+      "git": "шаблон git",
+      "default": "типовий шаблон"
+    },
+    "resetPending": "Після збереження діятиме типовий шаблон.",
+    "cancel": "Скасувати",
+    "edit": "Редагувати",
+    "delete": "Видалити",
+    "restore": "Повернути",
+    "addRule": "Додати правило",
+    "newRule": "Нове правило",
+    "mustRule": "Обов'язкове (блокує рев'ю)",
+    "mustShort": "обов'язкове",
+    "profilesLabel": "Профілі перевірок",
+    "runner": "Раннер",
+    "profilesHandoff": "Профілі Ready Check змінено. Встанови перевірки для нових профілів:",
+    "application": "Папка застосунку",
+    "applicationHint": "Шлях від кореня репозиторію; . — сам корінь.",
+    "runnerHint": "Де запускаються перевірки профілю. Для ddev і compose його інструменти мають бути в контейнері.",
+    "defaultMark": "за замовчуванням"
+  },
+  "ru": {
+    "title": "Настройки Ready Check",
+    "intro": "Изменения действуют для этого проекта. Установка проверок действует для всех проектов.",
+    "groups": {
+      "checks": "Проверки",
+      "assistant": "Ассистент",
+      "templates": "Шаблоны черновиков",
+      "integrations": "Интеграции",
+      "profiles": "Профили",
+      "rules": "Правила кода"
+    },
+    "settings": {
+      "browser": {
+        "label": "Браузер для QA",
+        "hint": "Как запускаются браузерные сценарии.",
+        "ask": "Спрашивать каждый раз",
+        "visible": "Видимый",
+        "background": "Фоновый"
+      },
+      "qaQuestions": {
+        "label": "Вопросы перед планом QA",
+        "hint": "Уточняющие вопросы до того, как QA составит сценарии.",
+        "always": "Всегда",
+        "offer": "Предлагать",
+        "off": "Выключено"
+      },
+      "install": {
+        "label": "Установка проверок",
+        "hint": "Для всех проектов.",
+        "ask": "Спрашивать",
+        "auto": "Автоматически",
+        "never": "Никогда"
+      },
+      "remind": {
+        "label": "Предлагать проверку после задачи",
+        "hint": "Предлагает Ready Check, когда задача с изменениями в проекте завершена."
+      },
+      "captureTasks": {
+        "label": "Запоминать описание задачи",
+        "hint": "Хранит ваши сообщения агенту на этом компьютере 30 дней, чтобы проверка знала, что нужно было сделать, даже в новом чате."
+      },
+      "phpstormMcp": {
+        "label": "Инспекции PhpStorm MCP",
+        "hint": "Если включить, агент в этом чате подключит PhpStorm.",
+        "pending": "Ждёт подключения"
+      }
+    },
+    "templates": {
+      "commitTemplate": "Сообщение коммита",
+      "pullRequestTemplate": "Описание PR/MR",
+      "taskCommentTemplate": "Комментарий к задаче",
+      "reviewFeedbackTemplate": "Фидбек ревью"
+    },
+    "templateHint": "Текст шаблона. Виджет сохранит его в файл этого проекта.",
+    "useDefault": "Стандартный",
+    "profilesHint": "Выберите один или несколько пресетов. Новым профилям может понадобиться установить проверки.",
+    "rulesHint": "Правила из настроек клиента меняются в настройках клиента.",
+    "ruleSources": {
+      "user": "Личное, для всех проектов",
+      "team": "Правило проекта",
+      "client settings": "Из настроек клиента"
+    },
+    "unsaved": "Несохранённые изменения",
+    "save": "Сохранить",
+    "saving": "Сохраняю…",
+    "saved": "Настройки сохранены.",
+    "failed": "Не удалось сохранить. Откройте настройки ещё раз и повторите.",
+    "viaChat": "Изменения применит агент в этом чате.",
+    "sent": "Отправлено в чат.",
+    "manual": "Отправьте это сообщение в этот же чат:",
+    "changeHandoff": "Измени эти настройки Ready Check для этого проекта:",
+    "phpstormHandoff": "Подключи PhpStorm MCP для Ready Check в этом проекте.",
+    "templateNow": "Сейчас:",
+    "templateSources": {
+      "project": "файл проекта",
+      "repository": "шаблон репозитория",
+      "user": "ваш шаблон",
+      "client": "настройки клиента",
+      "git": "шаблон git",
+      "default": "стандартный шаблон"
+    },
+    "resetPending": "После сохранения будет действовать стандартный шаблон.",
+    "cancel": "Отменить",
+    "edit": "Редактировать",
+    "delete": "Удалить",
+    "restore": "Вернуть",
+    "addRule": "Добавить правило",
+    "newRule": "Новое правило",
+    "mustRule": "Обязательное (блокирует ревью)",
+    "mustShort": "обязательное",
+    "profilesLabel": "Профили проверок",
+    "runner": "Раннер",
+    "profilesHandoff": "Профили Ready Check изменены. Установи проверки для новых профилей:",
+    "application": "Папка приложения",
+    "applicationHint": "Путь от корня репозитория; . — сам корень.",
+    "runnerHint": "Где запускаются проверки профиля. Для ddev и compose его инструменты должны быть в контейнере.",
+    "defaultMark": "по умолчанию"
+  }
+}

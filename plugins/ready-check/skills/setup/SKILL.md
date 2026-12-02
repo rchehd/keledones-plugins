@@ -20,11 +20,14 @@ Detect the host Python 3 interpreter: `python3` on Linux/macOS/WSL, `py -3` or `
 Use the portable entry point `<plugin>/scripts/ready-check.py`; Bash and WSL are not required.
 
 For a request specifically to connect PhpStorm MCP, go directly to the [connection flow](references/phpstorm.md).
-For a request to show Ready Check settings, run `ready-check.py config get --project <repo>` and show the
-requested values in chat. For a change, use `config set <key> <value> --project <repo>` and confirm the saved
-value. QA clarifying (discovery) questions before the plan are the `qaQuestions` setting: `always` (default),
-`offer` or `off`. Use the [PhpStorm connection flow](references/phpstorm.md) to connect the IDE. A settings-only request
-ends after the settings response. Defer profile detection and installation.
+For a request to show or change Ready Check settings, call `ready-ui` tool `show_settings` with the project and
+the chat's language tag as `locale`, looking it up first when MCP tools load on demand; the widget saves changes
+itself. When it sends a PhpStorm connection request, follow the [connection flow](references/phpstorm.md). Without
+the widget, run `ready-check.py config get --project <repo>` and show the requested values in chat. A change named
+in chat, or sent from the widget as a chat message, uses `config set <key> <value> --project <repo>`; confirm the
+saved value. QA clarifying (discovery) questions before the plan are the `qaQuestions` setting: `always`
+(default), `offer` or `off`. A settings-only request ends after the settings response. Defer profile detection and
+installation.
 
 Run `ready-check.py profiles --project <repo>` to get the detected or configured profiles, application roots
 relative to the repository, runners and detection evidence. Keep independent matches, including several
@@ -44,7 +47,9 @@ profiles in one root. When the result lists conflicts, clarify those selections 
   components, runner and data locations, then run the same command without `--dry-run`. Omit `--profile`
   to set up all selections under the given directory. The browser component is shared.
 - **Selections only:** `ready-check.py config set profiles '<JSON array>' --project <repo>`. Each entry
-  has `profile`, `runner` and `application` keys. This does not change the install decision.
+  has `profile`, `runner` and `application` keys. This does not change the install decision. The settings
+  widget saves selections the same way; when it reports new profiles, preview and install them with the
+  reinstall command for each new `--profile`.
 
 An explicit setup request authorizes these commands under the harness's normal permissions; do not ask for a
 second blanket approval. Show the command output in the chat and finish with the installer's final line.
