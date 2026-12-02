@@ -84,8 +84,10 @@ findings or limitations and the absolute report link, then run `scripts/ready-ch
 [delivery details](delivery.md#discover-delivery-options).
 
 When creation is available, offer **Create PR/MR into `<target>`** and **Show commit message and PR/MR title and
-description in chat**, plus **Fix open notes** when notes remain. Show the destination repository, source branch,
-target branch and proposed title, and put the proposed English text in the report before asking. If a commit or
+description in chat**, plus **Fix open notes** when notes remain. When the task's changes are uncommitted, also
+offer **Commit**, whether or not creation is available, with the commit message and the task files to commit.
+Show the destination repository, source branch, target branch and proposed title, and put the proposed English
+text in the report before asking. If a commit or
 push is needed, show the commit message, the task files to commit and the source branch and remote, and include
 them in the creation choice. An explicit earlier instruction covering the same repository, branches and writes can
 be reused. If no suitable integration, branch or verified comparison exists, offer the chat drafts, say briefly
@@ -96,8 +98,8 @@ published PR/MR and the draft; incomplete or blocked results get drafts only on 
 
 Resolve the templates with `scripts/ready-check.py template commit --project <repo>` and
 `scripts/ready-check.py template pr --project <repo>`, using each `content` as layout guidance; on a configuration
-error show the cause. Write an English commit message, a concise English title and an English body describing what
-changed and why, using only claims supported by the current diff and report.
+error show the cause. Write the English commit message in the commit template's layout, and a concise English
+PR/MR title and body describing what changed and why, using only claims supported by the current diff and report.
 
 In the [default template](../../../templates/pull-request.md), `How to verify (QA)` gives the environment, role or
 test data, concise actions and the expected observable result; link a shareable QA plan when it already has the
@@ -116,6 +118,10 @@ stays in the user's language. Creation requires the user's selection of the stat
 follow [delivery details](delivery.md#create-the-pr-mr). If creation fails or its outcome is unclear, look up the
 same source and target before retrying, report any commit or push that succeeded, and give the drafts if creation
 stays unavailable. Never merge.
+
+Commit: stage only the listed task files and commit them with the shown message; do not push. If task and unrelated
+changes cannot be separated safely, show the message and explain. Report the commit SHA, then offer **Create
+PR/MR** when creation is available.
 
 If the user requests a handoff for human QA, use [the QA handoff template](qa-handoff.md) with the same current
 findings and coverage, as an additional local draft.

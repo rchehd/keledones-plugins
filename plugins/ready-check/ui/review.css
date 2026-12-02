@@ -50,11 +50,11 @@
 .review-headline { display: flex; align-items: center; gap: 0 var(--wa-space-2xs); min-width: 0; }
 .review-headline > :is(.review-id, wa-badge) { flex: none; white-space: nowrap; }
 .review-blocking { margin-inline-start: .3rem; }
-.review-title { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.review-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .review-id, .review-choice { color: var(--qa-muted); font-size: .72rem; }
 .review-id { margin-inline-end: 4px; white-space: nowrap; }
 .review-body .review-meta-line code { background: none; padding: 0; }
-.review-choice { margin-inline-start: auto; text-align: right; max-width: 7rem; }
+.review-choice { flex: 0 0 7rem; text-align: right; }
 .review-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--wa-space-xs); padding: var(--wa-space-2xs) calc(var(--review-pad) + 14px) var(--wa-space-s); overflow-wrap: anywhere; }
 .review-body h3 { font-size: .72rem; color: var(--qa-muted); }
 .review-code {

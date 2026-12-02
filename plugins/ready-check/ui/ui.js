@@ -56,7 +56,8 @@ function assetUrl(asset, access, revision, download = false) {
   return "/asset?" + params;
 }
 
-async function appMedia(handle, asset) {
+async function appMedia(value, asset) {
+  const handle = value.handle;
   const capabilities = app.getHostCapabilities();
   if (capabilities?.serverResources) {
     const uri = "ready-check-media://evidence/" + encodeURIComponent(handle) + "/" + encodeURIComponent(asset.path);
@@ -65,8 +66,9 @@ async function appMedia(handle, asset) {
     if (media) return media;
   }
   if (capabilities?.serverTools) {
-    const reply = await app.callServerTool({ name: "read_qa_media", arguments: { handle, path: asset.path } },
-      { timeout: 10000 }).catch(() => null);
+    const { project, task, revision } = value;
+    const args = { handle, path: asset.path, project, task, revision };
+    const reply = await app.callServerTool({ name: "read_qa_media", arguments: args }, { timeout: 10000 }).catch(() => null);
     if (reply?.structuredContent?.blob) return reply.structuredContent;
   }
   throw new Error("QA media unavailable");
@@ -87,7 +89,7 @@ function mediaLoader(value, previews) {
   async function load(asset) {
     const { mimeType, blob, truncated } = Object.hasOwn(previews, asset.path)
       ? previews[asset.path]
-      : await appMedia(value.handle, asset);
+      : await appMedia(value, asset);
     if (!current || typeof blob !== "string") throw new Error("QA media unavailable");
     const dataUrl = () => "data:" + mimeType + ";base64," + blob;
     if (mimeType === "text/plain") return { url: dataUrl(), blob, mimeType, truncated };

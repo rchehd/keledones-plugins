@@ -42,8 +42,11 @@ SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat
                 "Reply in one line with the review status and this report link, then wait for the user.")
 SHOWN_COMMENTS = ("The widget is read-only. Present the verdict, report link and actionable draft comments in chat; "
                   "do not offer fixes or post comments without separate authorization.")
-SHOWN_PLAN = ("The widget shows the plan. Ask the user to approve it or suggest changes in the widget or in this chat. "
-              "Link the Markdown plan and wait for an explicit decision.")
+SHOWN_PLAN = ("The widget shows the plan. Do not repeat the scenarios in chat unless the user says the widget is not "
+              "visible. Ask in one line to approve or request changes in the widget or chat, link the Markdown plan "
+              "and wait for an explicit decision.")
+SHOWN_REQUIREMENTS = ("The widget shows the criteria. Do not repeat them in chat unless the user says the widget is not "
+                      "visible. Ask in one line to decide in the widget or chat and wait for a decision.")
 SHOWN_PROPOSALS = ("The widget shows the proposals and collects the user's decisions. Reply in one line and end the turn; "
                    "do not repeat the proposals.")
 SHOWN_REFLECT = ("The widget shows this overview to the user. Reply in one line with the task count and period, then ask "
@@ -55,6 +58,12 @@ def tool(name, description, fields, metadata):
                 annotations={"readOnlyHint": True, "openWorldHint": False},
                 inputSchema=dict(type="object", required=fields, additionalProperties=False,
                                  properties={field: {"type": "string"} for field in fields}))
+
+
+def media_tool(metadata):
+    media = tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.", ["handle", "path"], metadata)
+    media["inputSchema"]["properties"].update({field: {"type": "string"} for field in ("project", "task", "revision")})
+    return media
 
 
 def result(text, data):
@@ -142,7 +151,7 @@ class ReportServer:
         decision = decision if decision and decision.get("action") == "triage" else None
         guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_QA
         response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{guidance}",
-                          dict(current, handle=handle, decision=decision))
+                          dict(current, handle=handle, decision=decision, project=args["project"]))
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -215,7 +224,7 @@ class ReportServer:
         current = view.current(require_current_round=True)
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
-        return result(f"Requirements\n\n[report.md]({report})\n\nReview the criteria in the widget or in chat and wait for a decision.",
+        return result(f"Requirements\n\n[report.md]({report})\n\n{SHOWN_REQUIREMENTS}",
                       dict(current, handle=handle, decision=view.decision(current)))
 
     def submit_requirements(self, args):
@@ -267,11 +276,14 @@ class ReportServer:
         url = report._replace(path="/asset", query=query, fragment="").geturl()
         return result(qa_labels(current["data"])["downloads"]["label"], dict(url=url))
 
-    def media(self, handle, name):
+    def media(self, handle, name, report=None):
         session = self.sessions.get(handle)
-        if not session or session["expires"] <= monotonic():
+        if session and session["expires"] > monotonic():
+            path, mime = session["view"].artifact(name, session["revision"])
+        elif report and all(isinstance(report.get(key), str) for key in ("project", "task", "revision")):
+            path, mime = View(report["project"], report["task"], "qa-results").artifact(name, report["revision"])
+        else:
             raise ValueError("Open the current QA report again to view its evidence.")
-        path, mime = session["view"].artifact(name, session["revision"])
         if not mime.startswith(("image/", "video/")):
             raise ValueError("Open the local report to view this evidence.")
         blob = encoded(path, MEDIA_LIMIT)
@@ -336,8 +348,7 @@ class ReportServer:
                     reason={"type": "string", "maxLength": 4000})))
             return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
                                     ["project", "task"], ui),
-                               tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.",
-                                    ["handle", "path"], private),
+                               media_tool(private),
                                tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
                                     ["handle", "path"], private), submit_qa,
                                tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
@@ -356,7 +367,7 @@ class ReportServer:
                 if params["name"] == SHOW_TOOL:
                     return self.show(args)
                 if params["name"] == MEDIA_TOOL:
-                    return result("QA evidence loaded.", self.media(args["handle"], args["path"]))
+                    return result("QA evidence loaded.", self.media(args["handle"], args["path"], args))
                 if params["name"] == REPORT_LINK_TOOL:
                     return self.report_link(args["handle"], args["path"])
                 if params["name"] == SUBMIT_QA_TOOL:

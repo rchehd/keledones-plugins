@@ -41,7 +41,7 @@
       "impact": "Impact",
       "close": "Close",
       "loadingMedia": "Loading evidence…",
-      "mediaError": "Open report.md for the saved evidence.",
+      "mediaError": "Could not load in the widget. The file is saved in report.md.",
       "other": "Other",
       "excerptTruncated": "Excerpt truncated. Open the report for the full file."
     },
@@ -134,7 +134,7 @@
       "impact": "Наслідок",
       "close": "Закрити",
       "loadingMedia": "Завантажуємо доказ…",
-      "mediaError": "Доказ можна відкрити через report.md.",
+      "mediaError": "Не вдалося завантажити у віджеті. Файл збережено в report.md.",
       "other": "Інші",
       "excerptTruncated": "Фрагмент скорочено. Повний файл доступний у звіті."
     },
@@ -219,7 +219,7 @@
       "impact": "Последствия",
       "close": "Закрыть",
       "loadingMedia": "Загружаем материалы…",
-      "mediaError": "Материал можно открыть через report.md.",
+      "mediaError": "Не удалось загрузить в виджете. Файл сохранён в report.md.",
       "other": "Другие",
       "excerptTruncated": "Фрагмент сокращён. Полный файл доступен в отчёте."
     },
