@@ -1,6 +1,6 @@
 ---
 name: draft
-description: Draft a commit message, PR/MR title or description, or a first-person task update in chat at any point. Use for requests such as "write a commit message", "draft the pull request description", "prepare a merge request summary", "generate a task comment", or "summarize what I did for the ticket".
+description: Draft a commit message, PR/MR title or description, a first-person task update, or review feedback for a task in chat at any point. Use for requests such as "write a commit message", "draft the pull request description", "prepare a merge request summary", "generate a task comment", "summarize what I did for the ticket", or "write review feedback for the task".
 ---
 
 # Draft delivery text
@@ -18,6 +18,7 @@ external posting outside this skill.
    - Commit message: `scripts/ready-check.py template commit --project <repo>`
    - PR/MR title or body: `scripts/ready-check.py template pr --project <repo>`
    - Task comment: `scripts/ready-check.py template task-comment --project <repo>`
+   - Review feedback: `scripts/ready-check.py template review-feedback --project <repo>`
    Use the session hook's command if it includes a native client template option for task comments.
    Without a Git root, omit `--project` to resolve the user or default template. When template resolution
    fails, show its reason. With only the skill name and no artifact specified, ask which draft is wanted.
@@ -26,3 +27,8 @@ external posting outside this skill.
    for completed changes. Add a confirmed PR/MR link, checks or limitations when useful. Keep internal
    report paths, credentials and private evidence out of shareable text. If the user asks for PR/MR text
    during a partial or blocked check, include the current verdict and relevant outstanding checks.
+4. Review feedback returns a checked task to its author. Write it in the current chat's language, translating the
+   template's headings. Build it from the current report: open findings with file and line, unanswered requirement
+   questions, and verified results with test counts. Mark blocking items, omit empty sections and drop internal
+   finding IDs. For a clarification after publishing, draft a reply to that comment ("Addition to item N: …")
+   and mark it as preferred or optional.

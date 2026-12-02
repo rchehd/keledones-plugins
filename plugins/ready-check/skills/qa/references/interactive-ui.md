@@ -5,8 +5,9 @@
 Save `qa-plan-round-<N>-rev-<R>.md` as specified in the QA skill. Prepare a JSON view of the same plan beside
 it, for example `qa-plan.json`, with `locale`, `title`, `round`, `qa_plan_revision`, `requirements_revision`,
 and `scenarios` in plan order. Copy the scenario IDs, titles, required flags and reasons, steps, expected
-results, evidence and proposed recordings from that plan. When video is proposed, include its description
-as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
+results, `purpose` (why the scenario matters), evidence and proposed recordings from that plan. Separate exact
+commands, environments and linked requirements from the expected behavior. When video is proposed, include its
+description as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
 The widget has labels for English, Ukrainian and Russian (`en`, `uk`, `ru`); for another language copy the `en`
 object from [the QA plan labels](../../../ui/qa-plan-labels.json) into the input's `labels` and translate every
 value, keeping keys.
@@ -15,8 +16,10 @@ value, keeping keys.
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-plan --input qa-plan.json
 ```
 
-Call `ready-ui` tool `show_qa_plan` with `project` and `task`. Below the widget, link the Markdown plan and ask
-for approval in one sentence. Keep the scenarios and environment details in the widget and the file.
+Call `ready-ui` tool `show_qa_plan` with `project` and `task`, looking it up first when MCP tools load on demand. Below the widget, link the Markdown plan and ask
+for approval in the widget or in the chat. Keep the scenarios and environment details in the widget and the file.
+Follow the [show-before-ask contract](../../check/references/decision-questions.md#show-before-approval), including
+the full scenario list in the final chat message when the widget is unavailable or the user cannot see it.
 The widget lets the user skip optional scenarios with an optional reason, decide on proposed recordings,
 approve the selection, or request a revision. Use the existing approval flow when the widget is unavailable.
 
@@ -58,10 +61,12 @@ Write a UTF-8 JSON input beside the existing report with `locale` set to the rep
 labels for English, Ukrainian and Russian; for another language copy the `en` object from
 [the QA labels](../../../ui/qa-labels.json) into the input's `labels` and translate every value, keeping keys.
 Write every displayed title, expected and actual result, caption, video chapter, coverage note and limitation in
-the report language; keep scenario IDs, status codes and file paths as recorded. Copy each scenario's `kind` and
+the report language. Follow the [report writing rules](../../check/references/report-language.md#write-for-the-person-making-the-decision)
+for expected and actual behavior. Use `impact` for the consequence of a failure when known and `log` for the
+raw output that supports a result. Keep scenario IDs, status codes and file paths as recorded. Copy each scenario's `kind` and
 [`category`](test-design.md#coverage-categories) from its approved plan by ID (omit a field the plan lacks); the
-viewer shows them beside the title, for example `[Browser; User flow]`. When reopening a round, refresh the
-input if its text mixes languages or differs from the viewer locale.
+viewer shows them under Technical details. When reopening a round, refresh the input if its text mixes languages
+or puts raw output into the expected or actual result. Rewrite from the saved evidence and preserve the verdict.
 
 This example uses English:
 
@@ -90,8 +95,8 @@ This example uses English:
 ```
 
 Include the measured wall-clock `duration_seconds` when available. Use seconds for a scenario's `elapsed`.
-For failures include observed `steps` and the test's `location` when known, and in `log` up to about 20 decisive
-console, network or crash lines (4,000 characters at most).
+For failures include observed `steps` and the test's `location` when known. In `log` include up to about 20 decisive
+lines of output (4,000 characters at most).
 
 List only approved evidence files under `evidence/`, with distinct paths per round and attempt; chapter
 positions are seconds from the start of the retained clip. Redact sensitive data. Link trace files, replay HTML
@@ -124,8 +129,8 @@ file delivery format. Keep the existing task report as the record of the round, 
 
 ### Open the report
 
-When available, call the `ready-ui` MCP tool `show_qa_report` with the repository path as `project` and the
-current task ID as `task`. The widget opens inline in MCP Apps clients.
+Call the `ready-ui` MCP tool `show_qa_report` with the repository path as `project` and the
+current task ID as `task`, looking it up first when MCP tools load on demand. The widget opens inline in MCP Apps clients.
 Short supported recordings load when clicked and use the browser's media controls. Open a screenshot or a
 comparison to enlarge it. On narrow views, switch between Before and After in the comparison preview. Use
 the download icon beside each artifact to save its original file.
@@ -170,13 +175,17 @@ Capture the source before inspecting code or running the static analysis that su
 Record the returned `reviewed_source` and the reviewed requirements revision with the findings in the
 report. To show a review fix offer inline, save an input such as `review.json` beside `report.md` and run:
 
+In [Comments only](../../check/references/review-mode.md), include `mode: "comments-only"` in review and QA
+results inputs and do not offer fixes; the widgets remain read-only.
+
 ```text
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view review --input review.json
 ```
 
 Use the actual `round`, `requirements_revision`, `reviewed_source`, localized `title` and `locale` (`en`,
 `uk` or `ru`), review `status`, and `findings`. Each finding needs its `id`, `title`, `description` and
-recorded `source`, `file` and `line` where available. Include `severity` (`critical`, `high`, `medium`,
+recorded `source`, `file` and `line` where available. Copy the `trigger`, `impact` and `expected` behavior
+from the review report when known. Set `blocking` to match the review conclusion. Include `severity` (`critical`, `high`, `medium`,
 `low`) only if substantiated. A `snippet` can show the relevant lines or a proposed diff as plain text.
 Keep unified diff hunk headers when available so the widget can show the actual line numbers.
 Set `fixable: false` on findings that the current fix offer does not authorize. Optionally include `checks`
@@ -185,10 +194,11 @@ as `{name, status}` rows for completed stages and `stats` with measured `files_r
 The widget has labels for English, Ukrainian and Russian; for another language copy the `en` object from
 [the review labels](../../../ui/review-labels.json) into the input's `labels` and translate every value, keeping keys.
 
-Call `ready-ui` tool `show_review_report` with `project` and `task` before asking for a fix decision. After a
+Call `ready-ui` tool `show_review_report` with `project` and `task` before asking for a fix decision,
+looking it up first when MCP tools load on demand. After a
 successful call, end the turn with one line containing the localized review verdict and the `report.md` link.
 Keep the findings, diffs and rationale in the widget and the file. Wait for the user to select and submit decisions
-in the widget. If it is unavailable or the call fails, use the [native question or chat flow](../../check/references/decision-questions.md).
+in the widget. If the lookup finds no such tool or the call fails, use the [native question or chat flow](../../check/references/decision-questions.md).
 
 On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
 --task <task-id> --view review`. Match its task, round, revision and fix IDs to the user message. Apply only
@@ -206,9 +216,10 @@ and requirements checks before applying the selected fixes.
 
 ## Decisions handed to chat
 
-A remote client may send a widget's save to another server, so the decision can arrive only as the user's
-message with `View revision` and a JSON decision line while `ui decision` reports `PENDING`. Save it before
-acting, then read `ui decision` again:
+When the host cannot call server tools, the widget hands the choice to the chat or shows a message to copy.
+A remote client may also send a widget's save to another server. In either case the user's message can include
+`View revision` and a JSON decision line while `ui decision` reports `PENDING`. Save it before acting, then
+read `ui decision` again:
 
 ```text
 <python> <plugin>/scripts/ready-check.py ui submit --project <repo> --view <view> [--task <task-id> | --snapshot <id>] --revision <View revision> --decision '<JSON line>'

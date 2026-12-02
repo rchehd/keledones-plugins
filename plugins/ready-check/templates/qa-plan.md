@@ -7,12 +7,13 @@
 
 ### {{scenario_id}} · {{scenario_title}}
 
+- **Expected result** {{expected}}
+- **Why this matters** {{purpose}}
+- **Steps** {{planned_steps}}
+- **Planned evidence** {{evidence}}
 - **Coverage** {{requirements_or_regression}}
 - **Priority** {{required_or_optional_and_risk}}
 - **Context** {{kind_role_preconditions_and_test_data}}
-- **Steps** {{planned_steps}}
-- **Expected** {{expected}}
-- **Planned evidence** {{evidence}}
 
 ## Recording
 

@@ -197,7 +197,8 @@ to delivery. To create a PR/MR, your client needs an authenticated `gh`, `glab` 
 the branches and any required commit or push before you choose. After delivery it offers a first-person
 task-comment draft in the current chat's language.
 
-**Draft templates.** Set `commitTemplate`, `pullRequestTemplate` and `taskCommentTemplate` to your own files.
+**Draft templates.** Set `commitTemplate`, `pullRequestTemplate`, `taskCommentTemplate` and
+`reviewFeedbackTemplate` to your own files.
 Project and global overrides are available in every client. See the
 [template settings](dependencies/SETUP.md#commit-pr-and-task-comment-templates).
 

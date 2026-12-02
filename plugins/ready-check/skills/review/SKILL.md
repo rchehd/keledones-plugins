@@ -5,6 +5,9 @@ description: Review task requirements, current framework/stack practices for ins
 
 # Review task requirements
 
+Choose and record the shared [review mode](../check/references/review-mode.md) before starting. Comments only is
+available for standalone review as well as `check`; infer it for an existing PR/MR review without a change request.
+
 Review in the current conversation and harness. Inputs are the Ready Check report, its complete list of
 requirements with stable `RC-...` IDs, the affected profile and application pairs, selected checks, and each
 pair's saved static JSON or partial scope evidence.
@@ -219,7 +222,8 @@ blockers; for nonblocking observations and open questions use the ID, label, fil
 missing information. Keep questions that need an answer visible even without blockers, mark empty sections
 explicitly and summarize requirements coverage and evidence gaps.
 
-When running as part of `check`, return the saved report and stage status to its workflow. It presents blocking
+In Comments only, return the verdict, report and actionable draft comments as specified by the shared mode; do not
+offer fixes or post comments without separate authorization. When running as part of `check`, return the saved report and stage status to its workflow. It presents blocking
 findings in the review widget and handles fix decisions. For a standalone review, give a short verdict and the
 report link in chat. Ask any outstanding questions that require an answer.
 

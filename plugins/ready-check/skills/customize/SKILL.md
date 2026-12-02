@@ -1,6 +1,6 @@
 ---
 name: customize
-description: Manage Ready Check coding rules, review or QA checklist items, and commit, PR or task-comment draft templates for this project or globally. Also used by reflect to apply approved proposals.
+description: Manage Ready Check coding rules, review or QA checklist items, and commit, PR, task-comment or review-feedback draft templates for this project or globally. Also used by reflect to apply approved proposals.
 ---
 
 # Customize Ready Check
@@ -39,8 +39,9 @@ An item that already exists is not added twice. A remove that matches several it
 ## Draft templates
 
 For a commit message use `commitTemplate`. For a PR body use `pullRequestTemplate`. For a task comment use
-`taskCommentTemplate` or the client's native plugin option when available.
+`taskCommentTemplate` or the client's native plugin option when available. For review feedback on a task use
+`reviewFeedbackTemplate`.
 Set the requested file with `ready-check.py config set <key> <path> [--project <repo>]`. Use
 `config unset <key> [--project <repo>]` to remove the override. Follow the requested scope and reuse any
-scope already given. Show the effective source with `ready-check.py template commit|pr|task-comment [--project <repo>]`.
+scope already given. Show the effective source with `ready-check.py template commit|pr|task-comment|review-feedback [--project <repo>]`.
 See [template settings](../../dependencies/SETUP.md#commit-pr-and-task-comment-templates) for path and fallback rules.

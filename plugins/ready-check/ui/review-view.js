@@ -1,6 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
-import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
+import { button, node, pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
 const actions = ["fix", "false-positive", "accept-risk", "out-of-scope"];
@@ -42,22 +42,22 @@ function metadata(data, words) {
     entry.append(state, node("span", check.name));
     checks.append(entry);
   }
-  const area = node("details", undefined, "review-metadata");
+  const area = node("wa-details", undefined, "review-metadata");
   if (!info.childElementCount && !checks.childElementCount) return area;
-  const summary = node("summary");
-  summary.append(node("span", checks.childElementCount ? words.checked : words.details), indicator());
+  area.setAttribute("summary", checks.childElementCount ? words.checked : words.details);
   const body = node("div", undefined, "review-meta-body");
   if (checks.childElementCount) body.append(checks);
   if (info.childElementCount) body.append(info);
-  area.append(summary, body);
+  area.append(body);
   return area;
 }
 
 function finding(row, words, editable, changed, saved) {
-  const card = node("details", undefined, "review-finding");
+  const card = node("wa-details", undefined, "review-finding");
   const level = severity(row);
   card.dataset.severity = level;
-  const summary = node("summary");
+  const summary = node("span", undefined, "review-summary");
+  summary.slot = "summary";
   const marker = node("span", undefined, "review-severity");
   marker.title = words.severity[level];
   marker.setAttribute("role", "img");
@@ -65,19 +65,39 @@ function finding(row, words, editable, changed, saved) {
   const headline = node("span", undefined, "review-headline");
   headline.append(node("span", row.id, "review-id"));
   if (row.title) headline.append(" ", node("strong", row.title, "review-title"));
+  if (row.blocking === true) {
+    const blocking = node("wa-badge", words.blocking, "review-blocking");
+    blocking.setAttribute("variant", "danger");
+    blocking.setAttribute("appearance", "outlined");
+    headline.append(blocking);
+  }
   const decision = node("span", undefined, "review-choice");
   decision.textContent = saved ? words[saved.action] : "";
-  summary.append(marker, headline, decision, indicator());
+  summary.append(marker, headline, decision);
   const body = node("div", undefined, "review-body");
-  const context = node("p", [words.severity[level], row.source].filter(Boolean).join(" · "), "review-meta-line");
-  if (row.file) context.append(" · ", node("code", row.file + (row.line ? `:${row.line}` : "")));
-  body.append(context);
   if (row.description) body.append(node("p", row.description, "review-description"));
-  if (typeof row.snippet === "string" && row.snippet.trim()) {
-    body.append(node("h3", words.snippet), reviewCode(row.snippet, row.file, words));
+  for (const [label, text] of [[words.trigger, row.trigger], [words.impact, row.impact], [words.expected, row.expected]]) {
+    if (text) {
+      const section = node("div");
+      section.append(node("h3", label), node("p", text, "review-description"));
+      body.append(section);
+    }
   }
+  const technical = node("div", undefined, "report-technical-body");
+  const context = node("p", [words.severity[level], row.source].filter(Boolean).join(" · "), "review-meta-line");
+  if (row.file) {
+    const location = row.file + (row.line ? `:${row.line}` : "");
+    const copy = node("wa-copy-button", undefined, "review-copy");
+    copy.setAttribute("value", location);
+    context.append(" · ", node("code", location), " ", copy);
+  }
+  technical.append(context);
+  if (typeof row.snippet === "string" && row.snippet.trim()) {
+    technical.append(node("h3", words.snippet), reviewCode(row.snippet, row.file, words));
+  }
+  body.append(technical);
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
-  const rowDecision = { id: row.id, action: "", reason: "" };
+  const rowDecision = { id: row.id, action: "", reason: "", fixable: row.fixable !== false };
   if (editable) {
     const reason = node("textarea");
     reason.maxLength = 4000;
@@ -101,6 +121,11 @@ function finding(row, words, editable, changed, saved) {
       changed();
     });
     body.append(choices, explanation);
+    rowDecision.choose = (action) => {
+      choices.value = action;
+      choices.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    rowDecision.reveal = () => revealRow(card, reason);
   }
   card.append(summary, body);
   return { card, rowDecision };
@@ -127,15 +152,23 @@ export function renderReview(container, value, workflow) {
   const ordered = [...data.findings].sort((a, b) => severities.indexOf(severity(a)) - severities.indexOf(severity(b)));
   if (!ordered.length) findings.append(node("p", words.empty, "review-meta-line"));
   const saved = new Map(value.decision?.rows.map((row) => [row.id, row]) || []);
-  const editable = Boolean(workflow.save) && !value.decision;
+  const editable = Boolean(workflow.save) && !value.decision && data.mode !== "comments-only";
   const footer = node("footer", undefined, "review-footer");
   const notice = node("p", "", "review-meta-line");
   notice.role = "status";
   const submit = button(words.apply, "review-submit");
+  submit.setAttribute("variant", "brand");
+  submit.setAttribute("appearance", "accent");
+  const fixAll = button(words.fixAll, "qa-action review-fix-all");
+  const warning = node("p", "", "review-meta-line");
+  const pending = node("wa-badge", "0", "review-pending");
+  pending.setAttribute("variant", "warning");
+  pending.setAttribute("pill", "");
+  pending.setAttribute("aria-label", words.undecided);
   const rows = ordered.map((row) => finding(row, words, editable, refresh, saved.get(row.id)));
   findings.append(...rows.map(({ card }) => card));
+  if (overview.childElementCount) findings.append(overview);
   panel.append(findings);
-  if (overview.childElementCount) panel.append(overview);
   panel.append(footer);
   container.append(panel);
 
@@ -145,20 +178,32 @@ export function renderReview(container, value, workflow) {
 
   function refresh() {
     const selected = decisions();
+    pending.textContent = String(rows.length - selected.length);
+    pending.hidden = selected.length === rows.length;
     const fixes = selected.filter((row) => row.action === "fix").length;
+    const missing = selected.filter((row) => row.action !== "fix" && !row.reason.trim());
     submit.textContent = fixes ? `${words.apply} (${fixes})` : selected.length ? words.save : words.apply;
-    submit.disabled = !selected.length || selected.some((row) => row.action !== "fix" && !row.reason.trim());
+    submit.disabled = !selected.length || missing.length > 0;
+    pendingRows(warning, words.reasonMissing, missing);
+    for (const { card, rowDecision } of rows) card.classList.toggle("needs-decision", missing.includes(rowDecision));
+    fixAll.hidden = !rows.some(({ rowDecision }) => rowDecision.fixable);
   }
 
-  if (value.decision) {
+  if (data.mode === "comments-only") {
+    return;
+  } else if (value.decision) {
     void showHandoff(footer, notice, words, handoff(value.decision, words));
   } else if (editable && rows.length) {
-    footer.append(submit, notice);
+    if (workflow.viaChat) footer.append(node("p", words.viaChat, "review-meta-line"));
+    fixAll.addEventListener("click", () => {
+      for (const { rowDecision } of rows) if (rowDecision.fixable) rowDecision.choose("fix");
+    });
+    footer.append(warning, fixAll, pending, submit, notice);
     refresh();
     submit.addEventListener("click", async () => {
-      const controls = findings.querySelectorAll("input, textarea");
+      const controls = findings.querySelectorAll("wa-radio-group, input, textarea");
       for (const control of [submit, ...controls]) control.disabled = true;
-      notice.textContent = words.saving;
+      notice.textContent = workflow.viaChat ? words.preparingChat : words.saving;
       const payload = decisions().map(({ id, action, reason }) => ({ id, action, reason: action === "fix" ? "" : reason.trim() }));
       const decision = await workflow.save(payload);
       if (decision?.status === "CHAT_REQUIRED") {

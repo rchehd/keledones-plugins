@@ -54,6 +54,93 @@ class InteractiveViewTest(unittest.TestCase):
                                     cleanup="Remove the fixture", recording_scope="Keep only the changed interaction"),
                                dict(id="QA-002", required=False)])
 
+    def test_requirements_decisions_validate_and_detect_stale_views(self):
+        data = dict(round=1, requirements_revision=1, criteria=[
+            dict(id="RC-001", title="Save a record", clarity="DEFINED", expected="The record is visible."),
+            dict(id="RC-002", title="Handle missing data", clarity="DRAFT", expected="Which message should appear?"),
+        ])
+        view, snapshot = self.prepare("requirements", data)
+        revision = snapshot["revision"]
+        accept = dict(action="decide", rows=[dict(id="RC-001", action="accept")], additions=[], revision=revision)
+        with self.assertRaisesRegex(ValueError, "Approve every"):
+            view.submit(accept)
+        for changes in (dict(rows=[], additions=[]), dict(rows=[dict(id="RC-999", action="accept")]),
+                        dict(rows=[dict(id="RC-001", action="accept"), dict(id="RC-001", action="reject")]),
+                        dict(rows=[], additions=["  "])):
+            with self.assertRaises(ValueError):
+                view.submit(dict(accept, **changes))
+        partial = dict(accept, rows=[dict(id="RC-002", action="reject", reason="Please clarify")])
+        saved = view.submit(partial)
+        self.assertEqual(saved, view.submit(partial))
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            view.submit(dict(accept, additions=["Include export"]))
+        self.report_revisions(requirements=2)
+        with self.assertRaisesRegex(ValueError, "Requirements revision changed"):
+            view.submit(partial)
+        self.report_revisions()
+        self.prepare("requirements", dict(data, criteria=[dict(data["criteria"][0], title="Save a draft")]))
+        with self.assertRaisesRegex(ValueError, "out of date"):
+            view.submit(partial)
+        _, refreshed = self.prepare("requirements", dict(data, criteria=[dict(data["criteria"][0], title="Save a draft")]))
+        complete = dict(action="decide", rows=[dict(id="RC-001", action="accept")], additions=[],
+                        revision=refreshed["revision"])
+        self.assertEqual(view.submit(complete)["rows"][0]["action"], "accept")
+        with self.assertRaisesRegex(ValueError, "acceptance outcome"):
+            self.prepare("requirements", dict(data, criteria=[dict(id="RC-001", title="Save", clarity="DEFINED")]))
+
+    def test_requirements_mcp_and_chat_submissions(self):
+        data = dict(round=1, requirements_revision=1, criteria=[
+            dict(id="RC-001", title="Save a record", clarity="DEFINED", expected="The record is visible.")])
+        view, snapshot = self.prepare("requirements", data)
+        spec = importlib.util.spec_from_file_location("requirements_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        shown = server.dispatch("tools/call", dict(name="show_requirements", arguments=dict(project=str(self.project), task=self.task)))
+        handle = shown["structuredContent"]["handle"]
+        request = dict(action="decide", rows=[], additions=["Allow export"])
+        args = dict(name="submit_requirements_decision", arguments=dict(handle=handle, decision=request))
+        self.assertEqual(module.ReportServer().dispatch("tools/call", args)["structuredContent"]["status"], "CHAT_REQUIRED")
+        command = [sys.executable, str(ENTRY), "ui", "submit", "--project", str(self.project), "--task", self.task,
+                   "--view", "requirements", "--revision", snapshot["revision"], "--decision", json.dumps(request)]
+        self.assertEqual(json.loads(subprocess.check_output(command))["decision"]["additions"], ["Allow export"])
+        self.assertEqual(server.dispatch("tools/call", args)["structuredContent"], view.decision())
+        self.report_revisions(requirements=2)
+        self.assertTrue(server.dispatch("tools/call", args)["isError"])
+        self.assertEqual(subprocess.run(command, capture_output=True).returncode, 2)
+
+    def test_comments_only_reports_reject_triage(self):
+        review = dict(round=1, requirements_revision=1, reviewed_source=reviewed_source(self.project),
+                      mode="comments-only", findings=[dict(id="F-001", title="A finding")])
+        view, snapshot = self.prepare("review", review)
+        with self.assertRaisesRegex(ValueError, "Comments-only"):
+            view.submit(dict(action="triage", revision=snapshot["revision"], rows=[dict(id="F-001", action="fix")]))
+        qa, state = self.prepare("qa-results", dict(round=1, mode="comments-only",
+                                     scenarios=[dict(id="QA-001", status="FAIL")]))
+        with self.assertRaisesRegex(ValueError, "Comments-only"):
+            qa.submit(dict(action="triage", revision=state["revision"], rows=[dict(id="QA-001", action="fix")]))
+
+    def test_normal_host_receives_bounded_listed_evidence_previews(self):
+        spec = importlib.util.spec_from_file_location("evidence_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        (evidence / "clip.webm").write_bytes(b"video-data")
+        (evidence / "trace.log").write_bytes(b"safe log\n" + b"x" * module.TEXT_PREVIEW_LIMIT)
+        (evidence / "hidden.log").write_text("not listed")
+        self.prepare("qa-results", dict(round=1, scenarios=[dict(id="QA-001", artifacts=[
+            dict(path="evidence/clip.webm"), dict(path="evidence/trace.log")])]))
+        server = module.ReportServer()
+        local = {key: value for key, value in module.os.environ.items() if key not in ("SSH_CONNECTION", "SSH_CLIENT")}
+        with patch.dict(module.os.environ, local, clear=True), patch.object(server, "report_url", side_effect=OSError):
+            result = server.show(dict(project=str(self.project), task=self.task))
+        previews = result["_meta"]["previews"]
+        self.assertEqual(set(previews), {"evidence/clip.webm", "evidence/trace.log"})
+        self.assertEqual(base64.b64decode(previews["evidence/clip.webm"]["blob"]), b"video-data")
+        self.assertTrue(previews["evidence/trace.log"]["truncated"])
+        self.assertEqual(len(base64.b64decode(previews["evidence/trace.log"]["blob"])), module.TEXT_PREVIEW_LIMIT)
+
     def test_plan_requires_current_revision_required_cases_and_explicit_recording(self):
         view, snapshot = self.prepare("qa-plan", self.plan())
         revision = snapshot["revision"]
@@ -136,6 +223,28 @@ class InteractiveViewTest(unittest.TestCase):
         revised = submit(dict(action="revise", feedback="Use an isolated account"), current_handle)["structuredContent"]
         self.assertEqual((revised["action"], revised["feedback"], revised["qa_plan_revision"]),
                          ("revise", "Use an isolated account", 2))
+
+    def test_chat_plan_approval_requires_explicit_recording_choices(self):
+        data = self.plan()
+        data["scenarios"].append(dict(id="QA-003", required=False, recording="Record the preview"))
+        view, snapshot = self.prepare("qa-plan", data)
+        approval = dict(action="approve", selected=["QA-001", "QA-003"], recordings=["QA-001"])
+        command = [sys.executable, str(ENTRY), "ui", "submit", "--project", str(self.project),
+                   "--task", self.task, "--view", "qa-plan", "--revision", snapshot["revision"], "--decision"]
+        result = subprocess.run([*command, json.dumps(approval)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Choose whether to record", json.loads(result.stdout)["reason"])
+        self.assertIsNone(view.decision())
+        result = subprocess.run([*command, json.dumps(dict(approval, declined_recordings=["QA-003"]))],
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout)["decision"]["declined_recordings"], ["QA-003"])
+
+    def test_qa_triage_rejects_an_old_round_before_new_results_are_prepared(self):
+        view, snapshot = self.prepare("qa-results", dict(round=1, scenarios=[dict(id="QA-001", status="FAIL")]))
+        self.report_revisions(round_number=2)
+        with self.assertRaisesRegex(ValueError, "Round changed"):
+            view.submit(dict(action="triage", revision=snapshot["revision"],
+                             rows=[dict(id="QA-001", action="retest")]))
 
     def test_review_keeps_explicit_row_reasons(self):
         self.report_revisions(round_number=2)
@@ -492,11 +601,34 @@ class InteractiveViewTest(unittest.TestCase):
         labels = json.loads((PLUGIN / "ui/qa-labels.json").read_text(encoding="utf-8"))["en"]
         labels["qaResults"] = "Wyniki testów"
         labels["statuses"]["FAIL"] = "Niepowodzenie"
+        labels["expected"], labels["actual"] = "Oczekiwano", "Uzyskano"
+        data["scenarios"][0].update(expected="First", actual="Second")
         view, snapshot = self.prepare("qa-results", dict(data, labels=labels))
         self.assertEqual(view.current(require_current_round=True), snapshot)
         self.assertEqual(snapshot["data"]["labels"]["statuses"]["FAIL"], "Niepowodzenie")
+        markdown = qa_markdown(snapshot["data"])
+        self.assertLess(markdown.index("**Oczekiwano** First"), markdown.index("**Uzyskano** Second"))
         labels.pop("media")
+        labels["presentation"].pop("technicalDetails")
+        labels["presentation"].pop("impact")
         self.prepare("qa-results", dict(data, labels=labels))
+
+    def test_qa_markdown_separates_behavior_impact_and_technical_details(self):
+        data = dict(round=1, locale="uk", scenarios=[dict(id="QA-001", status="FAIL",
+                    expected="The record is visible.", actual="The record is missing.",
+                    impact="The user cannot continue.", log="value: null\n~~~\n</details>", location="fixture/example")])
+        _, snapshot = self.prepare("qa-results", data)
+        markdown = qa_markdown(snapshot["data"])
+        self.assertIn("**Очікуваний результат** The record is visible.", markdown)
+        self.assertIn("**Фактичний результат** The record is missing.", markdown)
+        self.assertLess(markdown.index("Очікуваний результат"), markdown.index("Фактичний результат"))
+        self.assertLess(markdown.index("The record is missing."), markdown.index("<details>"))
+        self.assertLess(markdown.index("The user cannot continue."), markdown.index("<details>"))
+        self.assertLess(markdown.index("<details>"), markdown.index("value: null"))
+        self.assertIn("~~~~text\nvalue: null\n~~~\n</details>\n~~~~", markdown)
+        self.assertLess(markdown.index("fixture/example"), markdown.rindex("</details>"))
+        data["labels"] = {"presentation": {"technicalDetails": "A < B & C"}}
+        self.assertIn("<summary>A &lt; B &amp; C</summary>", qa_markdown(data))
 
     def test_qa_results_keep_explicit_comparisons_and_reject_ambiguous_pairs(self):
         evidence = self.directory / "evidence"

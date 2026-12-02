@@ -222,7 +222,7 @@ def entry_points(root):
     for name in ("session-rule.md", "first-run.md"):
         resource(root, root, "hooks/" + name)
     for name in ("CONTRIBUTING.md", "skills/check/references/check-offer.md", "templates/improvement.md", "templates/bug.md",
-                 "templates/commit-message.txt", "templates/pull-request.md", "templates/task-comment.md",
+                 "templates/commit-message.txt", "templates/pull-request.md", "templates/task-comment.md", "templates/review-feedback.md",
                  "templates/review-results.md", "templates/qa-plan.md", "templates/qa-results.md", "templates/qa-replay.html"):
         resource(root, root, name)
     for manifest in (".mcp.json", ".cursor-plugin/plugin.json", ".codex-plugin/plugin.json"):
@@ -233,6 +233,7 @@ def entry_points(root):
     digest = hashlib.sha256()
     for name in ("index.html", "ui.js", "ui.css", "qa-view.js", "qa-labels.json", "review-view.js", "review-code.js",
                  "review.css", "review-labels.json", "decision-ui.js", "qa-plan-view.js", "qa-plan-labels.json",
+                 "requirements-view.js", "requirements-labels.json",
                  "proposals-view.js", "proposals-labels.json", "dashboard.js", "dashboard.css", "vite.config.mjs", "package.json", "package-lock.json"):
         source = resource(root, root, "ui/" + name).read_text(encoding="utf-8")
         digest.update(name.encode() + b"\0" + source.encode() + b"\0")

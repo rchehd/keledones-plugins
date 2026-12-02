@@ -2,19 +2,20 @@ import translations from "./proposals-labels.json";
 import { button, node, showHandoff, viewWords } from "./decision-ui.js";
 
 function choice(text, change) {
-  const option = node("label");
-  const input = node("input");
-  input.type = "checkbox";
+  const input = node("wa-checkbox", text);
   input.addEventListener("change", () => change(input.checked));
-  option.append(input, node("span", text));
-  return { option, input };
+  return { option: input, input };
 }
 
 function proposal(row, index, words, editable, saved, changed) {
-  const card = node("article", undefined, "review-proposal");
+  const card = node("wa-details", undefined, "review-proposal");
   card.dataset.type = row.type;
-  const head = node("div", undefined, "review-proposal-head");
-  head.append(node("strong", `${index + 1}. ${row.title}`, "review-title"), node("span", words.types[row.type], "review-proposal-type"));
+  const head = node("span", undefined, "review-summary review-proposal-head");
+  head.slot = "summary";
+  const type = node("wa-badge", words.types[row.type], "review-proposal-type");
+  type.setAttribute("appearance", "outlined");
+  type.setAttribute("variant", row.type === "ready-check-bug" ? "warning" : "neutral");
+  head.append(node("strong", `${index + 1}. ${row.title}`, "review-title"), type);
   card.append(head);
   if (row.case) {
     const text = node("p", undefined, "review-description");
@@ -95,6 +96,8 @@ export function renderProposals(container, value, workflow) {
   const notice = node("p", "", "review-meta-line");
   notice.role = "status";
   const submit = button(words.save, "review-submit");
+  submit.setAttribute("variant", "brand");
+  submit.setAttribute("appearance", "accent");
   const rows = data.proposals.map((row, index) => proposal(row, index, words, editable, saved.get(row.id), refresh));
   list.append(...rows.map(({ card }) => card));
   panel.append(header, list, footer);

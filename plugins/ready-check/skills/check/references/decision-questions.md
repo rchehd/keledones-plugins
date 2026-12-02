@@ -3,9 +3,21 @@
 Show the facts and evidence the user needs before asking. Keep the question short, name what it applies to (round,
 revision or finding IDs) and use the user's language for both.
 
-For QA plan approval and review fix offers, use the [widget flow](../../qa/references/interactive-ui.md)
-when the corresponding MCP App is available. The widget shows the context and collects the decision.
-Use the question and chat flows below for decisions outside the widget and when a widget cannot be opened.
+For requirements and QA plan approval, follow the show-before-ask contract below. For review fix offers, use the
+[widget flow](../../qa/references/interactive-ui.md), or the long-context flow below when the widget is unavailable.
+
+## Show before approval
+
+Open the requirements or QA plan widget with the actual current criteria or scenarios visible and actionable
+before asking for approval. If opening fails, is unavailable, or the user says it is not visible, put the full
+readable list and explicit approval choices in the same standalone final chat message and wait. For each RC show
+its ID, actual requirement, and acceptance criterion or unresolved condition. For each QA scenario show its ID,
+key action or steps, expected result, required or optional status, and recording decision when applicable. Link the saved
+report for detail. Prior text, IDs alone, or a link alone do not satisfy this requirement. Do not layer a native
+question form over these approval messages or ask a separate widget-failure question that hides the list.
+
+When clarifying a specific drafted RC, show its exact wording and unresolved condition before the question. Early
+independent discovery questions may still be asked before a draft exists.
 
 - QA-plan approval: show the current plan, round, revision, effective scope, recording choices and their scenario
   IDs. Resolve questions that change eligibility, expected behavior or execution before presenting the plan.
@@ -17,10 +29,10 @@ Use the question and chat flows below for decisions outside the widget and when 
 
 ## Long context
 
-QA-plan approval, and a fix offer whose findings do not fit in a few lines, have long context. Clients can hide
+Fix offers whose findings do not fit in a few lines have long context. Clients can hide
 text written just before a question form (Claude Code while `AskUserQuestion` is open, Cursor's `AskQuestion`
 turns, Codex messages between tool calls), so put it where the form cannot cover it: save it as Markdown in the
-task directory (for example `qa-plan-round-<N>-rev-<R>.md` or `fix-offer-round-<N>.md`), then:
+task directory (for example `fix-offer-round-<N>.md`), then:
 
 | Client | Show the context | Ask |
 | --- | --- | --- |
@@ -37,6 +49,6 @@ in Plan mode unless `default_mode_request_user_input` is enabled, and the async 
 support it; Cursor's Auto can route to a model without `AskQuestion`.
 
 Ask one decision at a time; use several fields in one form only for independent choices of the same step, such as
-plan approval and optional recording consent. If the tool is unavailable or cannot display the question, ask the
+other unrelated short decisions. If the tool is unavailable or cannot display the question, ask the
 same question with the same options in chat and wait. A skipped or dismissed required decision stays pending until
 the user answers explicitly.

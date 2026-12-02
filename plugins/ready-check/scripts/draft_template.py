@@ -11,6 +11,7 @@ KINDS = {
     "commit": ("commitTemplate", "commit-message.txt"),
     "pr": ("pullRequestTemplate", "pull-request.md"),
     "task-comment": ("taskCommentTemplate", "task-comment.md"),
+    "review-feedback": ("reviewFeedbackTemplate", "review-feedback.md"),
 }
 COMMENT_OPTIONS = ("CLAUDE_PLUGIN_OPTION_TASK_COMMENT_TEMPLATE", "READY_CHECK_TASK_COMMENT_TEMPLATE")
 
@@ -74,7 +75,7 @@ def select(kind, top=None, client_template=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Get the effective Ready Check commit, PR or task-comment template.")
+    parser = argparse.ArgumentParser(description="Get the effective Ready Check commit, PR, task-comment or review-feedback template.")
     parser.add_argument("kind", choices=KINDS)
     parser.add_argument("--project", type=Path)
     parser.add_argument("--client-template", help="Task-comment template path supplied by the client hook")

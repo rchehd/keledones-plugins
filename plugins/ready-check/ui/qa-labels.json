@@ -2,8 +2,10 @@
   "en": {
     "qaResults": "QA results",
     "round": "Round",
-    "expected": "Expected",
-    "actual": "Actual",
+    "expected": "Expected result",
+    "actual": "Actual result",
+    "viaChat": "Ready Check will continue in this chat.",
+    "preparingChat": "Preparing the chat message…",
     "scenarioKinds": {
       "browser": "Browser",
       "mobile": "Mobile",
@@ -25,19 +27,36 @@
     "screenshot": "Screenshot",
     "staleEvidence": "Could not download here. Open report.md for the saved file.",
     "presentation": {
-      "all": "All tests", "total": "Total", "duration": "Duration", "filter": "Filter scenarios",
-      "empty": "No scenarios match this filter.", "steps": "Steps to reproduce", "log": "Log excerpt", "play": "Play recording",
-      "coverage": "Requirements coverage", "limitations": "Deviations and remaining risks",
+      "all": "All tests",
+      "total": "Total",
+      "duration": "Duration",
+      "filter": "Filter scenarios",
+      "empty": "No scenarios match this filter.",
+      "steps": "Steps to reproduce",
+      "log": "Log excerpt",
+      "play": "Play recording",
+      "coverage": "Requirements coverage",
+      "limitations": "Deviations and remaining risks",
+      "technicalDetails": "Technical details",
+      "impact": "Impact",
       "close": "Close",
-      "loadingMedia": "Loading evidence…", "mediaError": "Open report.md for the saved evidence.",
-      "other": "Other"
+      "loadingMedia": "Loading evidence…",
+      "mediaError": "Could not load in the widget. The file is saved in report.md.",
+      "other": "Other",
+      "excerptTruncated": "Excerpt truncated. Open the report for the full file."
     },
     "media": {
-      "before": "Before", "after": "After", "compare": "Compare before and after",
-      "viewRecording": "Enlarge video", "fullscreen": "Full screen", "exitFullscreen": "Exit full screen",
+      "before": "Before",
+      "after": "After",
+      "compare": "Compare before and after",
+      "viewRecording": "Enlarge video",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
       "fullscreenUnavailable": "Full screen is unavailable here. You can continue in this preview."
     },
-    "downloads": {"label": "Download"},
+    "downloads": {
+      "label": "Download"
+    },
     "statuses": {
       "PASS": "Passed",
       "FAIL": "Failed",
@@ -46,13 +65,32 @@
       "NOT_RUN": "Not run",
       "N/A": "Not applicable"
     },
-    "decisions": {"decision": "Decision", "reason": "Reason", "fix": "Fix and retest", "retest": "Retest only", "false-positive": "False positive", "accept-risk": "Accept risk", "note": "Decisions for {count} of {total} failed scenarios. The agent applies fixes in chat.", "apply": "Apply", "saving": "Saving decisions…", "sent": "Decisions saved and sent to the chat.", "failed": "Could not save decisions. Reopen the current QA report.", "manual": "Decisions saved. Send this message in the same chat to continue.", "handoff": "Continue Ready Check for the saved QA decisions below.", "chatHandoff": "Apply the following QA decisions in this chat.", "chatSent": "Decisions passed to the chat. Send them if they appear as a draft.", "chatManual": "Send these decisions in the same chat to continue."}
+    "decisions": {
+      "decision": "Decision",
+      "reason": "Reason",
+      "fix": "Fix and retest",
+      "retest": "Retest only",
+      "false-positive": "False positive",
+      "accept-risk": "Accept risk",
+      "note": "Decisions for {count} of {total} failed scenarios. The agent applies fixes in chat.",
+      "apply": "Apply", "reasonMissing": "Add a reason for:",
+      "saving": "Saving decisions…",
+      "sent": "Decisions saved and sent to the chat.",
+      "failed": "Could not save decisions. Reopen the current QA report.",
+      "manual": "Decisions saved. Send this message in the same chat to continue.",
+      "handoff": "Continue Ready Check for the saved QA decisions below.",
+      "chatHandoff": "Apply the following QA decisions in this chat.",
+      "chatSent": "Decisions passed to the chat. Send them if they appear as a draft.",
+      "chatManual": "Send these decisions in the same chat to continue."
+    }
   },
   "uk": {
     "qaResults": "Результати QA",
     "round": "Раунд",
-    "expected": "Очікувано",
-    "actual": "Фактично",
+    "expected": "Очікуваний результат",
+    "actual": "Фактичний результат",
+    "viaChat": "Ready Check продовжить роботу в цьому чаті.",
+    "preparingChat": "Готуємо повідомлення для чату…",
     "scenarioKinds": {
       "browser": "Браузер",
       "mobile": "Мобільний",
@@ -82,26 +120,62 @@
     "noMedia": "Медіадоказів немає.",
     "staleEvidence": "Завантаження тут недоступне. Файл можна відкрити через report.md.",
     "presentation": {
-      "all": "Усі тести", "total": "Усього", "duration": "Тривалість", "filter": "Фільтр сценаріїв",
-      "empty": "За цим фільтром сценаріїв немає.", "steps": "Кроки відтворення", "log": "Фрагмент логу", "play": "Відтворити запис",
-      "coverage": "Покриття вимог", "limitations": "Відхилення й залишкові ризики",
+      "all": "Усі тести",
+      "total": "Усього",
+      "duration": "Тривалість",
+      "filter": "Фільтр сценаріїв",
+      "empty": "За цим фільтром сценаріїв немає.",
+      "steps": "Кроки відтворення",
+      "log": "Фрагмент логу",
+      "play": "Відтворити запис",
+      "coverage": "Покриття вимог",
+      "limitations": "Відхилення й залишкові ризики",
+      "technicalDetails": "Технічні деталі",
+      "impact": "Наслідок",
       "close": "Закрити",
-      "loadingMedia": "Завантажуємо доказ…", "mediaError": "Доказ можна відкрити через report.md.",
-      "other": "Інші"
+      "loadingMedia": "Завантажуємо доказ…",
+      "mediaError": "Не вдалося завантажити у віджеті. Файл збережено в report.md.",
+      "other": "Інші",
+      "excerptTruncated": "Фрагмент скорочено. Повний файл доступний у звіті."
     },
     "media": {
-      "before": "До", "after": "Після", "compare": "Порівняти до і після",
-      "viewRecording": "Збільшити відео", "fullscreen": "На весь екран", "exitFullscreen": "Вийти з повноекранного режиму",
+      "before": "До",
+      "after": "Після",
+      "compare": "Порівняти до і після",
+      "viewRecording": "Збільшити відео",
+      "fullscreen": "На весь екран",
+      "exitFullscreen": "Вийти з повноекранного режиму",
       "fullscreenUnavailable": "Повноекранний режим тут недоступний. Можна продовжити перегляд у цьому вікні."
     },
-    "downloads": {"label": "Завантажити"},
-    "decisions": {"decision": "Рішення", "reason": "Причина", "fix": "Виправити й перетестувати", "retest": "Лише перетестувати", "false-positive": "Хибне спрацювання", "accept-risk": "Прийняти ризик", "note": "Рішення для {count} з {total} провалених сценаріїв. Фікс агент робить у чаті.", "apply": "Застосувати", "saving": "Зберігаємо рішення…", "sent": "Рішення збережено й надіслано в чат.", "failed": "Не вдалося зберегти рішення. Відкрийте поточний звіт QA ще раз.", "manual": "Рішення збережено. Надішліть це повідомлення в тому самому чаті, щоб продовжити.", "handoff": "Продовж Ready Check за збереженими рішеннями QA нижче.", "chatHandoff": "Застосуй у цьому чаті мої рішення за QA.", "chatSent": "Рішення передано в чат. Надішліть їх, якщо вони залишилися чернеткою.", "chatManual": "Надішліть ці рішення в тому самому чаті, щоб продовжити."}
+    "downloads": {
+      "label": "Завантажити"
+    },
+    "decisions": {
+      "decision": "Рішення",
+      "reason": "Причина",
+      "fix": "Виправити й перетестувати",
+      "retest": "Лише перетестувати",
+      "false-positive": "Хибне спрацювання",
+      "accept-risk": "Прийняти ризик",
+      "note": "Вибрано дії для {count} з {total} сценаріїв, які не пройшли.",
+      "apply": "Застосувати", "reasonMissing": "Вкажіть причину для:",
+      "saving": "Зберігаємо рішення…",
+      "sent": "Рішення збережено й надіслано в чат.",
+      "failed": "Не вдалося зберегти рішення. Відкрийте поточний звіт QA ще раз.",
+      "manual": "Рішення збережено. Надішліть це повідомлення в тому самому чаті, щоб продовжити.",
+      "handoff": "Продовж Ready Check за збереженими рішеннями QA нижче.",
+      "chatHandoff": "Застосуй у цьому чаті мої рішення за QA.",
+      "chatSent": "Рішення передано в чат. Надішліть їх, якщо вони залишилися чернеткою.",
+      "chatManual": "Надішліть ці рішення в тому самому чаті, щоб продовжити."
+    }
   },
   "ru": {
     "qaResults": "Результаты QA",
     "round": "Раунд",
-    "expected": "Ожидалось",
-    "actual": "Фактически",
+    "expected": "Ожидаемый результат",
+    "actual": "Фактический результат",
+    "viaChat": "Ready Check продолжит работу в этом чате.",
+    "preparingChat": "Готовим сообщение для чата…",
     "scenarioKinds": {
       "browser": "Браузер",
       "mobile": "Мобильный",
@@ -131,19 +205,53 @@
     "noMedia": "Скриншотов и видео нет.",
     "staleEvidence": "Загрузка здесь недоступна. Файл можно открыть через report.md.",
     "presentation": {
-      "all": "Все тесты", "total": "Всего", "duration": "Длительность", "filter": "Фильтр сценариев",
-      "empty": "По этому фильтру нет сценариев.", "steps": "Шаги воспроизведения", "log": "Фрагмент лога", "play": "Смотреть запись",
-      "coverage": "Покрытие требований", "limitations": "Отклонения и оставшиеся риски",
+      "all": "Все тесты",
+      "total": "Всего",
+      "duration": "Длительность",
+      "filter": "Фильтр сценариев",
+      "empty": "По этому фильтру нет сценариев.",
+      "steps": "Шаги воспроизведения",
+      "log": "Фрагмент лога",
+      "play": "Смотреть запись",
+      "coverage": "Покрытие требований",
+      "limitations": "Отклонения и оставшиеся риски",
+      "technicalDetails": "Технические детали",
+      "impact": "Последствия",
       "close": "Закрыть",
-      "loadingMedia": "Загружаем материалы…", "mediaError": "Материал можно открыть через report.md.",
-      "other": "Другие"
+      "loadingMedia": "Загружаем материалы…",
+      "mediaError": "Не удалось загрузить в виджете. Файл сохранён в report.md.",
+      "other": "Другие",
+      "excerptTruncated": "Фрагмент сокращён. Полный файл доступен в отчёте."
     },
     "media": {
-      "before": "До", "after": "После", "compare": "Сравнить до и после",
-      "viewRecording": "Увеличить видео", "fullscreen": "На весь экран", "exitFullscreen": "Выйти из полноэкранного режима",
+      "before": "До",
+      "after": "После",
+      "compare": "Сравнить до и после",
+      "viewRecording": "Увеличить видео",
+      "fullscreen": "На весь экран",
+      "exitFullscreen": "Выйти из полноэкранного режима",
       "fullscreenUnavailable": "Полноэкранный режим здесь недоступен. Можно продолжить просмотр в этом окне."
     },
-    "downloads": {"label": "Скачать"},
-    "decisions": {"decision": "Решение", "reason": "Причина", "fix": "Исправить и перетестировать", "retest": "Только перетестировать", "false-positive": "Ложное срабатывание", "accept-risk": "Принять риск", "note": "Решения для {count} из {total} проваленных сценариев. Исправление агент делает в чате.", "apply": "Применить", "saving": "Сохраняем решения…", "sent": "Решения сохранены и отправлены в чат.", "failed": "Не удалось сохранить решения. Откройте текущий отчёт QA ещё раз.", "manual": "Решения сохранены. Отправьте это сообщение в том же чате, чтобы продолжить.", "handoff": "Продолжи Ready Check по сохранённым решениям QA ниже.", "chatHandoff": "Примени в этом чате мои решения по QA.", "chatSent": "Решения переданы в чат. Отправьте их, если они остались черновиком.", "chatManual": "Отправьте эти решения в том же чате, чтобы продолжить."}
+    "downloads": {
+      "label": "Скачать"
+    },
+    "decisions": {
+      "decision": "Решение",
+      "reason": "Причина",
+      "fix": "Исправить и перетестировать",
+      "retest": "Только перетестировать",
+      "false-positive": "Ложное срабатывание",
+      "accept-risk": "Принять риск",
+      "note": "Решения для {count} из {total} проваленных сценариев. Исправление агент делает в чате.",
+      "apply": "Применить", "reasonMissing": "Укажите причину для:",
+      "saving": "Сохраняем решения…",
+      "sent": "Решения сохранены и отправлены в чат.",
+      "failed": "Не удалось сохранить решения. Откройте текущий отчёт QA ещё раз.",
+      "manual": "Решения сохранены. Отправьте это сообщение в том же чате, чтобы продолжить.",
+      "handoff": "Продолжи Ready Check по сохранённым решениям QA ниже.",
+      "chatHandoff": "Примени в этом чате мои решения по QA.",
+      "chatSent": "Решения переданы в чат. Отправьте их, если они остались черновиком.",
+      "chatManual": "Отправьте эти решения в том же чате, чтобы продолжить."
+    }
   }
 }

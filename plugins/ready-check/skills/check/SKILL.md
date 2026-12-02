@@ -35,8 +35,8 @@ Before pausing for any answer, save the partial report (step 9), leaving unknown
 [decisions during Ready Check](references/decision-questions.md).
 
 For a known task, reuse the provided requirements. Ask concrete questions whenever missing information changes a
-criterion or the planned verification, and offer behavioral alternatives when useful. Do not ask for blanket
-approval of explicit criteria; the separate approval of the concrete QA plan in step 7 is mandatory.
+criterion or the planned verification, and offer behavioral alternatives when useful. The requirements decision
+in step 4 and the separate approval of the concrete QA plan in step 7 are distinct.
 
 ## 2. Identify the project and profiles
 
@@ -91,6 +91,28 @@ requirements/stack/security review, QA-plan approval, QA and the final result. K
 `DRAFT` and sufficiently specified ones `DEFINED` (clarity, not implementation status). Record
 `Requirements revision: 1` for a new report and increment it when an answer changes criteria or exclusions; keep
 the key in English. Revisit affected checks even when the code is unchanged.
+
+Save `report.md` first, then prepare a requirements widget from that canonical report. Write `requirements.json`
+beside it with `round`, `requirements_revision`, `locale`, and `criteria`: each criterion has its stable `id`,
+plain-language `title`, `clarity` (`DRAFT` or `DEFINED`), `expected` (required for `DEFINED`, or the unresolved
+condition for `DRAFT`), and optional `context`, `source`, and
+`verification` text. Run `ui prepare --project <repo> --task <task-id> --view requirements --input
+requirements.json`, then call `ready-ui` tool `show_requirements` with the project and task, looking it up first when MCP tools load on demand. Ask for choices in
+the widget or chat; follow [show before approval](references/decision-questions.md#show-before-approval) if the
+widget is unavailable or not visible.
+An explicit approval in chat of this same current list counts; do not ask for it twice.
+Record the matched approval, its Requirements revision, and the decision source in the human-visible Decisions or
+requirements section of `report.md`, including when the user approved directly in chat without a widget decision.
+
+When choices arrive, read `ui decision --project <repo> --task <task-id> --view requirements`. If a widget chat
+handoff supplies a JSON decision and `View revision` while the decision is pending, save it using `ui submit`
+as described in [decisions handed to chat](../qa/references/interactive-ui.md#decisions-handed-to-chat), then
+read it again. Match task, round, revision, choices and additions to the user message and current report.
+Approval requires every current criterion accepted. Rejections and additions may be partial; clarify their meaning,
+update the report deliberately, retain stable IDs, increment Requirements revision when actual wording or scope
+changes, and show the revised list for approval before dependent checks. Do not silently remove criteria. Unresolved `DRAFT` items
+remain blocking when their ambiguity affects outcomes. Keep existing accepted requirements and recorded approvals
+valid when resuming older sessions unless their scope or criteria changed; do not invent a historical widget decision.
 
 Keep the TODO in the harness's native task-list tool when one exists (Claude Code todo/task tools, Codex
 `update_plan`, Cursor's todo list), never a Markdown checklist in chat. Create it once with every item and update
@@ -169,7 +191,7 @@ pairs and their static JSON or partial scope evidence. Build requirements and sc
 history and human answers, distinguishing feature acceptance, bug reproduction and regression coverage.
 
 The QA skill owns the plan and its approval: save the filled [QA plan template](../../templates/qa-plan.md), show
-it with the [long-context flow](references/decision-questions.md#long-context), wait for explicit approval or
+it with the [show-before-ask flow](references/decision-questions.md#show-before-approval), wait for explicit approval or
 clarification, and persist plan revision, approved scenario IDs and the decision. General validation consent does
 not approve an unseen QA plan; a material plan change needs renewed approval before its cases run. Include
 recording scope and retention in the approval. When tests are a deliverable, put the affected cases in the plan
@@ -192,6 +214,9 @@ new diff. Only a current successful QA gate proceeds to the final result.
 
 ## 8. Produce the verdict and offer delivery
 
+Apply the shared [review mode](references/review-mode.md) before any fix or delivery offer. In Comments only,
+finish with the verdict, report and actionable draft comments instead of any fix or delivery offer.
+
 Follow [final result guidance](references/final-result.md) for readiness checks, verdicts, delivery and the task
 comment. For any completed QA round, present the current QA results widget before the verdict, including after
 a fix or a QA-only run. After a successful partial run, return the report's absolute link and offer remaining
@@ -208,8 +233,10 @@ offer below.
 
 ## Fix offer
 
+Skip this section in [Comments only](references/review-mode.md).
+
 When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report.
-For a review fix offer, prepare and call `show_review_report` first when it is available in an MCP Apps client.
+For a review fix offer, prepare and call `show_review_report` first, looking it up first when MCP tools load on demand.
 Follow the [review widget flow](../qa/references/interactive-ui.md#review-and-static-findings). After the tool
 succeeds, reply with the review status and `report.md` link in one line and wait for the user's selection.
 Read and match their decision on the next turn. Their confirmed selection authorizes those fix IDs in this session.
@@ -227,6 +254,9 @@ the finding IDs and ask once, in the user's language, how to proceed:
 2. **Fix with a subagent:** only when the client can start subagents. Give it a self-contained brief: finding IDs
    with file, line, cause and expected behavior, the RCs and the limits below. Inspect its diff before rechecking.
 3. **I will fix it myself:** wait until the user says they fixed it or asks to retest.
+4. **Write feedback for the task:** for a task returned to its author. Make no edits; draft the
+   [review feedback](../draft/SKILL.md) from the current findings and QA results, record in Decisions that the
+   task was returned with feedback, and end the round. A later "retest" starts the next round.
 
 Let the user select fixes or give a reason for a false positive, accepted risk or out-of-scope finding. Record
 those choices in Decisions, re-evaluate the evidence before changing any gate, and save confirmed decisions for

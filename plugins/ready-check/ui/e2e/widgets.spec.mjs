@@ -1,0 +1,209 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { test, expect } from "sunpeak/test";
+
+let directory;
+let fixture;
+test.beforeAll(() => {
+  directory = mkdtempSync(join(tmpdir(), "ready-widget-e2e-"));
+  fixture = JSON.parse(execFileSync("python3", ["-B", "e2e/fixture.py", directory], { encoding: "utf8" }));
+});
+test.afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+const forTask = (id) => ({ project: fixture.project, task: id ?? fixture.task });
+const forSnapshot = (locale) => locale
+  ? { project: fixture.project, snapshot: fixture.snapshot, locale: fixture.locale }
+  : { project: fixture.project, snapshot: fixture.snapshot };
+
+test("registered requirements and plan render actual criteria", async ({ inspector, mcp }) => {
+  const tools = await mcp.listTools();
+  expect(tools.find((tool) => tool.name === "show_requirements")._meta.ui.resourceUri).toContain("requirements");
+  const requirements = await inspector.renderTool("show_requirements", forTask());
+  expect(requirements.source).toBe("server");
+  await expect(requirements.app().getByText("Зберегти запис форми")).toBeVisible();
+  await requirements.app().locator("wa-details").evaluateAll((els) => els.forEach((e) => { e.open = true; }));
+  await expect(requirements.app().getByRole("radio", { name: "Погодити", exact: true }).first()).toBeVisible();
+  const plan = await inspector.renderTool("show_qa_plan", forTask());
+  await expect(plan.app().getByText("Підготувати локальний сайт до перевірки форм")).toBeVisible();
+  await expect(plan.app().getByText("Записати проходження форми")).toBeVisible();
+});
+
+test("review and QA results render current content", async ({ inspector }) => {
+  const review = await inspector.renderTool("show_review_report", forTask());
+  await expect(review.app().getByText("Оновлення падає на порожніх налаштуваннях форми")).toBeVisible();
+  await expect(review.app().getByText("Виправити вибране")).toBeVisible();
+  const qa = await inspector.renderTool("show_qa_report", forTask());
+  await expect(qa.app().getByText("Очікуваний результат", { exact: true }).first()).toBeVisible();
+  await expect(qa.app().getByText("Фактичний результат", { exact: true }).first()).toBeVisible();
+});
+
+test("QA evidence exposes the captured console output", async ({ inspector }) => {
+  const qa = await inspector.renderTool("show_qa_report", forTask());
+  await expect(qa.app().getByText("Вивід ddev drush deploy")).toBeVisible();
+  await expect(qa.app().getByText("webform_integrations_update_9301").first()).toBeVisible();
+});
+
+test("reflect overview and proposals render without a task", async ({ inspector }) => {
+  const overview = await inspector.renderTool("show_reflect_report", forSnapshot(true));
+  await expect(overview.app().getByText("Статистика Ready Check")).toBeVisible();
+  const proposals = await inspector.renderTool("show_reflect_proposals", forSnapshot(false));
+  await expect(proposals.app().getByText("Перевіряти значення налаштувань у hook_update_N")).toBeVisible();
+});
+
+test("comments only review hides the fix controls", async ({ inspector }) => {
+  const review = await inspector.renderTool("show_review_report", forTask(fixture.comments_task));
+  await expect(review.app().getByText("Оновлення падає на порожніх налаштуваннях форми")).toBeVisible();
+  await expect(review.app().getByText("Виправити вибране")).toHaveCount(0);
+});
+
+const openAll = (app) => app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+const card = (app, id) => app.locator("wa-details").filter({ has: app.getByText(id, { exact: true }) }).first();
+
+test("review fix all selects every fixable finding", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_review_report", forTask())).app();
+  await openAll(app);
+  await expect(card(app, "F-003").getByRole("radio", { name: "Виправити", exact: true })).toHaveCount(0);
+  await app.getByText("Виправити все").click();
+  await expect(app.getByText("Виправити вибране (2)")).toBeVisible();
+  await expect(app.locator(".review-pending")).toHaveText("1");
+});
+
+test("review asks for a missing reason and reveals the finding", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_review_report", forTask())).app();
+  await openAll(app);
+  await card(app, "F-001").getByRole("radio", { name: "Виправити", exact: true }).click();
+  await card(app, "F-002").getByRole("radio", { name: "Поза межами задачі", exact: true }).click();
+  const submit = app.locator("wa-button.review-submit");
+  await expect(submit).toHaveText("Виправити вибране (1)");
+  await expect(submit).toHaveAttribute("disabled", "");
+  await expect(app.getByText("Вкажіть причину для:")).toBeVisible();
+  await app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = false; }));
+  await app.locator("wa-button.decision-jump", { hasText: "F-002" }).click();
+  const reason = card(app, "F-002").locator("textarea");
+  await expect(reason).toBeFocused();
+  await reason.fill("Окрема задача");
+  await expect(submit).not.toHaveAttribute("disabled", "");
+  await expect(app.getByText("Вкажіть причину для:")).toHaveCount(0);
+});
+
+test("review saves decisions and saved decisions stay read-only", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_review_report", forTask(fixture.submit_task))).app();
+  await app.getByText("Виправити все").click();
+  await app.locator("wa-button.review-submit").click();
+  await expect(app.locator(".review-footer")).toContainText(/збережено|чат/i);
+  const saved = (await inspector.renderTool("show_review_report", forTask(fixture.decided_task))).app();
+  await expect(saved.locator(".review-choice", { hasText: "Виправити" }).first()).toBeVisible();
+  await expect(saved.getByText("Виправити все")).toHaveCount(0);
+});
+
+test("requirements need every criterion or a change before submitting", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_requirements", forTask())).app();
+  await openAll(app);
+  const submit = app.locator("wa-button.review-submit");
+  await card(app, "RC-001").getByRole("radio", { name: "Погодити", exact: true }).click();
+  await expect(submit).toHaveAttribute("disabled", "");
+  await card(app, "RC-003").getByRole("radio", { name: "Відхилити", exact: true }).click();
+  await expect(submit).not.toHaveAttribute("disabled", "");
+  await card(app, "RC-003").getByRole("radio", { name: "Без рішення", exact: true }).click();
+  await app.getByText("Погодити всі").click();
+  await expect(submit).not.toHaveAttribute("disabled", "");
+  await expect(app.locator(".review-pending")).toBeHidden();
+});
+
+test("requirements additions are numbered and empty ones do not count", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_requirements", forTask())).app();
+  const submit = app.locator("wa-button.review-submit");
+  await app.getByText("Додати вимогу").click();
+  await expect(submit).toHaveAttribute("disabled", "");
+  await app.getByText("Додати вимогу").click();
+  await app.getByText("Додати вимогу").click();
+  await app.locator(".requirements-addition-remove").first().click();
+  await expect(app.locator(".requirements-addition .review-id")).toHaveText(["RC-004", "RC-005"]);
+  await app.locator(".requirements-addition textarea").first().fill("Лист містить номер заявки");
+  await expect(submit).not.toHaveAttribute("disabled", "");
+});
+
+test("requirements save and saved choices stay read-only", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_requirements", forTask(fixture.submit_task))).app();
+  await app.getByText("Погодити всі").click();
+  await app.locator("wa-button.review-submit").click();
+  await expect(app.locator(".review-footer")).toContainText(/збережено|чат/i);
+  const saved = (await inspector.renderTool("show_requirements", forTask(fixture.decided_task))).app();
+  await expect(saved.getByText("Погодити всі")).toHaveCount(0);
+});
+
+test("QA plan blocks approval until mandatory recordings are decided", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_qa_plan", forTask())).app();
+  const approve = app.locator("wa-button.review-submit").first();
+  await expect(approve).toHaveAttribute("disabled", "");
+  await app.locator("wa-button.decision-jump", { hasText: "QA-002" }).click();
+  const recording = card(app, "QA-002");
+  await recording.getByRole("radio", { name: "Без запису", exact: true }).click();
+  await expect(app.getByText("Для цього сценарію запис обов’язковий.").last()).toBeVisible();
+  await expect(approve).toHaveAttribute("disabled", "");
+  await recording.getByRole("radio", { name: "Записувати", exact: true }).click();
+  await expect(approve).not.toHaveAttribute("disabled", "");
+  await card(app, "QA-003").getByRole("radio", { name: "Пропустити", exact: true }).click();
+  await expect(approve).toContainText("(2)");
+});
+
+test("QA plan change request needs text", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_qa_plan", forTask())).app();
+  await app.getByText("Запропонувати зміни").click();
+  const send = app.getByText("Надіслати зміни");
+  await expect(send).toBeVisible();
+  await expect(app.locator("wa-button", { hasText: "Надіслати зміни" })).toHaveAttribute("disabled", "");
+  await app.locator(".review-footer textarea").fill("Додати сценарій для адміністратора");
+  await expect(app.locator("wa-button", { hasText: "Надіслати зміни" })).not.toHaveAttribute("disabled", "");
+});
+
+test("QA plan approval saves and saved plans stay read-only", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_qa_plan", forTask(fixture.submit_task))).app();
+  await card(app, "QA-002").getByRole("radio", { name: "Записувати", exact: true }).click();
+  await app.locator("wa-button.review-submit").first().click();
+  await expect(app.locator(".review-footer")).toContainText(/збережено|чат|затверджено/i);
+  const saved = (await inspector.renderTool("show_qa_plan", forTask(fixture.decided_task))).app();
+  await expect(saved.getByText("План затверджено.")).toBeVisible();
+});
+
+test("QA triage asks for a missing reason", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_qa_report", forTask())).app();
+  const failed = app.locator('wa-details.qa-case[data-tone="fail"]').first();
+  await failed.evaluate((item) => { item.open = true; });
+  await failed.getByRole("radio", { name: "Прийняти ризик", exact: true }).click();
+  const submit = app.locator(".qa-triage-footer wa-button.review-submit");
+  await expect(submit).toHaveAttribute("disabled", "");
+  await expect(app.getByText("Вкажіть причину для:")).toBeVisible();
+  await failed.locator(".qa-decision textarea").fill("Відомий дефект середовища");
+  await expect(submit).not.toHaveAttribute("disabled", "");
+});
+
+test("QA triage saves and saved triage stays read-only", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_qa_report", forTask(fixture.submit_task))).app();
+  const failed = app.locator('wa-details.qa-case[data-tone="fail"]').first();
+  await failed.evaluate((item) => { item.open = true; });
+  await failed.getByRole("radio", { name: "Виправити й перетестувати", exact: true }).click();
+  await app.locator(".qa-triage-footer wa-button.review-submit").click();
+  await expect(app.locator(".qa-triage-footer")).toContainText(/збережено|чат/i);
+  const saved = (await inspector.renderTool("show_qa_report", forTask(fixture.decided_task))).app();
+  await expect(saved.locator(".qa-triage-footer wa-button.review-submit")).toHaveCount(0);
+});
+
+test("proposals count choices, save, and saved choices stay read-only", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_reflect_proposals",
+    { project: fixture.project, snapshot: fixture.submit_snapshot })).app();
+  const submit = app.locator("wa-button.review-submit");
+  await expect(submit).toContainText("(0)");
+  await openAll(app);
+  const proposal = (title) => app.locator("wa-details.review-proposal").filter({ hasText: title });
+  await proposal("Перевіряти значення налаштувань").getByText("Внести в проєкт").click();
+  await proposal("Запускати ddev drush deploy").getByText("Підготувати PR").click();
+  await expect(submit).toContainText("(2)");
+  await submit.click();
+  await expect(app.locator(".review-footer")).toContainText(/збережено|чат/i);
+  const saved = (await inspector.renderTool("show_reflect_proposals",
+    { project: fixture.project, snapshot: fixture.decided_snapshot })).app();
+  await expect(saved.locator("wa-button.review-submit")).toHaveCount(0);
+});

@@ -91,7 +91,8 @@ accepts a one-line offer (once per task, through the native question flow), foll
 ## 4. Plan and approval
 
 Give each scenario a stable `QA-001` ID with: kind (browser, mobile, desktop, API, CLI or CI), RC IDs (or a
-regression label), required or optional, risk, technique, role, preconditions, steps, expected result, oracle, and
+regression label), required or optional, risk (written out as high, medium or low in the report language;
+letters only in data files), technique, role, preconditions, steps, expected result, oracle, and
 the profile/root pairs and files or components it depends on (used by later rounds). For a shared scenario, list
 all covered pairs and record one result. Record the scenario's primary `category` when one of the
 [coverage categories](references/test-design.md#coverage-categories) describes its expected outcome, and carry it
@@ -123,9 +124,9 @@ will be recorded, with capture method and retention (say when none is proposed).
 rerun and cite the prior round for carried-over evidence. Mark empty sections explicitly.
 
 Show the [QA plan widget](references/interactive-ui.md#qa-plan-and-approval) and link the Markdown plan in chat.
-If the widget is unavailable, show the plan in a standalone message and ask for approval with the
-[long-context flow](../check/references/decision-questions.md#long-context), using the choices “Approve” and
-“Suggest changes.” Never ask for approval of a plan the user cannot see.
+If the widget is unavailable, fails, or the user cannot see it, present the full scenario list and approval
+choices in one standalone final message under the [show-before-ask contract](../check/references/decision-questions.md#show-before-approval),
+using “Approve” and “Suggest changes.” Never ask for approval of a plan the user cannot see.
 Only an explicit approval of the shown plan counts; "up to you", silence or an answer to another question is
 not approval, so ask again. When video is proposed, get an explicit yes or no for the listed recordings in the
 same approval step.
@@ -217,7 +218,7 @@ output with the round. Exit `1` with a valid `FAIL` result records a failed requ
 Close only sessions this run opened, keep evidence, and remove test data only within the agreed cleanup.
 For every completed QA round, including QA-only runs and retests, use the
 [QA results widget flow](references/interactive-ui.md#qa-results) before replying. Prepare the view for the
-current round and show it with `show_qa_report` when available. Pair retained failed and passing evidence for the
+current round and show it with `show_qa_report`. Pair retained failed and passing evidence for the
 same scenario. Give the recorded QA status and the native task report link below the widget.
 Return to `check` for the verdict. Do not fix code here: `check` offers the fix. Do not install dependencies, change Git
 state, publish anything, or start another AI harness.
