@@ -1,6 +1,8 @@
 {
   "en": {
     "round": "Round",
+    "blocking": "Blocks progress", "trigger": "When it happens", "impact": "Impact", "expected": "Expected behavior", "technicalDetails": "Code evidence",
+    "viaChat": "Ready Check will continue in this chat.", "preparingChat": "Preparing the chat message…",
     "statuses": {"PASS": "Passed", "FAIL": "Failed", "BLOCKED": "Blocked", "INCOMPLETE": "Incomplete", "NOT_RUN": "Not run", "N/A": "Not applicable"},
     "title": "Code review", "checked": "Checks", "findings": "Findings", "files": "Files reviewed", "changes": "Lines changed",
     "empty": "No findings in this round.", "reason": "Reason", "details": "Review details",
@@ -18,6 +20,8 @@
   },
   "uk": {
     "round": "Раунд",
+    "blocking": "Блокує роботу", "trigger": "Коли це стається", "impact": "Наслідок", "expected": "Очікувана поведінка", "technicalDetails": "Доказ у коді",
+    "viaChat": "Ready Check продовжить роботу в цьому чаті.", "preparingChat": "Готуємо повідомлення для чату…",
     "statuses": {"PASS": "Пройдено", "FAIL": "Не пройдено", "BLOCKED": "Заблоковано", "INCOMPLETE": "Не завершено", "NOT_RUN": "Не запускали", "N/A": "Не застосовується"},
     "title": "Рев’ю коду", "checked": "Перевірки", "findings": "Знахідки", "files": "Переглянуто файлів", "changes": "Змінено рядків",
     "empty": "У цьому раунді немає знахідок.", "reason": "Причина", "details": "Деталі рев’ю",
@@ -35,6 +39,8 @@
   },
   "ru": {
     "round": "Раунд",
+    "blocking": "Блокирует работу", "trigger": "Когда это происходит", "impact": "Последствия", "expected": "Ожидаемое поведение", "technicalDetails": "Доказательство в коде",
+    "viaChat": "Ready Check продолжит работу в этом чате.", "preparingChat": "Готовим сообщение для чата…",
     "statuses": {"PASS": "Пройдено", "FAIL": "Не пройдено", "BLOCKED": "Заблокировано", "INCOMPLETE": "Не завершено", "NOT_RUN": "Не запускали", "N/A": "Неприменимо"},
     "title": "Ревью кода", "checked": "Проверки", "findings": "Замечания", "files": "Проверено файлов", "changes": "Изменено строк",
     "empty": "В этом раунде нет замечаний.", "reason": "Причина", "details": "Детали ревью",

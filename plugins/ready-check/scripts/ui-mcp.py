@@ -13,12 +13,15 @@ from ui_state import ASSET_TYPES, QA_TRIAGE, TRIAGE, View
 APP_URI = "ui://ready-check/qa-results.html"
 REVIEW_URI = "ui://ready-check/review.html"
 PLAN_URI = "ui://ready-check/qa-plan.html"
+REQUIREMENTS_URI = "ui://ready-check/requirements.html"
 REFLECT_URI = "ui://ready-check/reflect.html"
 PROPOSALS_URI = "ui://ready-check/reflect-proposals.html"
 APP_MIME = "text/html;profile=mcp-app"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
-PREVIEW_LIMIT = 256_000
+PREVIEW_LIMIT = 3_000_000
+PREVIEW_FILE_LIMIT = 1_500_000
+TEXT_PREVIEW_LIMIT = 32_000
 SSH_MEDIA_LIMIT = 2_000_000
 SHOW_TOOL = "show_qa_report"
 MEDIA_TOOL = "read_qa_media"
@@ -28,14 +31,19 @@ SHOW_REVIEW_TOOL = "show_review_report"
 SUBMIT_REVIEW_TOOL = "submit_review_decisions"
 SHOW_PLAN_TOOL = "show_qa_plan"
 SUBMIT_PLAN_TOOL = "submit_qa_plan_decision"
+SHOW_REQUIREMENTS_TOOL = "show_requirements"
+SUBMIT_REQUIREMENTS_TOOL = "submit_requirements_decision"
 SHOW_REFLECT_TOOL = "show_reflect_report"
 SHOW_PROPOSALS_TOOL = "show_reflect_proposals"
 SUBMIT_PROPOSALS_TOOL = "submit_reflect_proposals"
-SHOWN_QA = ("The widget shows these results to the user and collects decisions for failed scenarios. Reply in one line with the QA verdict and this report link; do not repeat the results.")
-SHOWN_REVIEW = ("The widget shows the findings and collects the user's decisions. Reply in one line with the review "
-                "status and this report link, then end the turn; do not repeat the findings.")
-SHOWN_PLAN = ("The widget shows the plan and collects the user's approval. Reply in one line with this plan link and "
-              "a request to approve it in the widget, then end the turn; do not repeat the scenarios.")
+SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
+            "Reply in one line with the QA verdict and this report link.")
+SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat. "
+                "Reply in one line with the review status and this report link, then wait for the user.")
+SHOWN_COMMENTS = ("The widget is read-only. Present the verdict, report link and actionable draft comments in chat; "
+                  "do not offer fixes or post comments without separate authorization.")
+SHOWN_PLAN = ("The widget shows the plan. Ask the user to approve it or suggest changes in the widget or in this chat. "
+              "Link the Markdown plan and wait for an explicit decision.")
 SHOWN_PROPOSALS = ("The widget shows the proposals and collects the user's decisions. Reply in one line and end the turn; "
                    "do not repeat the proposals.")
 SHOWN_REFLECT = ("The widget shows this overview to the user. Reply in one line with the task count and period, then ask "
@@ -76,7 +84,7 @@ def encoded(path, limit):
         return base64.b64encode(data).decode("ascii")
 
 
-def embedded_media(view, current, remaining, file_limit, mime_prefixes):
+def embedded_media(view, current, remaining, file_limit, mime_prefixes, text_excerpt=False):
     assets = {}
     cases = sorted(current["data"]["scenarios"], key=lambda case: case.get("status") != "FAIL")
     for case in cases:
@@ -89,11 +97,20 @@ def embedded_media(view, current, remaining, file_limit, mime_prefixes):
                 mime = ASSET_TYPES[path.suffix.lower()]
                 if not mime.startswith(mime_prefixes):
                     continue
-                blob = encoded(path, min(remaining, file_limit))
+                if mime == "text/plain" and text_excerpt:
+                    with path.open("rb") as source:
+                        content = source.read(min(remaining, TEXT_PREVIEW_LIMIT) + 1)
+                    limit = min(remaining, TEXT_PREVIEW_LIMIT)
+                    truncated = len(content) > limit
+                    blob = base64.b64encode(content[:limit]).decode("ascii") if content else None
+                else:
+                    blob = encoded(path, min(remaining, file_limit))
             except (OSError, ValueError):
                 continue
             if blob:
                 assets[name] = dict(mimeType=mime, blob=blob)
+                if mime == "text/plain" and text_excerpt:
+                    assets[name]["truncated"] = truncated
                 remaining -= len(blob) * 3 // 4 - blob[-2:].count("=")
             if remaining <= 0:
                 return assets
@@ -123,17 +140,21 @@ class ReportServer:
         report_path = quote(view.path("report.md").as_posix(), safe="/:")
         decision = view.decision(current)
         decision = decision if decision and decision.get("action") == "triage" else None
-        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{SHOWN_QA}",
+        guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_QA
+        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{guidance}",
                           dict(current, handle=handle, decision=decision))
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
+            previews = embedded_media(view, current, PREVIEW_LIMIT, PREVIEW_FILE_LIMIT, ("text/",), True)
+            if previews:
+                response["_meta"] = {"previews": previews}
             return response
         try:
             response["structuredContent"]["url"] = self.report_url(session)
         except OSError:
             pass
-        previews = embedded_media(view, current, PREVIEW_LIMIT, 128_000, ("image/",))
+        previews = embedded_media(view, current, PREVIEW_LIMIT, PREVIEW_FILE_LIMIT, ("image/", "video/", "text/"), True)
         if previews:
             response["_meta"] = {"previews": previews}
         return response
@@ -145,7 +166,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         title = markdown_text(current["data"].get("title") or "Code review")
-        return result(f"{title}\n\n[report.md]({report})\n\n{SHOWN_REVIEW}",
+        guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_REVIEW
+        return result(f"{title}\n\n[report.md]({report})\n\n{guidance}",
                       dict(current, handle=handle, decision=decision))
 
     def submit_review(self, args):
@@ -187,6 +209,21 @@ class ReportServer:
             raise ValueError("Choose whether to record every selected scenario that proposes video")
         decision = session["view"].submit(dict(request, revision=session["revision"]))
         return result("QA plan decision saved.", decision)
+
+    def show_requirements(self, args):
+        view = View(args["project"], args["task"], "requirements")
+        current = view.current(require_current_round=True)
+        handle, _ = self.session(view, current)
+        report = quote(view.path("report.md").as_posix(), safe="/:")
+        return result(f"Requirements\n\n[report.md]({report})\n\nReview the criteria in the widget or in chat and wait for a decision.",
+                      dict(current, handle=handle, decision=view.decision(current)))
+
+    def submit_requirements(self, args):
+        session = self.sessions.get(args["handle"])
+        if not session or session["view"].kind != "requirements" or session["expires"] <= monotonic():
+            return result("Continue with the requirements decision in the chat.", dict(status="CHAT_REQUIRED"))
+        decision = session["view"].submit(dict(args["decision"], revision=session["revision"]))
+        return result("Requirements decision saved.", decision)
 
     def show_reflect(self, args):
         from reflect_collect import snapshot_path
@@ -243,7 +280,7 @@ class ReportServer:
         return dict(mimeType=mime, blob=blob)
 
     def resource(self, uri):
-        if uri in (APP_URI, REVIEW_URI, PLAN_URI, REFLECT_URI, PROPOSALS_URI):
+        if uri in (APP_URI, REVIEW_URI, PLAN_URI, REQUIREMENTS_URI, REFLECT_URI, PROPOSALS_URI):
             return dict(contents=[dict(uri=uri, mimeType=APP_MIME, text=html(), _meta={"ui": {"prefersBorder": False}})])
         if not isinstance(uri, str) or not uri.startswith(MEDIA_URI):
             raise ValueError("Unknown Ready Check resource.")
@@ -265,6 +302,16 @@ class ReportServer:
             private = {"resourceUri": APP_URI, "visibility": ["app"]}
             review = {"resourceUri": REVIEW_URI, "preferredModelDisplayMode": "inline"}
             plan = {"resourceUri": PLAN_URI, "preferredModelDisplayMode": "inline"}
+            requirements = {"resourceUri": REQUIREMENTS_URI, "preferredModelDisplayMode": "inline"}
+            requirements_save = tool(SUBMIT_REQUIREMENTS_TOOL, "Save decisions on the current requirements.",
+                                     ["handle", "decision"], {"resourceUri": REQUIREMENTS_URI, "visibility": ["app"]})
+            requirements_save["annotations"]["readOnlyHint"] = False
+            requirements_save["inputSchema"]["properties"]["decision"] = dict(type="object", additionalProperties=False,
+                required=["action", "rows", "additions"], properties=dict(
+                    action={"const": "decide"}, additions={"type": "array", "items": {"type": "string", "maxLength": 4000}},
+                    rows={"type": "array", "items": dict(type="object", additionalProperties=False,
+                        required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject"]},
+                                                                  reason={"type": "string", "maxLength": 4000}))}))
             reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
             proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}
             save = tool(SUBMIT_PROPOSALS_TOOL, "Save the user's decisions for the current improvement proposals.",
@@ -297,6 +344,8 @@ class ReportServer:
                                     ["project", "task"], review), submit,
                                tool(SHOW_PLAN_TOOL, "Show the current QA plan and its Markdown link. Wait for explicit approval.",
                                     ["project", "task"], plan), plan_tool(),
+                               tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
+                                    ["project", "task"], requirements), requirements_save,
                                tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line, then ask whether to propose improvements.",
                                     ["project", "snapshot", "locale"], reflect),
                                tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
@@ -320,6 +369,10 @@ class ReportServer:
                     return self.show_plan(args)
                 if params["name"] == SUBMIT_PLAN_TOOL:
                     return self.submit_plan(args)
+                if params["name"] == SHOW_REQUIREMENTS_TOOL:
+                    return self.show_requirements(args)
+                if params["name"] == SUBMIT_REQUIREMENTS_TOOL:
+                    return self.submit_requirements(args)
                 if params["name"] == SHOW_REFLECT_TOOL:
                     return self.show_reflect(args)
                 if params["name"] == SHOW_PROPOSALS_TOOL:
@@ -333,6 +386,7 @@ class ReportServer:
             return dict(resources=[dict(uri=APP_URI, name="Ready Check QA results", mimeType=APP_MIME),
                                    dict(uri=REVIEW_URI, name="Ready Check code review", mimeType=APP_MIME),
                                    dict(uri=PLAN_URI, name="Ready Check QA plan", mimeType=APP_MIME),
+                                   dict(uri=REQUIREMENTS_URI, name="Ready Check requirements", mimeType=APP_MIME),
                                    dict(uri=REFLECT_URI, name="Ready Check overview", mimeType=APP_MIME),
                                    dict(uri=PROPOSALS_URI, name="Ready Check proposals", mimeType=APP_MIME)])
         if method == "resources/templates/list":

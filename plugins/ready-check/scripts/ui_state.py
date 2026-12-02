@@ -10,7 +10,7 @@ from project import BASE, ensure_excluded, migrate, migration_lock, redirected, 
 from reports import branch_name, prepare
 
 
-VIEWS = ("qa-plan", "qa-results", "review", "settings", "reflect", "reflect-proposals")
+VIEWS = ("requirements", "qa-plan", "qa-results", "review", "settings", "reflect", "reflect-proposals")
 PROPOSAL_TYPES = ("review-item", "qa-item", "rule", "process", "ready-check-bug")
 PREFERENCES = ("browser", "remind", "captureTasks", "phpstormMcp")
 ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -18,24 +18,33 @@ ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webm": "video/webm", ".txt": "text/plain", ".log": "text/plain"}
 TRIAGE = ("fix", "accept-risk", "false-positive", "out-of-scope")
 QA_TRIAGE = ("fix", "retest", "false-positive", "accept-risk")
-LABEL_FILES = {"qa-plan": "qa-plan-labels.json", "review": "review-labels.json",
+LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-labels.json", "review": "review-labels.json",
                "reflect-proposals": "proposals-labels.json"}
+OPTIONAL_LABELS = {
+    "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
+                            "viaChat", "approveInChat", "preparingChat"},
+    "requirements-labels.json": {"undecided"},
+    "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat"},
+    "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated"},
+}
 IDE_STATUSES = ("unverified", "available", "unavailable")
 COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
 DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
 VIEW_FIELDS = {
+    "requirements": ("criteria", "requirements_revision", "labels"),
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter", "labels"),
-    "qa-results": ("scenarios", "labels", "duration_seconds", "environment"),
-    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels"),
+    "qa-results": ("scenarios", "labels", "duration_seconds", "environment", "mode"),
+    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode"),
     "reflect-proposals": ("proposals", "snapshot", "labels"),
 }
 ROW_FIELDS = {
-    "qa-plan": ("required", "required_reason", "recording", "recording_required", "evidence",
+    "requirements": ("clarity", "context", "source", "verification"),
+    "qa-plan": ("required", "required_reason", "purpose", "recording", "recording_required", "evidence",
                 "environment", "preconditions", "execution", "test_data", "cleanup", "recording_scope",
                 "kind", "category"),
     "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location",
-                   "log"),
-    "review": ("description", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
+                   "impact", "log"),
+    "review": ("description", "trigger", "impact", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
     "reflect-proposals": ("type", "case", "evidence", "text", "target"),
 }
 
@@ -91,7 +100,7 @@ def check_labels(data, name, trim=None):
             labels, expected = trim(labels, expected)
             data["labels"] = labels
 
-        validate_label_map(expected, labels)
+        validate_label_map(expected, labels, OPTIONAL_LABELS.get(name, set()))
 
 
 def trim_qa_labels(labels, expected):
@@ -110,13 +119,15 @@ def check_qa_labels(data):
     check_labels(data, "qa-labels.json", trim_qa_labels)
 
 
-def validate_label_map(expected, labels):
-    if not isinstance(labels, dict) or labels.keys() != expected.keys():
+def validate_label_map(expected, labels, optional, prefix=""):
+    if not isinstance(labels, dict) or labels.keys() - expected.keys() or any(
+        prefix + key not in optional for key in expected.keys() - labels.keys()
+    ):
         raise ValueError("Provide a complete translation of the report labels")
-    for key, template in expected.items():
-        label = labels[key]
+    for key, label in labels.items():
+        template = expected[key]
         if isinstance(template, dict):
-            validate_label_map(template, label)
+            validate_label_map(template, label, optional, prefix + key + ".")
         elif not isinstance(label, str) or not label.strip() or len(label) > 1024:
             raise ValueError(f"Invalid report label: {key}")
 
@@ -180,6 +191,8 @@ class View:
         if not self.directory:
             raise ValueError("This view reads existing project data without preparation")
         data = object_at(self.path(name))
+        if self.kind in {"review", "qa-results"} and data.get("mode", "standard") not in {"standard", "comments-only"}:
+            raise ValueError("Unsupported review mode")
         if self.kind != "reflect-proposals" and not positive_number(data.get("round")):
             raise ValueError("A positive round is required")
         if self.kind == "reflect-proposals":
@@ -189,6 +202,18 @@ class View:
                 if (row.get("type") not in PROPOSAL_TYPES or not isinstance(row.get("title"), str) or
                     not row["title"].strip()):
                     raise ValueError("Every proposal needs a title and a supported type")
+        elif self.kind == "requirements":
+            criteria = indexed(data.get("criteria"), r"RC-\d{3,}")
+            if not criteria or not positive_number(data.get("requirements_revision")):
+                raise ValueError("A requirements revision and at least one criterion are required")
+            for row in criteria.values():
+                if not isinstance(row.get("title"), str) or not row["title"].strip() or row.get("clarity") not in {"DRAFT", "DEFINED"}:
+                    raise ValueError("Every criterion needs a title and DRAFT or DEFINED clarity")
+                if row["clarity"] == "DEFINED" and (not isinstance(row.get("expected"), str) or not row["expected"].strip()):
+                    raise ValueError("A defined criterion needs an acceptance outcome")
+                for key in ("expected", "context", "source", "verification"):
+                    if key in row and not isinstance(row[key], str):
+                        raise ValueError("Requirement details must be text")
         elif self.kind == "review":
             findings = indexed(data.get("findings"), r"F-\d{3,}")
             if any("fixable" in item and type(item["fixable"]) is not bool for item in findings.values()):
@@ -213,7 +238,7 @@ class View:
             check_labels(data, LABEL_FILES[self.kind])
 
         data = {key: data[key] for key in (*COMMON, *VIEW_FIELDS[self.kind]) if key in data}
-        row_key = {"review": "findings", "reflect-proposals": "proposals"}.get(self.kind, "scenarios")
+        row_key = {"requirements": "criteria", "review": "findings", "reflect-proposals": "proposals"}.get(self.kind, "scenarios")
         data[row_key] = [{key: row[key] for key in (*DETAILS, *ROW_FIELDS[self.kind]) if key in row}
                          for row in data[row_key]]
         if self.kind == "qa-results":
@@ -232,6 +257,8 @@ class View:
         if self.kind == "review":
             if data.get("reviewed_source") != reviewed_source(self.root):
                 raise ValueError("The review source snapshot is stale. Refresh the findings before using this view.")
+            fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
+        elif self.kind == "requirements":
             fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
         elif self.kind == "qa-plan":
             fields = [("requirements_revision", "Requirements revision"), ("qa_plan_revision", "QA plan revision")]
@@ -361,7 +388,10 @@ class View:
             return self.submit_settings(request)
 
         with migration_lock(self.directory):
-            current = self.current(require_current_round=self.kind == "qa-plan")
+            current = self.current(require_current_round=self.kind == "qa-plan" or
+                                   (self.kind == "qa-results" and request.get("action") == "triage"))
+            if self.kind in {"review", "qa-results"} and current["data"].get("mode") == "comments-only":
+                raise ValueError("Comments-only reports do not accept fix decisions")
             if request.get("revision") != current["revision"]:
                 raise ValueError("This view is out of date. Open the current round or revision.")
             decision = self.validate(request, current["data"])
@@ -423,6 +453,27 @@ class View:
 
     def validate(self, request, data):
         action = request.get("action")
+        if self.kind == "requirements":
+            criteria = indexed(data["criteria"], r"RC-\d{3,}")
+            rows = indexed(request.get("rows"), r"RC-\d{3,}")
+            additions = request.get("additions")
+            if action != "decide" or not rows.keys() <= criteria.keys() or not isinstance(additions, list):
+                raise ValueError("Choose current requirements or add requirements")
+            choices = []
+            for identifier, row in rows.items():
+                choice = row.get("action")
+                if choice not in {"accept", "reject"}:
+                    raise ValueError("Choose accept or reject for each selected requirement")
+                reason = note(row.get("reason", ""))
+                if choice == "accept" and reason:
+                    raise ValueError("A reason applies only to a rejected requirement")
+                choices.append(dict(id=identifier, action=choice, reason=reason))
+            additions = [note(item, True) for item in additions]
+            if not choices and not additions:
+                raise ValueError("Choose or add at least one requirement")
+            if not additions and all(row["action"] == "accept" for row in choices) and rows.keys() != criteria.keys():
+                raise ValueError("Approve every requirement or request a change")
+            return dict(action=action, rows=choices, additions=additions, requirements_revision=data["requirements_revision"])
         if self.kind == "qa-plan":
             decision = self.plan_decision(action, request, data)
             return dict(decision, qa_plan_revision=data["qa_plan_revision"],

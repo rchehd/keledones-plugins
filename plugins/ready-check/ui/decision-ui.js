@@ -6,38 +6,66 @@ export function node(tag, text, className) {
 }
 
 export function viewWords(translations, data) {
-  if (data.labels) return data.labels;
   const language = document.documentElement.lang.toLowerCase().split("-")[0];
-  return Object.hasOwn(translations, language) ? translations[language] : translations.en;
+  const defaults = Object.hasOwn(translations, language) ? translations[language] : translations.en;
+  return mergeLabels(defaults, data.labels);
+}
+
+export function mergeLabels(defaults, custom) {
+  const labels = { ...defaults, ...custom };
+  for (const [key, value] of Object.entries(custom ?? {})) {
+    if (typeof value === "object" && value) labels[key] = { ...defaults[key], ...value };
+  }
+  return labels;
 }
 
 export function button(text, className) {
-  const control = node("button", text, className);
-  control.type = "button";
+  const control = node("wa-button", text, className);
+  control.setAttribute("appearance", "outlined");
+  control.setAttribute("variant", "neutral");
+  control.setAttribute("type", "button");
   return control;
 }
 
-export function indicator() {
-  const chevron = node("span", undefined, "qa-chevron");
-  chevron.setAttribute("aria-hidden", "true");
-  return chevron;
+export function technicalDetails(label, body, heading = "h3") {
+  const section = node("div", undefined, "report-technical");
+  section.append(node(heading, label), body);
+  return section;
 }
 
 export function radioChoices(name, label, options, selected, change) {
-  const choices = node("fieldset", undefined, "review-decision");
-  choices.setAttribute("aria-label", label);
+  const choices = node("wa-radio-group", undefined, "review-decision");
+  choices.setAttribute("label", label);
+  choices.setAttribute("name", name);
+  choices.setAttribute("orientation", "horizontal");
+  choices.setAttribute("value", selected);
   for (const [value, caption] of options) {
-    const option = node("label");
-    const input = node("input");
-    input.type = "radio";
-    input.name = name;
-    input.value = value;
-    input.checked = value === selected;
-    option.append(input, node("span", caption));
+    const option = node("wa-radio", caption);
+    option.setAttribute("value", value);
     choices.append(option);
   }
-  choices.addEventListener("change", (event) => change(event.target.value));
+  choices.addEventListener("change", () => change(choices.value));
   return choices;
+}
+
+export function decisionWorkflow(app, view, name, key) {
+  const canSave = Boolean(view.handle && app?.getHostCapabilities()?.serverTools);
+  const viaChat = Boolean(app && view.task && view.revision && !canSave);
+  return {
+    viaChat,
+    save: (canSave || viaChat) && (async (payload) => {
+      if (viaChat) return { status: "CHAT_REQUIRED" };
+      const request = { name, arguments: { handle: view.handle, [key]: payload } };
+      const reply = await app.callServerTool(request, { timeout: 10000 }).catch((error) =>
+        error?.code === -32601 ? { structuredContent: { status: "CHAT_REQUIRED" } } : null);
+      return reply?.isError ? null : reply?.structuredContent;
+    }),
+    send: async (text) => {
+      const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
+        { timeout: 5000 }).catch(() => null);
+      return Boolean(reply && !reply.isError);
+    },
+  };
 }
 
 export async function showHandoff(footer, notice, words, message, send) {
@@ -52,6 +80,7 @@ export async function showHandoff(footer, notice, words, message, send) {
   prompt.setAttribute("aria-label", words.manual);
   prompt.addEventListener("focus", () => prompt.select());
   footer.append(prompt);
+  if (send) prompt.focus();
 }
 
 export async function sendDecisionToChat(footer, notice, words, view, request, send) {

@@ -1,13 +1,17 @@
 import { App, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import "@awesome.me/webawesome/dist/styles/webawesome.css";
 import "@awesome.me/webawesome/dist/styles/themes/awesome.css";
+import "./wa.js";
 import "./ui.css";
 import strings from "./qa-labels.json";
 import { renderDashboard } from "./dashboard.js";
 import { renderQA } from "./qa-view.js";
 import { renderReview } from "./review-view.js";
 import { renderQAPlan } from "./qa-plan-view.js";
+import { renderRequirements } from "./requirements-view.js";
 import { renderProposals } from "./proposals-view.js";
+import { decisionWorkflow, mergeLabels } from "./decision-ui.js";
+import { icon } from "./icons.js";
 import "./review.css";
 
 const main = document.getElementById("ready-check");
@@ -26,6 +30,9 @@ let labels = labelsFor(navigator.language);
 let hostTheme;
 let hostVariables = [];
 let clearMedia = () => {};
+let displayMode = "inline";
+let displayModes = [];
+let fullscreenControl;
 
 function resetMedia() {
   const previews = [...document.querySelectorAll("dialog.qa-preview[open]")].reverse();
@@ -78,17 +85,18 @@ function mediaLoader(value, previews) {
     pending.clear();
   };
   async function load(asset) {
-    const { mimeType, blob } = Object.hasOwn(previews, asset.path)
+    const { mimeType, blob, truncated } = Object.hasOwn(previews, asset.path)
       ? previews[asset.path]
       : await appMedia(value.handle, asset);
     if (!current || typeof blob !== "string") throw new Error("QA media unavailable");
     const dataUrl = () => "data:" + mimeType + ";base64," + blob;
-    if (images.includes(mimeType)) return { url: dataUrl() };
+    if (mimeType === "text/plain") return { url: dataUrl(), blob, mimeType, truncated };
+    if (images.includes(mimeType)) return { url: dataUrl(), blob, mimeType, truncated };
     if (!clips.includes(mimeType)) throw new Error("Unsupported QA media type");
     const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
     urls.add(url);
-    return { url, fallback: dataUrl };
+    return { url, fallback: dataUrl, blob, mimeType, truncated };
   }
   return (asset) => {
     if (!pending.has(asset.path)) {
@@ -102,6 +110,17 @@ function mediaLoader(value, previews) {
 }
 
 async function downloadAppArtifact(value, asset, loadMedia) {
+  if (app.getHostCapabilities()?.downloadFile) {
+    try {
+      const source = await loadMedia(asset);
+      if (source.blob && !source.truncated) {
+        const reply = await app.downloadFile({ contents: [{ type: "resource", resource: {
+          uri: "ready-check-media://evidence/" + encodeURIComponent(asset.path), mimeType: source.mimeType, blob: source.blob,
+        } }] }, { timeout: 5000 });
+        if (reply && !reply.isError) return true;
+      }
+    } catch { /* Continue with available report links. */ }
+  }
   if (value.embeddedMedia) {
     if (!Object.hasOwn(value.embeddedMedia, asset.path)) return false;
     const { url } = await loadMedia(asset);
@@ -128,25 +147,23 @@ async function downloadAppArtifact(value, asset, loadMedia) {
   return Boolean(decision && !decision.isError);
 }
 
-function decisionWorkflow(value, name, key) {
-  return {
-    save: value.handle && app?.getHostCapabilities()?.serverTools && (async (payload) => {
-      const request = { name, arguments: { handle: value.handle, [key]: payload } };
-      const reply = await app.callServerTool(request, { timeout: 10000 }).catch(() => null);
-      return reply?.structuredContent;
-    }),
-    send: async (text) => {
-      const reply = await app.sendMessage({ role: "user", content: [{ type: "text", text }] },
-        { timeout: 5000 }).catch(() => null);
-      return Boolean(reply && !reply.isError);
-    },
-  };
+async function changeDisplayMode(mode) {
+  if (displayMode === mode) return true;
+  if (!displayModes.includes(mode)) return false;
+  const reply = await app.requestDisplayMode({ mode }, { timeout: 1500 }).catch(() => null);
+  if (reply?.mode === mode) { displayMode = mode; updateFullscreenControl(); }
+  return reply?.mode === mode;
 }
 
-async function changeDisplayMode(mode) {
-  if (!app?.getHostContext()?.availableDisplayModes?.includes(mode)) return false;
-  const reply = await app.requestDisplayMode({ mode }, { timeout: 1500 }).catch(() => null);
-  return reply?.mode === mode;
+function updateFullscreenControl() {
+  if (!fullscreenControl) return;
+  fullscreenControl.hidden = !displayModes.includes("fullscreen") || !displayModes.includes("inline");
+  const expanded = displayMode === "fullscreen";
+  const text = expanded ? labels.media.exitFullscreen : labels.media.fullscreen;
+  fullscreenControl.replaceChildren(icon(expanded ? "collapse" : "expand"));
+  fullscreenControl.title = text;
+  fullscreenControl.setAttribute("aria-label", text);
+  fullscreenControl.setAttribute("aria-pressed", String(displayMode === "fullscreen"));
 }
 
 function render(value, meta) {
@@ -155,7 +172,7 @@ function render(value, meta) {
   const locale = typeof value.data.locale === "string" ? value.data.locale : (reflect ? navigator.language : "en");
   const defaults = labelsFor(locale);
   const custom = value.data.labels;
-  labels = value.view === "qa-results" ? { ...defaults, ...custom } : defaults;
+  labels = value.view === "qa-results" ? mergeLabels(defaults, custom) : defaults;
   document.documentElement.lang = locale;
   document.documentElement.classList.toggle("qa-evidence", !reflect || Boolean(app));
   main.replaceChildren();
@@ -185,20 +202,32 @@ function render(value, meta) {
     header.append(title, summary);
     main.append(header);
     renderDashboard(main, value.data);
+  } else if (value.view === "requirements") {
+    renderRequirements(main, value, decisionWorkflow(app, value, "submit_requirements_decision", "decision"));
   } else if (value.view === "review") {
-    renderReview(main, value, decisionWorkflow(value, "submit_review_decisions", "rows"));
+    renderReview(main, value, decisionWorkflow(app, value, "submit_review_decisions", "rows"));
   } else if (value.view === "reflect-proposals") {
-    renderProposals(main, value, decisionWorkflow(value, "submit_reflect_proposals", "rows"));
+    renderProposals(main, value, decisionWorkflow(app, value, "submit_reflect_proposals", "rows"));
   } else if (value.view === "qa-plan") {
-    renderQAPlan(main, value, decisionWorkflow(value, "submit_qa_plan_decision", "decision"));
+    renderQAPlan(main, value, decisionWorkflow(app, value, "submit_qa_plan_decision", "decision"));
   } else {
-    const loadMedia = mediaLoader(value, value.embeddedMedia ?? meta?.previews ?? {});
+    const loadMedia = mediaLoader(value, { ...meta?.previews, ...value.embeddedMedia });
     renderQA(main, value, {
-      labels, locale, loadMedia, changeDisplayMode,
-      workflow: decisionWorkflow(value, "submit_qa_decisions", "rows"),
+      labels, locale, loadMedia, changeDisplayMode, getDisplayMode: () => displayMode,
+      workflow: decisionWorkflow(app, value, "submit_qa_decisions", "rows"),
       localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
       downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
     });
+  }
+  if (app) {
+    fullscreenControl = document.createElement("button");
+    fullscreenControl.type = "button";
+    fullscreenControl.className = "widget-fullscreen";
+    fullscreenControl.addEventListener("click", () => void changeDisplayMode(displayMode === "fullscreen" ? "inline" : "fullscreen"));
+    const header = main.querySelector(".qa-header, .review-header");
+    header?.classList.add("has-fullscreen");
+    (header ?? main).append(fullscreenControl);
+    updateFullscreenControl();
   }
   main.setAttribute("aria-busy", "false");
 }
@@ -226,19 +255,27 @@ function applyTheme(context = {}) {
 
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
-    if (isError || !["qa-results", "review", "qa-plan", "reflect", "reflect-proposals"].includes(structuredContent?.view)) {
+    if (isError || !["requirements", "qa-results", "review", "qa-plan", "reflect", "reflect-proposals"].includes(structuredContent?.view)) {
       paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
       return;
     }
     render(structuredContent, _meta);
   };
-  app.onhostcontextchanged = (context) => applyTheme(context);
+  app.onhostcontextchanged = (context) => {
+    if (context.availableDisplayModes) displayModes = context.availableDisplayModes;
+    if (context.displayMode) displayMode = context.displayMode;
+    updateFullscreenControl();
+    applyTheme(context);
+  };
   app.onteardown = async () => {
     resetMedia();
     main.replaceChildren();
     return {};
   };
   await app.connect();
+  displayModes = app.getHostContext()?.availableDisplayModes || [];
+  displayMode = app.getHostContext()?.displayMode || "inline";
+  updateFullscreenControl();
   applyTheme(app.getHostContext());
 }
 

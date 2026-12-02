@@ -7,10 +7,11 @@ Write Ready Check reports, QA plans and handoffs in the language of the current 
 ask which language to use before writing. Translate visible headings, labels and statuses. Keep technical
 IDs and the report's hidden metadata keys stable. Write commit messages, PR/MR text and contributions in English.
 
-When the user asks for a commit message, PR/MR description or task comment, follow the `draft` skill at any point
-and return the text in chat. For its layout run `{template_command} commit --project <repo>`,
-`{template_command} pr --project <repo>`, or `{template_command} task-comment --project <repo>{comment_option}`
-(task comments use the current chat's language); if it reports an error, show the cause. A draft request does not
+When the user asks for a commit message, PR/MR description, task comment or review feedback, follow the `draft`
+skill at any point and return the text in chat. For its layout run `{template_command} commit --project <repo>`,
+`{template_command} pr --project <repo>`, `{template_command} task-comment --project <repo>{comment_option}`, or
+`{template_command} review-feedback --project <repo>` (task comments and review feedback use the current chat's
+language); if it reports an error, show the cause. A draft request does not
 start validation, does not count as a task that changes this project and does not authorize publication: end with
 the drafted text, without a Ready Check offer. When preparing an authorized commit, also write its message from
 `{template_command} commit --project <repo>`.
@@ -36,6 +37,11 @@ Gnothi's `portrait` skill if available. If a request such as "what are my typica
 Wait for the choice before reading either history.
 To remember a coding rule, run `{rules} "<rule>"`; add `--project <repo>` for a project rule and `--must` when
 breaking it should block the review. Confirm what was saved.
+
+When a Ready Check step names a `ready-ui` tool (`show_requirements`, `show_qa_plan`, `show_review_report`,
+`show_qa_report`, `show_reflect_report`, `show_reflect_proposals`), show that result through the tool, looking it
+up first when MCP tools load on demand. A widget is unavailable only when that lookup finds no such tool or the call
+fails; only then use the chat fallback.
 
 Never edit, copy or patch the Ready Check plugin or its scripts to work around an error; report the failing command
 and its error instead. Do not start another AI harness or a headless agent. These offers do not apply to setup,

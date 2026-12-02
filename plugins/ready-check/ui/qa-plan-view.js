@@ -1,5 +1,7 @@
 import translations from "./qa-plan-labels.json";
-import { button, indicator, node, radioChoices, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
+import { button, node, radioChoices, sendDecisionToChat, showHandoff, technicalDetails, viewWords } from "./decision-ui.js";
+
+const riskKeys = { h: "high", m: "medium", l: "low" };
 
 function fact(body, label, value, ordered = false) {
   const items = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item.trim());
@@ -26,29 +28,45 @@ function textField(caption) {
 }
 
 function scenario(row, words, editable, saved, refresh) {
-  const card = node("details", undefined, "review-finding qa-plan-scenario");
+  const card = node("wa-details", undefined, "review-finding qa-plan-scenario");
+  card.open = true;
   card.dataset.required = String(row.required);
-  const summary = node("summary");
+  const summary = node("span", undefined, "review-summary");
+  summary.slot = "summary";
   const mark = node("span", undefined, "review-severity");
   mark.setAttribute("aria-hidden", "true");
   const headline = node("span", undefined, "review-headline");
   headline.append(node("span", row.id, "review-id"));
   if (row.title) headline.append(" ", node("strong", row.title, "review-title"));
-  const badge = node("span", words.needsDecision, "qa-plan-badge");
+  const badge = node("wa-badge", words.needsDecision, "qa-plan-badge");
+  badge.setAttribute("variant", "warning");
+  badge.setAttribute("appearance", "outlined");
   badge.hidden = true;
   headline.append(" ", badge);
   const status = node("span", undefined, "review-choice");
-  summary.append(mark, headline, status, indicator());
+  summary.append(mark, headline, status);
 
   const body = node("div", undefined, "review-body");
-  const summaryBits = [words.scenarioKinds[row.kind], words.scenarioCategories[row.category], row.role,
-    Array.isArray(row.requirements) ? row.requirements.join(", ") : row.requirements].filter(Boolean);
-  if (summaryBits.length) body.append(node("p", summaryBits.join(" · "), "review-meta-line"));
-  for (const [label, value] of [[words.risk, row.risk], [words.environment, row.environment],
-    [words.preconditions, row.preconditions], [words.execution, row.execution], [words.testData, row.test_data],
-    [words.cleanup, row.cleanup], [words.expected, row.expected], [words.evidence, row.evidence]]) fact(body, label, value);
+  fact(body, words.expected, row.expected);
+  fact(body, words.purpose, row.purpose || row.required_reason);
   fact(body, words.steps, row.steps, true);
-  if (row.required_reason) body.append(node("p", row.required_reason, "review-meta-line"));
+  fact(body, words.evidence, row.evidence);
+  const technical = node("div", undefined, "report-technical-body");
+  const tags = new Set([words.scenarioKinds[row.kind], words.scenarioCategories[row.category], row.role].filter(Boolean));
+  if (tags.size) technical.append(node("p", [...tags].join(" · "), "review-meta-line"));
+  const risk = typeof row.risk === "string" ? row.risk.trim().toLowerCase() : "";
+  const riskKey = Object.hasOwn(riskKeys, risk) ? riskKeys[risk] : risk;
+  const riskLabel = Object.hasOwn(words.riskLevels, riskKey) ? words.riskLevels[riskKey] : row.risk;
+  for (const [label, value] of [
+    [words.risk, riskLabel], [words.requirements, row.requirements], [words.environment, row.environment],
+    [words.preconditions, row.preconditions], [words.execution, row.execution], [words.testData, row.test_data],
+    [words.cleanup, row.cleanup], [words.requiredReason, row.purpose && row.purpose !== row.required_reason && row.required_reason],
+  ]) fact(technical, label, value);
+  if (technical.childElementCount) {
+    const block = technicalDetails(words.technicalDetails, technical);
+    block.classList.add("qa-plan-fact");
+    body.append(block);
+  }
 
   const approved = saved?.action === "approve";
   const decision = { id: row.id, run: !approved || saved.selected.includes(row.id),
@@ -131,6 +149,12 @@ export function renderQAPlan(container, value, workflow) {
   const warning = node("p", "", "review-meta-line");
   const actions = node("div", undefined, "qa-plan-actions");
   const approve = button(words.approve, "review-submit");
+  approve.setAttribute("variant", "brand");
+  approve.setAttribute("appearance", "accent");
+  const pendingBadge = node("wa-badge", "0", "review-pending");
+  pendingBadge.setAttribute("variant", "warning");
+  pendingBadge.setAttribute("pill", "");
+  pendingBadge.setAttribute("aria-label", words.undecided);
   const changes = button(words.revisions, "qa-action");
   const send = button(words.sendChanges, "review-submit");
   const feedback = textField(words.feedback);
@@ -149,6 +173,9 @@ export function renderQAPlan(container, value, workflow) {
       warning.append(`${message} `);
       waiting.forEach((row, index) => {
         const jump = button(row.id, "qa-plan-jump");
+        jump.setAttribute("appearance", "plain");
+        jump.setAttribute("variant", "brand");
+        jump.setAttribute("size", "small");
         jump.addEventListener("click", () => rows.find(({ decision }) => decision === row).reveal());
         warning.append(index ? ", " : "", jump);
       });
@@ -159,15 +186,18 @@ export function renderQAPlan(container, value, workflow) {
       row.card.classList.toggle("needs-decision", needs);
       row.badge.hidden = !needs;
     }
+    pendingBadge.textContent = String(waiting.length);
+    pendingBadge.hidden = !waiting.length;
     approve.disabled = !rows.length || waiting.length > 0;
-    approve.textContent = selected.length ? `${words.approve} (${selected.length})` : words.approveSelection;
+    const approval = workflow.viaChat ? words.approveInChat : words.approve;
+    approve.textContent = selected.length ? `${approval} (${selected.length})` : words.approveSelection;
     send.disabled = !feedback.input.value.trim();
   }
 
   async function submit(request) {
-    const controls = panel.querySelectorAll("button, input, textarea");
+    const controls = panel.querySelectorAll("wa-button, wa-radio-group, input, textarea");
     for (const control of controls) control.disabled = true;
-    notice.textContent = words.saving;
+    notice.textContent = workflow.viaChat ? words.preparingChat : words.saving;
     const saved = await workflow.save(request);
     if (saved?.status === "CHAT_REQUIRED") {
       await sendDecisionToChat(footer, notice, words, value, request, workflow.send);
@@ -202,7 +232,8 @@ export function renderQAPlan(container, value, workflow) {
           .map((row) => [row.id, row.reason.trim()])) });
     });
     send.addEventListener("click", () => void submit({ action: "revise", feedback: feedback.input.value.trim() }));
-    actions.append(changes, approve, send);
+    actions.append(changes, pendingBadge, approve, send);
+    if (workflow.viaChat) footer.append(node("p", words.viaChat, "review-meta-line"));
     footer.append(warning, feedback.label, actions, notice);
     refresh();
   } else if (value.decision) {

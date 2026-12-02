@@ -9,8 +9,10 @@
 
 ### {{scenario_id}} · {{scenario_title}} · {{scenario_status}}
 
-- **Expected** {{expected}}
-- **Actual** {{actual}}
+- **Expected result** {{expected}}
+- **Actual result** {{actual}}
+
+{{impact_if_relevant}}
 
 {{findings_and_evidence}}
 

@@ -1,4 +1,5 @@
-import { radioChoices, sendDecisionToChat, showHandoff } from "./decision-ui.js";
+import { icon } from "./icons.js";
+import { radioChoices, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
 
 const outcomes = {
   PASS: ["✓", "pass"],
@@ -8,6 +9,14 @@ const outcomes = {
   NOT_RUN: ["−", "other"],
   "N/A": ["−", "other"],
 };
+const variants = { PASS: "success", FAIL: "danger", BLOCKED: "danger" };
+
+function statusBadge(text, status, className) {
+  const badge = element("wa-badge", text, className);
+  badge.setAttribute("appearance", "outlined");
+  badge.setAttribute("variant", variants[status] ?? "neutral");
+  return badge;
+}
 
 function element(tag, text, className) {
   const item = document.createElement(tag);
@@ -16,9 +25,25 @@ function element(tag, text, className) {
   return item;
 }
 
+const logTone = /^\s*\[(error|warning|success|notice)\]/i;
+
+function terminal(pre, text) {
+  pre.replaceChildren();
+  text.split("\n").forEach((line, index) => {
+    const row = element("span", undefined, "qa-log-line");
+    if (line.startsWith("$ ")) row.append(element("span", "$", "qa-log-prompt"), line.slice(1));
+    else row.append(line);
+    const tone = logTone.exec(line);
+    if (tone) row.dataset.tone = tone[1].toLowerCase();
+    pre.append(index ? "\n" : "", row);
+  });
+  return pre;
+}
+
 function button(text, action, className) {
-  const control = element("button", text, className);
-  control.type = "button";
+  const control = element("wa-button", text, className);
+  control.setAttribute("appearance", "plain");
+  control.setAttribute("type", "button");
   control.addEventListener("click", action);
   return control;
 }
@@ -86,22 +111,16 @@ function screenshot(container, asset, title, context) {
   image.alt = title;
   image.addEventListener("error", () => mediaError(container, context), { once: true });
   const frame = element("div", undefined, "qa-media-frame");
-  const control = context.inPreview ? null : button(undefined, () => {
-    const enlarged = element("img", undefined, "qa-preview-image");
-    enlarged.src = image.src;
-    enlarged.alt = title;
-    openPreview(title, enlarged, context);
-  }, "qa-image-control");
-  if (control) {
-    control.setAttribute("aria-label", title);
-    control.disabled = true;
-    image.addEventListener("load", () => { control.disabled = false; }, { once: true });
-    control.append(image);
-  }
-  frame.append(control || image);
+  const lightbox = element("wa-lightbox");
+  const item = element("wa-lightbox-item");
+  item.append(image);
+  lightbox.append(item);
+  frame.append(lightbox);
   container.append(frame);
   context.loadMedia(asset).then(({ url }) => {
-    if (container.isConnected) image.src = url;
+    if (!container.isConnected) return;
+    image.src = url;
+    item.src = url;
   }).catch(() => mediaError(container, context));
 }
 
@@ -132,7 +151,7 @@ async function expandVideo(container, player, video, title, context) {
   });
   dialog.classList.add("qa-video-preview");
   if (playing) video.play().catch(() => {});
-  hostFullscreen = await context.changeDisplayMode?.("fullscreen");
+  hostFullscreen = context.getDisplayMode?.() !== "fullscreen" && await context.changeDisplayMode?.("fullscreen");
   if (hostFullscreen && !dialog.open) await context.changeDisplayMode("inline");
 }
 
@@ -188,6 +207,29 @@ function recording(container, asset, title, context) {
   container.append(frame);
 }
 
+function downloadControl(asset, title, context) {
+  const label = context.labels.downloads.label;
+  let download;
+  let status;
+  if (context.localAssetUrl) {
+    download = element("wa-button", undefined, "qa-action");
+    download.setAttribute("appearance", "plain");
+    download.setAttribute("href", context.localAssetUrl(asset, true));
+    download.setAttribute("download", asset.path.split("/").at(-1));
+  } else {
+    const action = openAction(undefined, () => context.downloadArtifact(asset), context.labels.staleEvidence);
+    download = action.control;
+    status = action.status;
+  }
+  const glyph = icon("download");
+  download.classList.add("qa-download");
+  download.setAttribute("aria-label", label + " · " + title);
+  download.title = label;
+  download.append(glyph);
+
+  return { control: download, status };
+}
+
 function assetCard(asset, context) {
   const title = asset.title || context.labels.artifact;
   const figure = element("figure", undefined, "qa-media-item");
@@ -195,6 +237,7 @@ function assetCard(asset, context) {
   const captionTitle = element("span", undefined, "qa-media-caption");
   const isImage = /\.(png|jpe?g|webp|gif)$/i.test(asset.path);
   const isVideo = /\.(mp4|webm)$/i.test(asset.path);
+  const isText = /\.(txt|log)$/i.test(asset.path);
   if (asset.comparison) {
     const side = asset.comparison.side;
     const phase = element("strong", context.labels.media[side], "qa-media-phase");
@@ -210,30 +253,45 @@ function assetCard(asset, context) {
   captionTitle.append(text);
   caption.append(captionTitle);
   figure.append(caption);
-  const label = context.labels.downloads.label;
-  let download;
-  let downloadStatus;
-  if (context.localAssetUrl) {
-    download = element("a", undefined, "qa-action");
-    download.href = context.localAssetUrl(asset, true);
-    download.download = asset.path.split("/").at(-1);
-  } else {
-    const action = openAction(undefined, () => context.downloadArtifact(asset), context.labels.staleEvidence);
-    download = action.control;
-    downloadStatus = action.status;
-  }
-  const icon = element("span", undefined, "qa-download-icon");
-  icon.setAttribute("aria-hidden", "true");
-  download.classList.add("qa-download");
-  download.setAttribute("aria-label", label + " · " + title);
-  download.title = label;
-  download.append(icon);
+  const { control: download, status: downloadStatus } = downloadControl(asset, title, context);
   caption.append(download);
   if (isImage || isVideo) {
     const container = element("div", undefined, "qa-media-body");
     if (isImage) screenshot(container, asset, title, context);
     else recording(container, asset, title, context);
     figure.append(container);
+  }
+  if (isText) {
+    const excerpt = element("pre", context.labels.presentation.loadingMedia, "qa-log");
+    const status = element("p", "", "qa-note");
+    figure.append(excerpt, status);
+    context.loadMedia(asset).then(async (source) => {
+      let bytes;
+      let truncated = source.truncated;
+      if (source.blob) bytes = Uint8Array.from(atob(source.blob), (character) => character.charCodeAt(0));
+      else {
+        const response = await fetch(source.url, { headers: { Range: "bytes=0-32000" } });
+        if (!response.ok || !response.body) throw new Error("Unavailable");
+        const reader = response.body.getReader();
+        const chunks = [];
+        let length = 0;
+        while (length < 32001) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunk = value.subarray(0, 32001 - length);
+          chunks.push(chunk);
+          length += chunk.length;
+        }
+        await reader.cancel();
+        bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+        truncated = length > 32000;
+        bytes = bytes.subarray(0, 32000);
+      }
+      terminal(excerpt, new TextDecoder().decode(bytes));
+      if (truncated) status.textContent = context.labels.presentation.excerptTruncated;
+    }).catch(() => { excerpt.textContent = context.labels.presentation.mediaError; });
   }
   if (downloadStatus) figure.append(downloadStatus);
   return figure;
@@ -243,29 +301,6 @@ function mediaGrid(assets, context) {
   const grid = element("div", undefined, "qa-media");
   for (const asset of assets) grid.append(assetCard(asset, context));
   return grid;
-}
-
-function comparisonPreview(items, context) {
-  const preview = element("div", undefined, "qa-comparison-preview");
-  const switcher = element("div", undefined, "qa-comparison-switch");
-  switcher.setAttribute("role", "group");
-  switcher.setAttribute("aria-label", context.labels.media.compare);
-  const grid = mediaGrid(items, { ...context, inPreview: true });
-  const cards = Array.from(grid.children);
-  const controls = items.map((asset, index) => button(context.labels.media[asset.comparison.side],
-    () => select(index), "qa-action"));
-  function select(index) {
-    for (const [position, control] of controls.entries()) {
-      const selected = position === index;
-      control.setAttribute("aria-pressed", String(selected));
-      cards[position].dataset.selected = String(selected);
-      if (!selected) cards[position].querySelector("video")?.pause();
-    }
-  }
-  select(0);
-  switcher.append(...controls);
-  preview.append(switcher, grid);
-  return preview;
 }
 
 function evidence(assets, context) {
@@ -284,12 +319,37 @@ function evidence(assets, context) {
   for (const pair of pairs.values()) {
     const items = [pair.get("before"), pair.get("after")].filter(Boolean);
     const group = element("div", undefined, "qa-comparison");
-    group.append(mediaGrid(items, context));
-    const title = context.labels.media.compare;
-    group.append(button(title, () => {
-      for (const video of group.querySelectorAll("video")) video.pause();
-      openPreview(title, comparisonPreview(items, context), context);
-    }, "qa-action qa-compare"));
+    if (items.length < 2) {
+      group.append(mediaGrid(items, context));
+      blocks.append(group);
+      continue;
+    }
+    const slider = element("wa-comparison", undefined, "qa-comparison-view");
+    const captions = element("div", undefined, "qa-comparison-captions");
+    for (const side of ["before", "after"]) {
+      const asset = pair.get(side);
+      const title = asset.title || context.labels.artifact;
+      const img = element("img");
+      img.setAttribute("slot", side);
+      img.alt = title;
+      slider.append(img);
+      context.loadMedia(asset).then(({ url }) => {
+        if (slider.isConnected) img.src = url;
+      }).catch(() => mediaError(group, context));
+      const caption = element("span", undefined, "qa-media-caption");
+      const phase = element("strong", context.labels.media[side], "qa-media-phase");
+      phase.dataset.side = side;
+      caption.append(phase, title);
+      const { control, status } = downloadControl(asset, title, context);
+      const row = element("div", undefined, "qa-comparison-caption");
+      row.append(caption, control);
+      captions.append(row);
+      if (status) captions.append(status);
+    }
+    const handle = icon("drag");
+    handle.setAttribute("slot", "handle");
+    slider.append(handle);
+    group.append(slider, captions);
     blocks.append(group);
   }
   if (standalone.length) blocks.append(mediaGrid(standalone, context));
@@ -327,7 +387,7 @@ function triageRow(result, context, triage) {
   });
   wrap.append(choices, explanation);
   if (!triage.editable) {
-    for (const input of choices.querySelectorAll("input")) input.disabled = true;
+    choices.disabled = true;
     if (saved?.reason) wrap.replaceChildren(choices, element("p", saved.reason, "qa-note"));
   }
   triage.rows.push(rowDecision);
@@ -345,6 +405,8 @@ function triageFooter(panel, value, context, triage, failures) {
   const notice = element("p", "", "qa-note");
   notice.role = "status";
   const submit = button(words.apply, undefined, "review-submit");
+  submit.setAttribute("variant", "brand");
+  submit.setAttribute("appearance", "accent");
   const selected = () => triage.rows.filter((row) => row.action);
   const refresh = () => {
     const chosen = selected();
@@ -360,12 +422,13 @@ function triageFooter(panel, value, context, triage, failures) {
     void showHandoff(footer, notice, words, handoff(value.decision, words));
     return;
   }
+  if (context.workflow.viaChat) footer.append(element("p", context.labels.viaChat, "qa-note"));
   footer.append(notice, submit);
   refresh();
   submit.addEventListener("click", async () => {
-    const controls = [submit, ...panel.querySelectorAll(".qa-decision input, .qa-decision textarea")];
+    const controls = [submit, ...panel.querySelectorAll(".qa-decision wa-radio-group, .qa-decision input, .qa-decision textarea")];
     for (const control of controls) control.disabled = true;
-    notice.textContent = words.saving;
+    notice.textContent = context.workflow.viaChat ? context.labels.preparingChat : words.saving;
     const rows = selected().map(({ id, action, reason }) => ({
       id, action, reason: action === "false-positive" || action === "accept-risk" ? reason.trim() : "",
     }));
@@ -387,29 +450,26 @@ function triageFooter(panel, value, context, triage, failures) {
 function scenario(result, context, triage) {
   const { labels, locale } = context;
   const words = labels.presentation;
-  const row = element("details", undefined, "qa-case");
+  const row = element("wa-details", undefined, "qa-case");
   const [symbol, tone] = outcomes[result.status] ?? ["−", "other"];
   row.dataset.tone = tone;
-  const summary = element("summary", undefined, "qa-case-summary");
+  const summary = element("span", undefined, "qa-case-summary");
+  summary.slot = "summary";
   const icon = element("span", symbol, "qa-case-icon");
   icon.setAttribute("aria-hidden", "true");
   const title = element("span", undefined, "qa-case-title");
   title.append(element("span", result.title || result.id), element("small", result.id));
-  const status = element("span", labels.statuses[result.status] || result.status, "qa-case-status");
+  const status = statusBadge(labels.statuses[result.status] || result.status, result.status, "qa-case-status");
   const time = element("span", duration(result.elapsed, locale), "qa-case-time");
-  const chevron = element("span", undefined, "qa-chevron");
-  chevron.setAttribute("aria-hidden", "true");
   const meta = element("span", undefined, "qa-case-meta");
   meta.append(status, time);
-  summary.append(icon, title, meta, chevron);
+  summary.append(icon, title, meta);
   row.append(summary);
 
   const body = element("div", undefined, "qa-case-body");
-  const tags = [
-    nameOf(labels.scenarioKinds, result.kind), nameOf(labels.scenarioCategories, result.category), result.role,
-  ].filter(Boolean);
-  if (tags.length) body.append(element("p", tags.join(" · "), "qa-note"));
-  for (const line of [fact(labels.expected, result.expected), fact(labels.actual, result.actual, "qa-observed")]) {
+  for (const line of [
+    fact(labels.expected, result.expected), fact(labels.actual, result.actual, "qa-observed"), fact(words.impact, result.impact),
+  ]) {
     if (line) body.append(line);
   }
   if (triage && result.status === "FAIL" && (triage.editable || triage.saved.has(result.id))) {
@@ -418,25 +478,30 @@ function scenario(result, context, triage) {
   const assets = result.artifacts || [];
   if (assets.length) {
     const showEvidence = () => {
-      if (!row.open) return;
-      row.removeEventListener("toggle", showEvidence);
+      row.removeEventListener("wa-after-show", showEvidence);
       media.replaceWith(evidence(assets, context));
     };
     const media = element("div");
     body.append(media);
-    row.addEventListener("toggle", showEvidence);
+    row.addEventListener("wa-after-show", showEvidence);
   }
+  const technical = element("div", undefined, "report-technical-body");
+  const tags = new Set([
+    nameOf(labels.scenarioKinds, result.kind), nameOf(labels.scenarioCategories, result.category), result.role,
+  ].filter(Boolean));
+  if (tags.size) technical.append(element("p", [...tags].join(" · "), "qa-note"));
   if (Array.isArray(result.steps) && result.steps.length) {
     const steps = element("ol");
     for (const step of result.steps) steps.append(element("li", step));
-    body.append(element("h3", words.steps), steps);
+    technical.append(element("h3", words.steps), steps);
   } else if (typeof result.steps === "string" && result.steps.trim()) {
-    body.append(element("h3", words.steps), element("p", result.steps));
+    technical.append(element("h3", words.steps), element("p", result.steps));
   }
   if (typeof result.log === "string" && result.log.trim()) {
-    body.append(element("h3", words.log), element("pre", result.log, "qa-log"));
+    technical.append(element("h3", words.log), terminal(element("pre", undefined, "qa-log"), result.log));
   }
-  if (result.location && context.localAssetUrl) body.append(element("code", result.location, "qa-location"));
+  if (result.location && context.localAssetUrl) technical.append(element("code", result.location, "qa-location"));
+  if (technical.childElementCount) body.append(technicalDetails(words.technicalDetails, technical));
   row.append(body);
   return row;
 }
@@ -479,9 +544,7 @@ export function renderQA(container, value, context) {
   const title = element("div", undefined, "qa-heading");
   title.append(element("h1", data.title || labels.qaResults));
   if (data.status && labels.statuses[data.status]) {
-    const verdict = element("span", labels.statuses[data.status], "qa-verdict");
-    verdict.dataset.tone = outcomes[data.status]?.[1] || "other";
-    title.append(verdict);
+    title.append(statusBadge(labels.statuses[data.status], data.status, "qa-verdict"));
   }
   header.append(title, element("p", identity.join(" · "), "qa-note"));
   const counts = { total: data.scenarios.length, PASS: 0, FAIL: 0, other: 0 };
@@ -496,11 +559,10 @@ export function renderQA(container, value, context) {
   filters.setAttribute("aria-label", words.filter);
   const list = element("div", undefined, "qa-list");
   const saved = new Map(value.decision?.rows?.map((row) => [row.id, row]) ?? []);
-  const editable = Boolean(context.workflow?.save) && !value.decision;
-  const triage = counts.FAIL && (editable || saved.size) ? { saved, editable, rows: [], changed() {} } : null;
+  const editable = Boolean(context.workflow?.save) && !value.decision && data.mode !== "comments-only";
+  const triage = data.mode !== "comments-only" && counts.FAIL && (editable || saved.size) ? { saved, editable, rows: [], changed() {} } : null;
   const scenarios = data.scenarios.map((row) => ({ row, entry: scenario(row, context, triage) }));
   const firstFailure = scenarios.find(({ row }) => row.status === "FAIL");
-  if (firstFailure) firstFailure.entry.open = true;
   for (const { entry } of scenarios) list.append(entry);
   const empty = element("p", words.empty, "qa-empty");
   empty.setAttribute("role", "status");
@@ -521,6 +583,8 @@ export function renderQA(container, value, context) {
   }
   for (const [key, label] of options) {
     const control = button(label, () => select(key), "qa-filter");
+    control.setAttribute("appearance", "outlined");
+    control.setAttribute("size", "small");
     controls.set(key, control);
     filters.append(control);
   }
@@ -532,4 +596,5 @@ export function renderQA(container, value, context) {
     if (line) panel.append(line);
   }
   container.append(panel);
+  if (firstFailure) void firstFailure.entry.updateComplete.then(() => { firstFailure.entry.open = true; });
 }

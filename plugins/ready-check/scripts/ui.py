@@ -1,4 +1,5 @@
 import argparse
+import html as html_lib
 import json
 import re
 import secrets
@@ -164,7 +165,9 @@ def markdown_text(value):
 def qa_labels(data):
     translations = json.loads((ASSETS / "qa-labels.json").read_text(encoding="utf-8"))
     locale = data.get("locale", "en").lower().split("-")[0]
-    return {**translations.get(locale, translations["en"]), **data.get("labels", {})}
+    defaults = translations.get(locale, translations["en"])
+    labels = data.get("labels", {})
+    return {**defaults, **labels, "presentation": {**defaults["presentation"], **labels.get("presentation", {})}}
 
 
 def qa_markdown(data):
@@ -184,18 +187,22 @@ def qa_markdown(data):
         heading = " · ".join(markdown_text(item) for item in (row["id"], row.get("title"),
                                                                statuses.get(status, status)) if item)
         lines.extend(("", f"## {heading}", ""))
-        for key in ("expected", "actual"):
+        for key, label in (("expected", labels["expected"]), ("actual", labels["actual"]), ("impact", words["impact"])):
             if row.get(key):
-                lines.append(f"- **{labels[key]}** {markdown_text(row[key])}")
+                lines.append(f"- **{label}** {markdown_text(row[key])}")
         steps = row.get("steps")
         if steps:
             lines.extend(("", f"**{words['steps']}**", ""))
             for index, step in enumerate(steps if isinstance(steps, list) else [steps], 1):
                 lines.append(f"{index}. {markdown_text(step)}")
-        if row.get("log"):
-            lines.extend(("", f"**{words['log']}**", "", "~~~text", row["log"], "~~~"))
-        if row.get("location"):
-            lines.extend(("", markdown_text(row["location"])))
+        if row.get("log") or row.get("location"):
+            lines.extend(("", "<details>", f"<summary>{html_lib.escape(words['technicalDetails'])}</summary>", ""))
+            if row.get("log"):
+                fence = "~" * max(3, max((len(run) for run in re.findall(r"~+", row["log"])), default=0) + 1)
+                lines.extend((f"**{words['log']}**", "", f"{fence}text", row["log"], fence, ""))
+            if row.get("location"):
+                lines.extend((markdown_text(row["location"]), ""))
+            lines.append("</details>")
         if row.get("artifacts"):
             lines.append("")
             for asset in row["artifacts"]:
@@ -207,6 +214,16 @@ def qa_markdown(data):
         if data.get(key):
             lines.extend(("", f"## {words[key]}", "", markdown_text(data[key])))
     return "\n".join(lines)
+
+
+WIDGET_TOOLS = {"requirements": "show_requirements", "qa-plan": "show_qa_plan", "qa-results": "show_qa_report",
+                "review": "show_review_report", "reflect-proposals": "show_reflect_proposals"}
+
+
+def next_step(view, args):
+    target = f"snapshot={args.snapshot}" if view.kind == "reflect-proposals" else f"task={args.task}"
+    return (f"Call the ready-ui tool {WIDGET_TOOLS[view.kind]} with project={view.root} and {target}, "
+            "looking it up first when MCP tools load on demand.")
 
 
 def main():
@@ -235,7 +252,8 @@ def main():
         if args.operation == "prepare":
             if not args.input:
                 raise ValueError("View preparation requires --input")
-            emit({"status": "PASS", **view.prepare(args.input)})
+            prepared = view.prepare(args.input)
+            emit({"status": "PASS", **prepared, "next": next_step(view, args)})
         elif args.operation == "submit":
             if not args.revision or not args.decision:
                 raise ValueError("Submitting a chat decision requires --revision and --decision")
@@ -244,6 +262,9 @@ def main():
 
             if not isinstance(request, dict):
                 raise ValueError("Expected a decision object")
+
+            if view.kind == "qa-plan" and request.get("action") == "approve" and "declined_recordings" not in request:
+                raise ValueError("Choose whether to record every selected scenario that proposes video")
 
             emit(dict(status="PASS", decision=view.submit(dict(request, revision=args.revision))))
         elif args.operation == "markdown":
