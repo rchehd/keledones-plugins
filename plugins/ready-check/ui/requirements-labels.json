@@ -29,7 +29,9 @@
     "chatManual": "Send these choices in the same chat to continue.",
     "revision": "Revision",
     "count": "Requirements",
-    "details": "Details"
+    "details": "Details",
+    "edit": "Edit",
+    "editTitle": "Requirement"
   },
   "uk": {
     "title": "Вимоги",
@@ -61,7 +63,9 @@
     "chatManual": "Надішліть цей вибір у тому самому чаті.",
     "revision": "Редакція",
     "count": "Вимог",
-    "details": "Деталі"
+    "details": "Деталі",
+    "edit": "Змінити",
+    "editTitle": "Вимога"
   },
   "ru": {
     "title": "Требования",
@@ -93,6 +97,8 @@
     "chatManual": "Отправьте этот выбор в том же чате.",
     "revision": "Редакция",
     "count": "Требований",
-    "details": "Подробнее"
+    "details": "Подробнее",
+    "edit": "Изменить",
+    "editTitle": "Требование"
   }
 }

@@ -22,10 +22,10 @@ LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-l
                "reflect-proposals": "proposals-labels.json"}
 OPTIONAL_LABELS = {
     "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
-                            "viaChat", "approveInChat", "preparingChat"},
-    "requirements-labels.json": {"undecided"},
+                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint"},
+    "requirements-labels.json": {"undecided", "edit", "editTitle"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
-                           "fixAll", "reasonMissing"},
+                           "fixAll", "reasonMissing", "results"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
                        "decisions.reasonMissing"},
 }
@@ -36,7 +36,8 @@ VIEW_FIELDS = {
     "requirements": ("criteria", "requirements_revision", "labels"),
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter", "labels"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment", "mode"),
-    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode"),
+    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode", "verdict",
+               "results"),
     "reflect-proposals": ("proposals", "snapshot", "labels"),
 }
 ROW_FIELDS = {
@@ -227,6 +228,11 @@ class View:
                 raise ValueError("The findings need the source snapshot captured before inspection.")
             if not positive_number(data.get("requirements_revision")):
                 raise ValueError("The findings need the requirements revision reviewed.")
+            for key in ("verdict", "results"):
+                if key in data and (not isinstance(data[key], str) or not data[key].strip() or len(data[key]) > 20000):
+                    raise ValueError("Review verdict and results must be non-empty text")
+            if "results" in data and data.get("mode") != "comments-only":
+                raise ValueError("Review results belong to Review only mode")
         else:
             indexed(data.get("scenarios"), r"QA-\d{3,}")
         if self.kind == "qa-plan":
@@ -481,12 +487,18 @@ class View:
             choices = []
             for identifier, row in rows.items():
                 choice = row.get("action")
-                if choice not in {"accept", "reject"}:
-                    raise ValueError("Choose accept or reject for each selected requirement")
+                if choice not in {"accept", "reject", "edit"}:
+                    raise ValueError("Choose accept, reject or edit for each selected requirement")
                 reason = note(row.get("reason", ""))
-                if choice == "accept" and reason:
+                if choice != "reject" and reason:
                     raise ValueError("A reason applies only to a rejected requirement")
-                choices.append(dict(id=identifier, action=choice, reason=reason))
+                item = dict(id=identifier, action=choice, reason=reason)
+                if choice == "edit":
+                    item.update(title=note(row.get("title"), True), expected=note(row.get("expected", "")))
+                    if (item["title"], item["expected"]) == (criteria[identifier].get("title", "").strip(),
+                                                             (criteria[identifier].get("expected") or "").strip()):
+                        raise ValueError("Change the requirement text before sending an edit")
+                choices.append(item)
             additions = [note(item, True) for item in additions]
             if not choices and not additions:
                 raise ValueError("Choose or add at least one requirement")

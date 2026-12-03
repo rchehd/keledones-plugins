@@ -4,7 +4,7 @@ from detect import profile_runner_name, profiles
 from draft_template import KINDS, select
 from project import BASE, ensure_excluded, migrate
 
-PREFERENCES = ("browser", "qaQuestions", "install", "remind", "captureTasks", "phpstormMcp")
+PREFERENCES = ("browser", "qaQuestions", "qaVideo", "install", "remind", "captureTasks", "phpstormMcp")
 EDITABLE = set(PREFERENCES) - {"phpstormMcp"}
 TEMPLATES = {key: (kind, filename) for kind, (key, filename) in KINDS.items()}
 TEMPLATE_LIMIT = 20_000

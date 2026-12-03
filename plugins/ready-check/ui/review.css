@@ -230,3 +230,13 @@
 }
 .settings-profile-fields { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: var(--wa-space-s); align-items: start; }
 @media (max-width: 420px) { .settings-profile-fields { grid-template-columns: minmax(0, 1fr); } }
+.review-verdict { font-size: .8rem; }
+.review-results { display: grid; gap: 6px; padding: var(--wa-space-s) var(--review-pad); border-top: 1px solid var(--qa-edge); }
+.review-results-head { display: flex; align-items: center; justify-content: space-between; gap: var(--wa-space-xs); }
+.review-results-head h2 { margin: 0; font-size: .85rem; font-weight: 650; }
+.review-results-text {
+  margin: 0; padding: 9px 11px; border: 1px solid var(--qa-edge); border-radius: 5px; background: var(--qa-wash);
+  font-size: .78rem; line-height: 1.5; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.requirements-editor { display: grid; gap: 6px; margin-top: 6px; }
+.qa-plan-edit { justify-self: start; margin-top: 6px; }

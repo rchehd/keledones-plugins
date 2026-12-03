@@ -58,9 +58,19 @@ def format_line(lint, name, diff):
     return found[0] if found else None
 
 
+def checkstyle_document(raw):
+    start = raw.index("<")
+    closed = raw.rfind("</checkstyle>")
+    if closed != -1:
+        return raw[start:closed + len("</checkstyle>")]
+    empty = re.search(r"<checkstyle\b[^>]*/>", raw)
+    # Runners such as DDEV append a failure line after the report; only the report itself is XML.
+    return raw[start:empty.end()] if empty else raw[start:].strip()
+
+
 def checkstyle_report(lint, raw):
     reported = False
-    tree = ET.fromstring(raw[raw.index("<"):].strip())
+    tree = ET.fromstring(checkstyle_document(raw))
 
     if tree.tag != "checkstyle":
         raise ValueError("Expected a checkstyle report")

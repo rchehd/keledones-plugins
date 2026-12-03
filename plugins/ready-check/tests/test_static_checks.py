@@ -942,6 +942,26 @@ class StylelintSyntaxErrorTest(unittest.TestCase):
         self.assertEqual(len(self.report({"a.css": None}, [syntax, plain])), 2)
 
 
+class CheckstyleTrailingOutputTest(unittest.TestCase):
+    def report(self, raw):
+        sys.path.insert(0, str(PLUGIN / "profiles/_shared/core"))
+        from core_checks import Lint, checkstyle_report
+
+        lint = SimpleNamespace(lines={"a.twig": None}, findings=[], check="twig", relative=lambda file: file)
+        lint.add = lambda *args, **kwargs: Lint.add(lint, *args, **kwargs)
+        return checkstyle_report(lint, raw), lint.findings
+
+    def test_runner_failure_line_after_the_report_is_ignored(self):
+        xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<checkstyle>\n  <file name="a.twig">\n'
+               '    <error line="15" severity="error" message="Quoted hash key" source="HashQuoteRule"/>\n'
+               '  </file>\n</checkstyle>\n')
+        reported, findings = self.report(xml + "\nFailed to execute command `twig-cs-fixer lint`: exit status 1\n")
+        self.assertTrue(reported)
+        self.assertEqual([f["message"] for f in findings], ["Quoted hash key"])
+        self.assertEqual(self.report('<?xml version="1.0"?><checkstyle version="3"/>\nFailed to execute command\n'),
+                         (False, []))
+
+
 class FormatterDiffLinesTest(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(PLUGIN / "profiles/_shared/core"))

@@ -37,6 +37,8 @@ test("review and QA results render current content", async ({ inspector }) => {
   const qa = await inspector.renderTool("show_qa_report", forTask());
   await expect(qa.app().getByText("Очікуваний результат", { exact: true }).first()).toBeVisible();
   await expect(qa.app().getByText("Фактичний результат", { exact: true }).first()).toBeVisible();
+  await qa.app().locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+  await expect(qa.app().locator(".qa-media-tools > .copy-control").first()).toBeAttached();
 });
 
 test("QA evidence exposes the captured console output", async ({ inspector }) => {
@@ -56,6 +58,12 @@ test("comments only review hides the fix controls", async ({ inspector }) => {
   const review = await inspector.renderTool("show_review_report", forTask(fixture.comments_task));
   await expect(review.app().getByText("Оновлення падає на порожніх налаштуваннях форми")).toBeVisible();
   await expect(review.app().getByText("Виправити вибране")).toHaveCount(0);
+  await expect(review.app().getByText("Повертаю на доопрацювання")).toBeVisible();
+  await expect(review.app().getByRole("heading", { name: "Результати рев'ю" })).toBeVisible();
+  await expect(review.app().locator(".review-results-text")).toContainText("Додати перевірку");
+  const copy = review.app().locator("wa-button.review-results-copy");
+  await copy.click();
+  await expect(copy).toHaveAttribute("title", /Скопійовано|Ctrl\+C/);
 });
 
 const openAll = (app) => app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
@@ -149,6 +157,25 @@ test("QA plan blocks approval until mandatory recordings are decided", async ({ 
   await expect(approve).toContainText("(2)");
 });
 
+test("requirements and QA plan scenarios can be edited", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_requirements", forTask())).app();
+  await openAll(app);
+  const submit = app.locator("wa-button.review-submit");
+  const first = card(app, "RC-001");
+  await first.getByRole("radio", { name: "Змінити", exact: true }).click();
+  const title = first.locator(".requirements-editor textarea").first();
+  await expect(title).toBeVisible();
+  await expect(submit).toHaveAttribute("disabled", "");
+  await title.fill("Зберегти чернетку запису форми");
+  await expect(submit).not.toHaveAttribute("disabled", "");
+  const plan = (await inspector.renderTool("show_qa_plan", forTask())).app();
+  await plan.locator(".qa-plan-edit").first().click();
+  const text = plan.locator(".qa-plan-scenario textarea").first();
+  await text.fill("Перевірити форму від імені редактора");
+  await expect(plan.locator("wa-button", { hasText: "Надіслати зміни (1)" })).not.toHaveAttribute("disabled", "");
+  await expect(plan.locator("wa-button.review-submit", { hasText: "Затвердити" })).toHaveAttribute("disabled", "");
+});
+
 test("QA plan change request needs text", async ({ inspector }) => {
   const app = (await inspector.renderTool("show_qa_plan", forTask())).app();
   await app.getByText("Запропонувати зміни").click();
@@ -217,6 +244,8 @@ test("settings edit preferences, templates, rules and profiles", async ({ inspec
   const save = app.locator("wa-button.review-submit");
   await expect(save).toHaveAttribute("disabled");
   await app.locator(".settings-row").filter({ hasText: "Пропонувати перевірку після задачі" }).locator("wa-switch").click();
+  const video = app.locator(".settings-row").filter({ hasText: "Запис відео QA" });
+  await expect(video.getByRole("radio", { name: "Падіння й відмічені" })).toBeChecked();
   const review = app.locator(".settings-row").filter({ hasText: "Результати рев'ю" }).locator("textarea");
   await expect(review).toHaveValue(/\*\*Static analysis\*\*/);
   await app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea").fill("Fix: <subject>");

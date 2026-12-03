@@ -1,5 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
+import { copyButton, copyHeading } from "./copy.js";
 import { button, node, pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
@@ -87,13 +88,13 @@ function finding(row, words, editable, changed, saved) {
   const context = node("p", [words.severity[level], row.source].filter(Boolean).join(" · "), "review-meta-line");
   if (row.file) {
     const location = row.file + (row.line ? `:${row.line}` : "");
-    const copy = node("wa-copy-button", undefined, "review-copy");
-    copy.setAttribute("value", location);
-    context.append(" · ", node("code", location), " ", copy);
+    const code = node("code", location);
+    context.append(" · ", code, " ", copyButton(code, () => location));
   }
   technical.append(context);
   if (typeof row.snippet === "string" && row.snippet.trim()) {
-    technical.append(node("h3", words.snippet), reviewCode(row.snippet, row.file, words));
+    const snippet = reviewCode(row.snippet, row.file, words);
+    technical.append(copyHeading(node("h3", words.snippet), snippet, () => row.snippet), snippet);
   }
   body.append(technical);
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
@@ -136,6 +137,17 @@ function handoff(saved, words) {
   return `${words.handoff}\nTask: ${saved.task}\nRound: ${saved.round}\nReview revision: ${saved.revision}\nFix: ${fixes.join(", ") || "—"}`;
 }
 
+function reviewResults(text, words) {
+  const section = node("section", undefined, "review-results");
+  const head = node("div", undefined, "review-results-head");
+  const body = node("pre", text, "review-results-text");
+  const copy = copyButton(body, () => text);
+  copy.classList.add("review-results-copy");
+  head.append(node("h2", words.results), copy);
+  section.append(head, body);
+  return section;
+}
+
 export function renderReview(container, value, workflow) {
   const { data } = value;
   const words = viewWords(translations, data);
@@ -144,6 +156,7 @@ export function renderReview(container, value, workflow) {
   const title = node("div", undefined, "review-heading");
   title.append(node("h1", data.title || words.title));
   if (data.status) title.append(status(words.statuses[data.status] || data.status, data.status));
+  if (data.verdict) title.append(node("strong", data.verdict, "review-verdict"));
   header.append(title, node("p", `${words.round} ${data.round} · ${words.findings} ${data.findings.length}`, "review-meta-line"));
   panel.append(header);
   const overview = metadata(data, words);
@@ -169,6 +182,7 @@ export function renderReview(container, value, workflow) {
   findings.append(...rows.map(({ card }) => card));
   if (overview.childElementCount) findings.append(overview);
   panel.append(findings);
+  if (data.mode === "comments-only" && data.results) panel.append(reviewResults(data.results, words));
   panel.append(footer);
   container.append(panel);
 

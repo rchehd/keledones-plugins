@@ -23,10 +23,16 @@ for changes selects Pre-push check for those changes.
 - Keep the report's verdict line as the check result (`BLOCKED` with any blocking finding, otherwise the usual
   verdict). In chat and in the review results, use the review verdict instead: **Returning for changes** with any
   blocking finding, otherwise **No issues found**, in the chat's language.
-- End with the verdict, report link and the [review results](../../draft/SKILL.md) draft from the effective
-  `review-feedback` template, then ask once in the user's language (native question tool or chat): **Post as a
-  PR/MR comment** when a PR/MR and an authorized integration exist, and **Done**. Post only after the user picks
-  it, to the stated PR/MR, and return the comment link.
+- End with the [review results](../../draft/SKILL.md) from the effective `review-feedback` template. Save them in
+  the report, then show the final review widget: a `review.json` input with `mode: "comments-only"`, every open
+  finding from static, review and QA as `F-…` rows, `verdict` (the review verdict) and `results` (the review
+  results text), prepared and shown through `show_review_report` as in the
+  [review widget flow](../../qa/references/interactive-ui.md#review-and-static-findings). After the tool succeeds,
+  reply in one line with the verdict and report link. Only when the widget is unavailable or its call fails, give
+  the review results in chat.
+- Then ask once in the user's language (native question tool or chat): **Post as a PR/MR comment** when a PR/MR
+  and an authorized integration exist, and **Done**. Post only after the user picks it, to the stated PR/MR, and
+  return the comment link.
 
 When preparing review or QA-results widget input in this mode set `mode` to `comments-only`; otherwise omit it or
 use `standard`. The server and widget keep decisions read-only in this mode.

@@ -69,7 +69,7 @@ runtimes or extensions, OS browser libraries, a stopped container. This command 
 start containers. For a managed-storage ownership conflict, keep the existing directory; never forge or remove
 ownership markers.
 
-The browser tools serve every client: the plugin ships the `ready-playwright` MCP server and the clients start
+The browser tools serve every client: the plugin ships the `ready-playwright` and `ready-playwright-background` MCP servers and the clients start
 it themselves, so no MCP configuration is written. In Codex, hooks need a one-time trust step in `/hooks`; if
 the session rule or first-run question never appears there, tell the user to trust the Ready Check hooks.
 

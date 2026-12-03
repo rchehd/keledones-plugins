@@ -1,4 +1,5 @@
 import { icon } from "./icons.js";
+import { copyButton, copyHeading } from "./copy.js";
 import { pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
 
 const outcomes = {
@@ -254,7 +255,9 @@ function assetCard(asset, context) {
   caption.append(captionTitle);
   figure.append(caption);
   const { control: download, status: downloadStatus } = downloadControl(asset, title, context);
-  caption.append(download);
+  const tools = element("span", undefined, "qa-media-tools");
+  tools.append(download);
+  caption.append(tools);
   if (isImage || isVideo) {
     const container = element("div", undefined, "qa-media-body");
     if (isImage) screenshot(container, asset, title, context);
@@ -264,6 +267,7 @@ function assetCard(asset, context) {
   if (isText) {
     const excerpt = element("pre", context.labels.presentation.loadingMedia, "qa-log");
     const status = element("p", "", "qa-note");
+    tools.prepend(copyButton(excerpt));
     figure.append(excerpt, status);
     context.loadMedia(asset).then(async (source) => {
       let bytes;
@@ -503,7 +507,8 @@ function scenario(result, context, triage) {
     technical.append(element("h3", words.steps), element("p", result.steps));
   }
   if (typeof result.log === "string" && result.log.trim()) {
-    technical.append(element("h3", words.log), terminal(element("pre", undefined, "qa-log"), result.log));
+    const log = terminal(element("pre", undefined, "qa-log"), result.log);
+    technical.append(copyHeading(element("h3", words.log), log, () => result.log), log);
   }
   if (result.location && context.localAssetUrl) technical.append(element("code", result.location, "qa-location"));
   if (technical.childElementCount) body.append(technicalDetails(words.technicalDetails, technical));

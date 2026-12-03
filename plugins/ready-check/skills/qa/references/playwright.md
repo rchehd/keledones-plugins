@@ -10,7 +10,7 @@ their own runners; an existing Playwright Test spec follows the [project test ru
 
 | Setting | Execution |
 | --- | --- |
-| `background` | Headless Playwright. Collect evidence in the named session. |
+| `background` | Headless Playwright through `ready-playwright-background`. Collect evidence in the named session. |
 | `visible` | Headed Playwright in an open browser window. Collect evidence in that same session. |
 
 Read the choice from the conversation or `scripts/ready-check.py config get browser --project <app>`. For `ask`,
@@ -109,10 +109,12 @@ this run's named sessions; if one fails to close, record it for cleanup.
 
 The client starts the bundled server when the plugin is enabled (`node <plugin>/scripts/mcp.mjs` runs
 `scripts/ready-check.py mcp` with the managed browser, an isolated context and artifacts under
-`.ai/ready-check/tmp/playwright-mcp/`). It runs headless for the `background` browser setting, visible for
-`visible`, and otherwise headless only on Linux without a display. When its mode differs from the approved one,
-use the CLI with a run-local config. Use the official Microsoft Playwright MCP tools connected to the
-harness, normally `ready-playwright`; record the connection identity, browser mode and any fallback reason, and
+`.ai/ready-check/tmp/playwright-mcp/`). Two servers start with the session: `ready-playwright-background` is
+always headless, and `ready-playwright` is visible when the browser host has a display (it also follows the
+`browser` setting). Use `ready-playwright-background` tools for the approved background mode and
+`ready-playwright` tools for visible mode; never run a background scenario through a visible browser. When the
+needed server is missing or its mode differs from the approved one, use the CLI with a run-local config. Use the
+official Microsoft Playwright MCP tools connected to the harness; record the connection identity, browser mode and any fallback reason, and
 resolve an unclear origin or configuration before use. Do not substitute an unrelated browser integration, start
 another harness, install a server or edit MCP settings during `/check`.
 

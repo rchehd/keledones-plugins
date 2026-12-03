@@ -45,6 +45,8 @@ SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat
                 "Reply in one line with the review status and this report link, then wait for the user.")
 SHOWN_COMMENTS = ("The widget is read-only. Present the verdict, report link and actionable draft comments in chat; "
                   "do not offer fixes or post comments without separate authorization.")
+SHOWN_RESULTS = ("The widget shows the findings, the review verdict and the review results with a copy button. Reply in one "
+                 "line with the review verdict and this report link; do not repeat the results.")
 SHOWN_PLAN = ("The widget shows the plan. Do not repeat the scenarios in chat unless the user says the widget is not "
               "visible. Ask in one line to approve or request changes in the widget or chat, link the Markdown plan "
               "and wait for an explicit decision.")
@@ -99,11 +101,11 @@ def plan_tool():
     entry = {"type": "string", "maxLength": 4000}
     approve = dict(action={"const": "approve"}, selected=ids, recordings=ids, declined_recordings=ids,
                    skip_reasons={"type": "object", "additionalProperties": entry})
-    revise = dict(action={"const": "revise"}, feedback=entry)
+    revise = dict(action={"const": "revise"}, feedback=entry, edits={"type": "object", "additionalProperties": entry})
     submit["annotations"]["readOnlyHint"] = False
     submit["inputSchema"]["properties"]["decision"] = {"oneOf": [
-        dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
-        for fields in (approve, revise)
+        dict(type="object", properties=fields, required=required, additionalProperties=False)
+        for fields, required in ((approve, list(approve)), (revise, ["action"]))
     ]}
     return submit
 
@@ -197,7 +199,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         title = markdown_text(current["data"].get("title") or "Code review")
-        guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_REVIEW
+        mode = current["data"].get("mode")
+        guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
         return result(f"{title}\n\n[report.md]({report})\n\n{guidance}",
                       dict(current, handle=handle, decision=decision))
 
@@ -363,8 +366,10 @@ class ReportServer:
                 required=["action", "rows", "additions"], properties=dict(
                     action={"const": "decide"}, additions={"type": "array", "items": {"type": "string", "maxLength": 4000}},
                     rows={"type": "array", "items": dict(type="object", additionalProperties=False,
-                        required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject"]},
-                                                                  reason={"type": "string", "maxLength": 4000}))}))
+                        required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject", "edit"]},
+                                                                  reason={"type": "string", "maxLength": 4000},
+                                                                  title={"type": "string", "maxLength": 4000},
+                                                                  expected={"type": "string", "maxLength": 4000}))}))
             reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
             preferences = {"resourceUri": SETTINGS_URI, "preferredModelDisplayMode": "inline"}
             proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}

@@ -66,6 +66,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `install` | `ask` (default), `auto`, `never` | user |
 | `captureTasks` | `true` (default), `false` | user, project |
 | `qaQuestions` | `always` (default), `offer` (ask once per task), `off` | user, project |
+| `qaVideo` | `failures-and-marked` (default: record browser scenarios, keep failed and marked clips), `failures` (keep failed clips only), `marked` (record marked scenarios only) | user, project |
 | `remind` | `true` (default), `false` | user, project |
 | `artifactLanguage` | Retained for compatibility with older configurations. Current report skills choose the language in chat. | user, project |
 | `commitTemplate` | Path to a UTF-8 commit message template | user, project |
@@ -244,9 +245,11 @@ explicit config for a browser or viewport that differs from the CLI defaults. Us
 background mode and a headed window in visible mode. The bundled Playwright MCP also supports visible mode.
 The locked versions share one Playwright/browser revision; package validation rejects mismatched revisions.
 
-The plugin declares the MCP server `ready-playwright` for every client (`.mcp.json` for Claude Code,
-`mcpServers` in the Cursor and Codex manifests). The client starts `node <plugin>/scripts/mcp.mjs`, which runs
-`scripts/ready-check.py mcp` with `python3` or `python`. The server is headed, uses the installed bundle and an
+The plugin declares the MCP servers `ready-playwright` and `ready-playwright-background` for every client
+(`.mcp.json` for Claude Code, `mcpServers` in the Cursor and Codex manifests). The client starts
+`node <plugin>/scripts/mcp.mjs`, which runs `scripts/ready-check.py mcp` with `python3` or `python`.
+`ready-playwright` is headed when a display is available; `ready-playwright-background` passes `--headless`, so
+background QA never opens a window. Both use the installed bundle and an
 isolated context, and writes artifacts to the git-excluded `.ai/ready-check/tmp/playwright-mcp/`. Without
 installed tools it exits with a message naming the install command. For diagnostics:
 

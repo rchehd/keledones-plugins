@@ -1,6 +1,6 @@
 {
   "name": "ready",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "author": {
     "name": "Roman Chekhaniuk"
@@ -31,6 +31,13 @@
       "command": "node",
       "args": [
         "${PLUGIN_ROOT}/scripts/mcp.mjs"
+      ]
+    },
+    "ready-playwright-background": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/mcp.mjs",
+        "--headless"
       ]
     }
   }

@@ -228,6 +228,8 @@ def entry_points(root):
     for manifest in (".mcp.json", ".cursor-plugin/plugin.json", ".codex-plugin/plugin.json"):
         servers = read_json(root / manifest).get("mcpServers", {})
         require("ready-playwright" in servers, f"{manifest} must bundle Playwright MCP")
+        require("--headless" in servers.get("ready-playwright-background", {}).get("args", []),
+                f"{manifest} must bundle the headless Playwright MCP")
         require("ready-ui" in servers, f"{manifest} must bundle the QA report widget")
     resource(root, root, "ui/reflect-labels.json")
     digest = hashlib.sha256()
