@@ -8,3 +8,7 @@ import "@awesome.me/webawesome/dist/components/copy-button/copy-button.js";
 import "@awesome.me/webawesome/dist/components/comparison/comparison.js";
 import "@awesome.me/webawesome/dist/components/lightbox/lightbox.js";
 import "@awesome.me/webawesome/dist/components/lightbox-item/lightbox-item.js";
+import "@awesome.me/webawesome/dist/components/switch/switch.js";
+import "@awesome.me/webawesome/dist/components/input/input.js";
+import "@awesome.me/webawesome/dist/components/select/select.js";
+import "@awesome.me/webawesome/dist/components/option/option.js";

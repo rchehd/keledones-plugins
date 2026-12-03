@@ -10,6 +10,7 @@ import { renderReview } from "./review-view.js";
 import { renderQAPlan } from "./qa-plan-view.js";
 import { renderRequirements } from "./requirements-view.js";
 import { renderProposals } from "./proposals-view.js";
+import { renderSettings } from "./settings-view.js";
 import { decisionWorkflow, mergeLabels } from "./decision-ui.js";
 import { icon } from "./icons.js";
 import "./review.css";
@@ -210,6 +211,10 @@ function render(value, meta) {
     renderReview(main, value, decisionWorkflow(app, value, "submit_review_decisions", "rows"));
   } else if (value.view === "reflect-proposals") {
     renderProposals(main, value, decisionWorkflow(app, value, "submit_reflect_proposals", "rows"));
+  } else if (value.view === "settings") {
+    const workflow = decisionWorkflow(app, value, "submit_settings", "request");
+    workflow.viaChat = Boolean(app) && !workflow.save;
+    renderSettings(main, value, workflow);
   } else if (value.view === "qa-plan") {
     renderQAPlan(main, value, decisionWorkflow(app, value, "submit_qa_plan_decision", "decision"));
   } else {
@@ -257,7 +262,7 @@ function applyTheme(context = {}) {
 
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
-    if (isError || !["requirements", "qa-results", "review", "qa-plan", "reflect", "reflect-proposals"].includes(structuredContent?.view)) {
+    if (isError || !["requirements", "qa-results", "review", "qa-plan", "reflect", "reflect-proposals", "settings"].includes(structuredContent?.view)) {
       paintMessage(content?.find((item) => item.type === "text")?.text || labels.unavailable, true);
       return;
     }

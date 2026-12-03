@@ -105,6 +105,20 @@ def load(top=None):
     return result
 
 
+def sources(top=None):
+    user = read(user_path())
+    project = read(project_file(top, "settings.json")) if top else {}
+    found = {}
+    for key in sorted(set(DEFAULTS) | TEMPLATE_KEYS):
+        if top and key not in USER_ONLY and key in project and valid(key, project[key]):
+            found[key] = "project"
+        elif key not in PROJECT_ONLY and key in user and valid(key, user[key]):
+            found[key] = "user"
+        else:
+            found[key] = "default"
+    return found
+
+
 def setting_location(key, top):
     if key not in KEYS:
         raise ValueError(f"Unknown setting: {key}")

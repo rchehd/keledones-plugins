@@ -149,6 +149,32 @@ def add(text, top=None, must=False):
     return path
 
 
+def rule_body(line):
+    text = re.sub(r"^\s*[-*]\s*", "", line).strip()
+    return " ".join(re.sub(r"^MUST:\s*", "", text, flags=re.I).split())
+
+
+def replace(text, top=None, new=None, must=False):
+    if new is not None and not " ".join(new.split()):
+        raise ValueError("Rule text is empty")
+    if top:
+        migrate(top)
+        ensure_excluded(top)
+    paths = team_files(top, "rules.md") if top else [path for path in [user_path()] if path.is_file()]
+    target = " ".join(text.split())
+    for path in paths:
+        if redirected(path):
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        found = [index for index, line in enumerate(lines) if rule_body(line) == target]
+        if found:
+            replacement = [f"- {'MUST: ' if must else ''}{' '.join(new.split())}\n"] if new is not None else []
+            lines[found[0]:found[0] + 1] = replacement
+            path.write_text("".join(lines), encoding="utf-8")
+            return path
+    raise ValueError(f"No rule matches: {text}")
+
+
 def remove(text, top=None):
     if top:
         migrate(top)

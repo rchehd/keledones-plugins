@@ -207,3 +207,37 @@ test("proposals count choices, save, and saved choices stay read-only", async ({
     { project: fixture.project, snapshot: fixture.decided_snapshot })).app();
   await expect(saved.locator("wa-button.review-submit")).toHaveCount(0);
 });
+
+test("settings edit preferences, templates, rules and profiles", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_settings", { project: fixture.project, locale: "uk" })).app();
+  await expect(app.getByRole("heading", { name: "Налаштування Ready Check" })).toBeVisible();
+  const groups = app.locator("wa-details.settings-group");
+  await expect(groups).toHaveCount(6);
+  await groups.evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+  const save = app.locator("wa-button.review-submit");
+  await expect(save).toHaveAttribute("disabled");
+  await app.locator(".settings-row").filter({ hasText: "Пропонувати перевірку після задачі" }).locator("wa-switch").click();
+  await app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea").fill("Fix: <subject>");
+  const rule = app.locator(".settings-rule").filter({ hasText: "Тексти інтерфейсу проходять через t()" });
+  await rule.locator(".settings-rule-delete").click();
+  await app.getByText("Додати правило").click();
+  await app.locator(".settings-rule-additions textarea").fill("Кожен сервіс має інтерфейс");
+  await expect(app.locator(".review-pending")).toHaveText("4");
+  await save.click();
+  await expect(app.locator(".review-footer")).toContainText("Налаштування збережено.");
+  await app.locator("wa-details.settings-group").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+  await expect(app.getByText("Кожен сервіс має інтерфейс")).toBeVisible();
+  await expect(app.getByText("Тексти інтерфейсу проходять через t()")).toHaveCount(0);
+  await expect(app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea"))
+    .toHaveValue("Fix: <subject>\n");
+  const profile = app.locator(".settings-profile").filter({ hasText: "Drupal" });
+  await expect(profile.locator("wa-input.settings-application")).toHaveAttribute("label", "Папка застосунку");
+  await expect(profile.locator("wa-select.settings-runner")).toHaveAttribute("label", "Раннер");
+  await profile.locator("wa-input.settings-application").evaluate((input) => {
+    input.value = "missing-folder";
+    input.dispatchEvent(new Event("input"));
+  });
+  await expect(app.locator(".review-pending")).toHaveText("1");
+  await save.click();
+  await expect(app.locator(".review-footer")).toContainText("Не вдалося зберегти");
+});

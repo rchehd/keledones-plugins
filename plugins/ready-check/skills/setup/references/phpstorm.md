@@ -12,7 +12,8 @@ finds the running PhpStorm MCP, checks that it can resolve this Git project and 
 local `.cursor/mcp.json`. This opt-in authorizes the project-scoped Cursor configuration update. It preserves
 other MCP entries and keeps a newly configured file out of Git through the local exclude file.
 
-To complete a connection request already saved by an earlier version, append `--phpstorm-request=<request_id>`.
+To complete a connection request saved by the settings widget or an earlier version, read its `request_id` with
+`ready-check.py ui decision --project <repo> --view settings` and append `--phpstorm-request=<request_id>`.
 
 Read `registration.status` and give only the next step the result requires.
 

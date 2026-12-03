@@ -5,6 +5,7 @@ import secrets
 from pathlib import Path
 
 import settings
+import settings_view
 from fingerprint import work_fingerprint
 from project import BASE, ensure_excluded, migrate, migration_lock, redirected, toplevel, write_json
 from reports import branch_name, prepare
@@ -12,7 +13,6 @@ from reports import branch_name, prepare
 
 VIEWS = ("requirements", "qa-plan", "qa-results", "review", "settings", "reflect", "reflect-proposals")
 PROPOSAL_TYPES = ("review-item", "qa-item", "rule", "process", "ready-check-bug")
-PREFERENCES = ("browser", "remind", "captureTasks", "phpstormMcp")
 ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4",
                ".webm": "video/webm", ".txt": "text/plain", ".log": "text/plain"}
@@ -147,6 +147,9 @@ class View:
         self.kind = kind
         self.task = task
         self.ide_status = ide_status
+        self.locale = locale
+        if kind == "settings":
+            check_language_tag(locale)
         self.phpstorm_request = self.root / BASE / settings.PHPSTORM_REQUEST
         self.directory = None
         if kind == "reflect":
@@ -285,9 +288,8 @@ class View:
         if self.kind == "reflect":
             data = self.reflect_data
         elif self.kind == "settings":
-            values = settings.load(self.root)
-            data = {key: values[key] for key in PREFERENCES}
-            data["ideStatus"] = self.ide_status
+            data = settings_view.snapshot(self.root)
+            data.update(locale=self.locale, ideStatus=self.ide_status)
             pending = settings.pending_phpstorm_request(self.root) if not data["phpstormMcp"] else None
             data["phpstormPending"] = bool(pending)
             if pending:
@@ -415,7 +417,22 @@ class View:
                 write_json(path, decision, self.root)
             return decision
 
+    def apply_settings(self, request):
+        if request.get("revision") != self.current()["revision"]:
+            raise ValueError("Settings changed. Refresh the view.")
+        phpstorm = request.get("phpstorm")
+        if phpstorm not in (None, "connect", "disconnect"):
+            raise ValueError("Unsupported PhpStorm action")
+        settings_view.apply(self.root, request)
+        if phpstorm:
+            action = (dict(action="connect-phpstorm") if phpstorm == "connect" else
+                      dict(action="set", key="phpstormMcp", value=False))
+            return self.submit_settings(dict(action, revision=self.current()["revision"]))
+        return self.current()
+
     def submit_settings(self, request):
+        if request.get("action") == "apply":
+            return self.apply_settings(request)
         if request.get("action") == "connect-phpstorm":
             migrate(self.root)
             ensure_excluded(self.root)
@@ -431,7 +448,7 @@ class View:
         if request.get("revision") != current["revision"]:
             raise ValueError("Settings changed. Refresh the view.")
         key = request.get("key")
-        if request.get("action") != "set" or key not in PREFERENCES:
+        if request.get("action") != "set" or key not in settings_view.PREFERENCES:
             raise ValueError("Unsupported setting")
         value = request.get("value")
         if key == "phpstormMcp" and value is not False:
