@@ -175,7 +175,7 @@ Capture the source before inspecting code or running the static analysis that su
 Record the returned `reviewed_source` and the reviewed requirements revision with the findings in the
 report. To show a review fix offer inline, save an input such as `review.json` beside `report.md` and run:
 
-In [Comments only](../../check/references/review-mode.md), include `mode: "comments-only"` in review and QA
+In [Review only](../../check/references/review-mode.md), include `mode: "comments-only"` in review and QA
 results inputs and do not offer fixes; the widgets remain read-only.
 
 ```text

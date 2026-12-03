@@ -217,6 +217,8 @@ test("settings edit preferences, templates, rules and profiles", async ({ inspec
   const save = app.locator("wa-button.review-submit");
   await expect(save).toHaveAttribute("disabled");
   await app.locator(".settings-row").filter({ hasText: "Пропонувати перевірку після задачі" }).locator("wa-switch").click();
+  const review = app.locator(".settings-row").filter({ hasText: "Результати рев'ю" }).locator("textarea");
+  await expect(review).toHaveValue(/\*\*Static analysis\*\*/);
   await app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea").fill("Fix: <subject>");
   const rule = app.locator(".settings-rule").filter({ hasText: "Тексти інтерфейсу проходять через t()" });
   await rule.locator(".settings-rule-delete").click();

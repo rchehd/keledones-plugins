@@ -16,6 +16,11 @@ class DraftTemplateTest(RepoTest):
         pr = self.template("pr")
         self.assertEqual(pr["source"], "default")
         self.assertIn("## How to verify (QA)", pr["content"])
+        self.assertEqual(self.template("commit")["content"].strip().splitlines(), ["<Concise English subject describing the change>"])
+        review = self.template("review-feedback")["content"]
+        for heading in ("**To fix**", "**Recommendations**", "**Static analysis**", "**QA**", "**Questions**",
+                        "**Verified and working**"):
+            self.assertIn(heading, review)
 
     def test_project_native_and_user_precedence_for_both_kinds(self):
         for kind, key, native_name in (("commit", "commitTemplate", ".gitmessage"),

@@ -1,15 +1,32 @@
 # Review mode
 
-Select **Comments only** (`Лише коментарі`) when the user asks to review an existing PR/MR without asking for
-changes. The user can explicitly select it for Ready Check or standalone review; an explicit request for changes
-selects the normal fix workflow. Record the chosen mode in the report and retain it across stages and rounds.
+Ready Check runs in one of two modes, recorded in the report and kept across stages and rounds:
 
-In Comments only, inspect and substantiate blocking and advisory findings normally. End with the verdict, report
-link and the [review feedback](../../draft/SKILL.md) draft: actionable items identifying the current file and line,
-trigger, consequence and recommended correction. State uncertainty rather than inventing evidence. Do not edit code, offer fixes, show
-fix controls, commit, push or offer delivery. Do not post comments to the PR/MR without separate explicit
-authorization. A later explicit request for changes can select the normal workflow for those changes.
+- **Pre-push check** (`standard`): validates the user's own work before a push, with fix and delivery offers.
+- **Review only** (`Тільки рев'ю` / `Только ревью`, stored as `comments-only`): reviews work without changing it.
+
+Default to Review only when the target is an existing PR/MR, a named commit, or a task or branch that was not
+changed in this conversation, for example "review PR 42", "check the last commit", "проверь коммит" or a task
+number with "проверь" and no change in this session. Default to Pre-push check after a task changed here or when
+the user asks whether it is ready to push. The [check offer](check-offer.md) states the mode; an explicit request
+for changes selects Pre-push check for those changes.
+
+## Review only
+
+- Run the selected stages fully. Static `FAIL`, review `FAIL` and QA `FAIL` are findings, not stops: record them
+  with their IDs and continue to the remaining selected stages. A QA plan still needs the user's approval. Stop a
+  stage only when it cannot run, and report that stage as `INCOMPLETE` with the reason.
+- Inspect and substantiate blocking and advisory findings normally. State uncertainty rather than inventing
+  evidence.
+- Do not edit code, offer fixes, show fix controls, commit, push or offer delivery. This applies equally to
+  blocking findings and advisory notes and takes precedence over fix and delivery offers elsewhere in the skills.
+- Keep the report's verdict line as the check result (`BLOCKED` with any blocking finding, otherwise the usual
+  verdict). In chat and in the review results, use the review verdict instead: **Returning for changes** with any
+  blocking finding, otherwise **No issues found**, in the chat's language.
+- End with the verdict, report link and the [review results](../../draft/SKILL.md) draft from the effective
+  `review-feedback` template, then ask once in the user's language (native question tool or chat): **Post as a
+  PR/MR comment** when a PR/MR and an authorized integration exist, and **Done**. Post only after the user picks
+  it, to the stated PR/MR, and return the comment link.
 
 When preparing review or QA-results widget input in this mode set `mode` to `comments-only`; otherwise omit it or
-use `standard`. The server and widget keep decisions read-only in this mode. This rule applies equally to
-blocking findings and advisory notes and takes precedence over fix and delivery offers elsewhere in the skills.
+use `standard`. The server and widget keep decisions read-only in this mode.

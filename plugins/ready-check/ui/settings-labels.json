@@ -50,7 +50,7 @@
       "commitTemplate": "Commit message",
       "pullRequestTemplate": "PR/MR description",
       "taskCommentTemplate": "Task comment",
-      "reviewFeedbackTemplate": "Review feedback"
+      "reviewFeedbackTemplate": "Review results"
     },
     "templateHint": "Template text. The widget saves it to a file in this project.",
     "useDefault": "Use default",
@@ -148,7 +148,7 @@
       "commitTemplate": "Повідомлення коміту",
       "pullRequestTemplate": "Опис PR/MR",
       "taskCommentTemplate": "Коментар до задачі",
-      "reviewFeedbackTemplate": "Фідбек рев'ю"
+      "reviewFeedbackTemplate": "Результати рев'ю"
     },
     "templateHint": "Текст шаблону. Віджет збереже його у файл цього проєкту.",
     "useDefault": "Типовий",
@@ -246,7 +246,7 @@
       "commitTemplate": "Сообщение коммита",
       "pullRequestTemplate": "Описание PR/MR",
       "taskCommentTemplate": "Комментарий к задаче",
-      "reviewFeedbackTemplate": "Фидбек ревью"
+      "reviewFeedbackTemplate": "Результаты ревью"
     },
     "templateHint": "Текст шаблона. Виджет сохранит его в файл этого проекта.",
     "useDefault": "Стандартный",

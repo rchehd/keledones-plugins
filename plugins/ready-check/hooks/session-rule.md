@@ -7,10 +7,10 @@ Write Ready Check reports, QA plans and handoffs in the language of the current 
 ask which language to use before writing. Translate visible headings, labels and statuses. Keep technical
 IDs and the report's hidden metadata keys stable. Write commit messages, PR/MR text and contributions in English.
 
-When the user asks for a commit message, PR/MR description, task comment or review feedback, follow the `draft`
+When the user asks for a commit message, PR/MR description, task comment or review results, follow the `draft`
 skill at any point and return the text in chat. For its layout run `{template_command} commit --project <repo>`,
 `{template_command} pr --project <repo>`, `{template_command} task-comment --project <repo>{comment_option}`, or
-`{template_command} review-feedback --project <repo>` (task comments and review feedback use the current chat's
+`{template_command} review-feedback --project <repo>` (task comments and review results use the current chat's
 language); if it reports an error, show the cause. A draft request does not
 start validation, does not count as a task that changes this project and does not authorize publication: end with
 the drafted text, without a Ready Check offer. When preparing an authorized commit, also write its message from
@@ -23,7 +23,8 @@ If the user declines, do not run it or ask again for the same task. If the user 
 session, run `{offers_off}` once and make no more unprompted offers in this conversation. Reuse a selection
 already made for this task; respect an instruction to skip.
 When the user asks to check before pushing, validate the changes or confirm the task is ready to push, merge or
-open a PR, make the same offer instead of starting a check on your own.
+open a PR, make the same offer instead of starting a check on your own. A request to review or check a commit,
+PR/MR or task with Ready Check runs it in Review only mode unless the user asks for a pre-push check.
 When accepted, run the `check` skill ({check}) in this conversation, reusing the known task, scope and
 requirements. Validation consent is not approval of an unseen QA plan, and a partial run cannot establish
 readiness to push. On "retest", "check again" or "re-run the check", continue the same report's next round.
