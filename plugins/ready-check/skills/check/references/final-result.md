@@ -1,7 +1,7 @@
 # Final verdict and PR/MR delivery
 
-The shared [Comments only mode](review-mode.md) ends with the verdict, report and draft comments and skips both
-blocking and advisory fix offers and all delivery offers in this document.
+The shared [Review only mode](review-mode.md) ends with the review verdict, report and review results and skips
+both blocking and advisory fix offers and all delivery offers in this document.
 
 Use the same report and current scope as `check`. Read the actual diff, including new files, deletions and
 renames, to describe the delivered change. A task description, inferred implementation or planned scenario cannot

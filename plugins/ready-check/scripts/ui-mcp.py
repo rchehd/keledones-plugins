@@ -66,7 +66,7 @@ def tool(name, description, fields, metadata):
 
 
 def media_tool(metadata):
-    media = tool(MEDIA_TOOL, "Load image or video evidence for the open QA report.", ["handle", "path"], metadata)
+    media = tool(MEDIA_TOOL, "Load image, video or text evidence for the open QA report.", ["handle", "path"], metadata)
     media["inputSchema"]["properties"].update({field: {"type": "string"} for field in ("project", "task", "revision")})
     return media
 
@@ -320,6 +320,11 @@ class ReportServer:
             path, mime = View(report["project"], report["task"], "qa-results").artifact(name, report["revision"])
         else:
             raise ValueError("Open the current QA report again to view its evidence.")
+        if mime == "text/plain":
+            with path.open("rb") as source:
+                data = source.read(TEXT_PREVIEW_LIMIT + 1)
+            return dict(mimeType=mime, blob=base64.b64encode(data[:TEXT_PREVIEW_LIMIT]).decode("ascii"),
+                        truncated=len(data) > TEXT_PREVIEW_LIMIT)
         if not mime.startswith(("image/", "video/")):
             raise ValueError("Open the local report to view this evidence.")
         blob = encoded(path, MEDIA_LIMIT)

@@ -141,6 +141,21 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertTrue(previews["evidence/trace.log"]["truncated"])
         self.assertEqual(len(base64.b64decode(previews["evidence/trace.log"]["blob"])), module.TEXT_PREVIEW_LIMIT)
 
+    def test_widget_loads_text_evidence_without_a_live_session(self):
+        spec = importlib.util.spec_from_file_location("text_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        evidence = self.directory / "evidence"
+        evidence.mkdir()
+        (evidence / "run.log").write_bytes(b"$ cli --help\n" + b"x" * module.TEXT_PREVIEW_LIMIT)
+        _, state = self.prepare("qa-results", dict(round=1, scenarios=[dict(id="QA-001", artifacts=[
+            dict(path="evidence/run.log")])]))
+        report = dict(project=str(self.project), task=self.task, revision=state["revision"])
+        media = module.ReportServer().media("gone", "evidence/run.log", report)
+        self.assertEqual(media["mimeType"], "text/plain")
+        self.assertTrue(media["truncated"])
+        self.assertTrue(base64.b64decode(media["blob"]).startswith(b"$ cli --help"))
+
     def test_plan_requires_current_revision_required_cases_and_explicit_recording(self):
         view, snapshot = self.prepare("qa-plan", self.plan())
         revision = snapshot["revision"]

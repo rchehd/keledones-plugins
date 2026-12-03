@@ -210,12 +210,13 @@ applies and current evidence covers every acceptance condition.
 
 A QA blocker leaves the QA TODO open. After a fix repeat selected statics, revisit selected review paths and rerun
 failed and related QA cases. Changes to runtime preparation or criteria invalidate affected results even without a
-new diff. Only a current successful QA gate proceeds to the final result.
+new diff. Only a current successful QA gate proceeds to the final result, except in
+[Review only](references/review-mode.md), where QA failures are findings for the review results.
 
 ## 8. Produce the verdict and offer delivery
 
-Apply the shared [review mode](references/review-mode.md) before any fix or delivery offer. In Comments only,
-finish with the verdict, report and actionable draft comments instead of any fix or delivery offer.
+Apply the shared [review mode](references/review-mode.md) before any fix or delivery offer. In Review only,
+finish with the review verdict, report and review results instead of any fix or delivery offer.
 
 Follow [final result guidance](references/final-result.md) for readiness checks, verdicts, delivery and the task
 comment. For any completed QA round, present the current QA results widget before the verdict, including after
@@ -228,12 +229,12 @@ changes again. If authorized delivery commits the same verified contents, record
 that equivalence is confirmed.
 
 When an earlier stage blocks, save and report `BLOCKED` or `INCOMPLETE` with its next action instead of running
-later stages, keep their TODO items open (a paused run is not complete), and for a confirmed blocker make the fix
+later stages (in [Review only](references/review-mode.md) record the findings and continue instead), keep their TODO items open (a paused run is not complete), and for a confirmed blocker make the fix
 offer below.
 
 ## Fix offer
 
-Skip this section in [Comments only](references/review-mode.md).
+Skip this section in [Review only](references/review-mode.md).
 
 When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report.
 For a review fix offer, prepare and call `show_review_report` first, looking it up first when MCP tools load on demand.
@@ -254,8 +255,8 @@ the finding IDs and ask once, in the user's language, how to proceed:
 2. **Fix with a subagent:** only when the client can start subagents. Give it a self-contained brief: finding IDs
    with file, line, cause and expected behavior, the RCs and the limits below. Inspect its diff before rechecking.
 3. **I will fix it myself:** wait until the user says they fixed it or asks to retest.
-4. **Write feedback for the task:** for a task returned to its author. Make no edits; draft the
-   [review feedback](../draft/SKILL.md) from the current findings and QA results, record in Decisions that the
+4. **Write review results for the task:** for a task returned to its author. Make no edits; draft the
+   [review results](../draft/SKILL.md) from the current findings and QA results, record in Decisions that the
    task was returned with feedback, and end the round. A later "retest" starts the next round.
 
 Let the user select fixes or give a reason for a false positive, accepted risk or out-of-scope finding. Record

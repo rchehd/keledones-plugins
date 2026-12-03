@@ -71,7 +71,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `commitTemplate` | Path to a UTF-8 commit message template | user, project |
 | `pullRequestTemplate` | Path to a UTF-8 PR body template | user, project |
 | `taskCommentTemplate` | Path to a UTF-8 Markdown template for task-comment drafts | user, project |
-| `reviewFeedbackTemplate` | Path to a UTF-8 Markdown template for review feedback on a task | user, project |
+| `reviewFeedbackTemplate` | Path to a UTF-8 Markdown template for review results on a task | user, project |
 | `profiles` | confirmed selections as a JSON array of objects with `profile`, `runner`, `application` keys | project |
 | `profile`, `runner`, `application` | legacy single selection | project |
 
@@ -114,8 +114,9 @@ session hook passes the configured path to the draft command. Use an absolute pa
 root. In any client, use `config set taskCommentTemplate <path>` for a user-wide override or add `--project .`
 for a project override. The comment uses the current chat's language.
 
-Review feedback returns a checked task to its author. Ready Check selects the project override, the user-wide
-override, then the bundled template, and writes it in the current chat's language.
+Review results return a reviewed task to its author; Review only mode ends with them. Ready Check selects the
+project override, the user-wide override, then the bundled template, and writes them in the current chat's
+language.
 
 ## Coding rules
 
