@@ -25,7 +25,7 @@ OPTIONAL_LABELS = {
                             "viaChat", "approveInChat", "preparingChat"},
     "requirements-labels.json": {"undecided"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
-                           "fixAll", "reasonMissing"},
+                           "fixAll", "reasonMissing", "results", "copy", "copied"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
                        "decisions.reasonMissing"},
 }
@@ -36,7 +36,8 @@ VIEW_FIELDS = {
     "requirements": ("criteria", "requirements_revision", "labels"),
     "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter", "labels"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment", "mode"),
-    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode"),
+    "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode", "verdict",
+               "results"),
     "reflect-proposals": ("proposals", "snapshot", "labels"),
 }
 ROW_FIELDS = {
@@ -227,6 +228,11 @@ class View:
                 raise ValueError("The findings need the source snapshot captured before inspection.")
             if not positive_number(data.get("requirements_revision")):
                 raise ValueError("The findings need the requirements revision reviewed.")
+            for key in ("verdict", "results"):
+                if key in data and (not isinstance(data[key], str) or not data[key].strip() or len(data[key]) > 20000):
+                    raise ValueError("Review verdict and results must be non-empty text")
+            if "results" in data and data.get("mode") != "comments-only":
+                raise ValueError("Review results belong to Review only mode")
         else:
             indexed(data.get("scenarios"), r"QA-\d{3,}")
         if self.kind == "qa-plan":

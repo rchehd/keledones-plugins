@@ -25,6 +25,13 @@
         "offer": "Offer",
         "off": "Off"
       },
+      "qaVideo": {
+        "label": "QA video",
+        "hint": "For browser scenarios: which recordings are kept.",
+        "failures-and-marked": "Failures and marked",
+        "failures": "Failures only",
+        "marked": "Marked only"
+      },
       "install": {
         "label": "Checker installation",
         "hint": "For all projects.",
@@ -123,6 +130,13 @@
         "offer": "Пропонувати",
         "off": "Вимкнено"
       },
+      "qaVideo": {
+        "label": "Запис відео QA",
+        "hint": "Для браузерних сценаріїв: які записи зберігати.",
+        "failures-and-marked": "Падіння й відмічені",
+        "failures": "Тільки падіння",
+        "marked": "Тільки відмічені"
+      },
       "install": {
         "label": "Встановлення перевірок",
         "hint": "Для всіх проєктів.",
@@ -220,6 +234,13 @@
         "always": "Всегда",
         "offer": "Предлагать",
         "off": "Выключено"
+      },
+      "qaVideo": {
+        "label": "Запись видео QA",
+        "hint": "Для браузерных сценариев: какие записи сохранять.",
+        "failures-and-marked": "Падения и отмеченные",
+        "failures": "Только падения",
+        "marked": "Только отмеченные"
       },
       "install": {
         "label": "Установка проверок",

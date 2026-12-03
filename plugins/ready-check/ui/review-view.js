@@ -136,6 +136,18 @@ function handoff(saved, words) {
   return `${words.handoff}\nTask: ${saved.task}\nRound: ${saved.round}\nReview revision: ${saved.revision}\nFix: ${fixes.join(", ") || "—"}`;
 }
 
+function reviewResults(text, words) {
+  const section = node("section", undefined, "review-results");
+  const head = node("div", undefined, "review-results-head");
+  const copy = node("wa-copy-button", undefined, "review-results-copy");
+  copy.setAttribute("value", text);
+  copy.setAttribute("copy-label", words.copy);
+  copy.setAttribute("success-label", words.copied);
+  head.append(node("h2", words.results), copy);
+  section.append(head, node("pre", text, "review-results-text"));
+  return section;
+}
+
 export function renderReview(container, value, workflow) {
   const { data } = value;
   const words = viewWords(translations, data);
@@ -144,6 +156,7 @@ export function renderReview(container, value, workflow) {
   const title = node("div", undefined, "review-heading");
   title.append(node("h1", data.title || words.title));
   if (data.status) title.append(status(words.statuses[data.status] || data.status, data.status));
+  if (data.verdict) title.append(node("strong", data.verdict, "review-verdict"));
   header.append(title, node("p", `${words.round} ${data.round} · ${words.findings} ${data.findings.length}`, "review-meta-line"));
   panel.append(header);
   const overview = metadata(data, words);
@@ -169,6 +182,7 @@ export function renderReview(container, value, workflow) {
   findings.append(...rows.map(({ card }) => card));
   if (overview.childElementCount) findings.append(overview);
   panel.append(findings);
+  if (data.mode === "comments-only" && data.results) panel.append(reviewResults(data.results, words));
   panel.append(footer);
   container.append(panel);
 

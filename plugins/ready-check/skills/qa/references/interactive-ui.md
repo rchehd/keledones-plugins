@@ -176,7 +176,8 @@ Record the returned `reviewed_source` and the reviewed requirements revision wit
 report. To show a review fix offer inline, save an input such as `review.json` beside `report.md` and run:
 
 In [Review only](../../check/references/review-mode.md), include `mode: "comments-only"` in review and QA
-results inputs and do not offer fixes; the widgets remain read-only.
+results inputs and do not offer fixes; the widgets remain read-only. The final review input also carries
+`verdict` and `results` (the review results text), which the widget shows with a copy button.
 
 ```text
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view review --input review.json

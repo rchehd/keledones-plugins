@@ -45,6 +45,8 @@ SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat
                 "Reply in one line with the review status and this report link, then wait for the user.")
 SHOWN_COMMENTS = ("The widget is read-only. Present the verdict, report link and actionable draft comments in chat; "
                   "do not offer fixes or post comments without separate authorization.")
+SHOWN_RESULTS = ("The widget shows the findings, the review verdict and the review results with a copy button. Reply in one "
+                 "line with the review verdict and this report link; do not repeat the results.")
 SHOWN_PLAN = ("The widget shows the plan. Do not repeat the scenarios in chat unless the user says the widget is not "
               "visible. Ask in one line to approve or request changes in the widget or chat, link the Markdown plan "
               "and wait for an explicit decision.")
@@ -197,7 +199,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         title = markdown_text(current["data"].get("title") or "Code review")
-        guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_REVIEW
+        mode = current["data"].get("mode")
+        guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
         return result(f"{title}\n\n[report.md]({report})\n\n{guidance}",
                       dict(current, handle=handle, decision=decision))
 

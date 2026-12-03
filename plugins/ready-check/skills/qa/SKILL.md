@@ -103,11 +103,15 @@ its action budget; name another available browser or device tool, or a user-guid
 allowed fallback when it can exercise the target. Desktop cases identify the build, OS, window and interaction
 method.
 
-Name the evidence that confirms each expected result. Propose video where timing or interaction matters, for a
-hard-to-reproduce failure, or for a requested demo: IDs, capture method, and whether to keep it on failure only,
-as planned evidence on any outcome, or as required proof. Approved capture starts on the first attempt; record
-only with explicit approval for those IDs. Check automatic capture (including Playwright Test tracing) and
-uploads in the runner settings before presenting the plan. Retention and handoff: [QA evidence](references/evidence.md).
+Name the evidence that confirms each expected result. Apply the `qaVideo` setting
+(`scripts/ready-check.py config get qaVideo --project <repo>`) to browser scenarios: `failures-and-marked`
+(default) captures every one and keeps a clip when the scenario fails or is marked for video; `failures` captures
+every one and keeps failed clips only; `marked` captures marked scenarios only. Mark a scenario for video where
+timing or interaction matters, for a hard-to-reproduce failure, or for a requested demo: IDs, capture method, and
+whether its clip is planned evidence on any outcome or required proof. State the policy in the plan. Approved
+capture starts on the first attempt; record only with explicit approval for those IDs. Check automatic capture
+(including Playwright Test tracing) and uploads in the runner settings before presenting the plan. Retention and
+handoff: [QA evidence](references/evidence.md).
 
 Resolve blockers and plan-changing choices before asking for approval. For interactive web scenarios with browser
 mode `ask` and no prior choice, offer **Background Playwright** and **Visible Playwright** with the native

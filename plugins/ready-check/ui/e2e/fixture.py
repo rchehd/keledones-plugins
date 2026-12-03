@@ -260,7 +260,9 @@ comments = prepare(project, "widget test comments only")
 comments_folder = Path(comments["directory"])
 (comments_folder / "report.md").write_text("# Report\n\nRound: 1\nVerdict: BLOCKED\n"
                                            "Requirements revision: 1\n", encoding="utf-8")
-review_only = dict(views(project, comments["task_id"], evidence, False)["review"], mode="comments-only")
+review_only = dict(views(project, comments["task_id"], evidence, False)["review"], mode="comments-only",
+                   verdict="Повертаю на доопрацювання",
+                   results="**Виправити**\n\n1. **Оновлення падає на порожніх налаштуваннях (блокує).** Додати перевірку.")
 (comments_folder / "review.json").write_text(json.dumps(review_only, ensure_ascii=False), encoding="utf-8")
 View(project, comments["task_id"], "review").prepare("review.json")
 

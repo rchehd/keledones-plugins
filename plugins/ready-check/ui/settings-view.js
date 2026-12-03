@@ -2,7 +2,8 @@ import translations from "./settings-labels.json";
 import { button, node, radioChoices, showHandoff, viewWords } from "./decision-ui.js";
 import { icon } from "./icons.js";
 
-const CHOICES = { browser: ["ask", "visible", "background"], qaQuestions: ["always", "offer", "off"] };
+const CHOICES = { browser: ["ask", "visible", "background"], qaQuestions: ["always", "offer", "off"],
+  qaVideo: ["failures-and-marked", "failures", "marked"] };
 const SWITCHES = ["remind", "captureTasks"];
 
 function settingRow(label, hint, control, kind = "") {

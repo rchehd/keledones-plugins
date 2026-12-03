@@ -56,6 +56,10 @@ test("comments only review hides the fix controls", async ({ inspector }) => {
   const review = await inspector.renderTool("show_review_report", forTask(fixture.comments_task));
   await expect(review.app().getByText("Оновлення падає на порожніх налаштуваннях форми")).toBeVisible();
   await expect(review.app().getByText("Виправити вибране")).toHaveCount(0);
+  await expect(review.app().getByText("Повертаю на доопрацювання")).toBeVisible();
+  await expect(review.app().getByRole("heading", { name: "Результати рев'ю" })).toBeVisible();
+  await expect(review.app().locator(".review-results-text")).toContainText("Додати перевірку");
+  await expect(review.app().locator("wa-copy-button.review-results-copy")).toHaveCount(1);
 });
 
 const openAll = (app) => app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
@@ -217,6 +221,8 @@ test("settings edit preferences, templates, rules and profiles", async ({ inspec
   const save = app.locator("wa-button.review-submit");
   await expect(save).toHaveAttribute("disabled");
   await app.locator(".settings-row").filter({ hasText: "Пропонувати перевірку після задачі" }).locator("wa-switch").click();
+  const video = app.locator(".settings-row").filter({ hasText: "Запис відео QA" });
+  await expect(video.getByRole("radio", { name: "Падіння й відмічені" })).toBeChecked();
   const review = app.locator(".settings-row").filter({ hasText: "Результати рев'ю" }).locator("textarea");
   await expect(review).toHaveValue(/\*\*Static analysis\*\*/);
   await app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea").fill("Fix: <subject>");

@@ -66,6 +66,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `install` | `ask` (default), `auto`, `never` | user |
 | `captureTasks` | `true` (default), `false` | user, project |
 | `qaQuestions` | `always` (default), `offer` (ask once per task), `off` | user, project |
+| `qaVideo` | `failures-and-marked` (default: record browser scenarios, keep failed and marked clips), `failures` (keep failed clips only), `marked` (record marked scenarios only) | user, project |
 | `remind` | `true` (default), `false` | user, project |
 | `artifactLanguage` | Retained for compatibility with older configurations. Current report skills choose the language in chat. | user, project |
 | `commitTemplate` | Path to a UTF-8 commit message template | user, project |

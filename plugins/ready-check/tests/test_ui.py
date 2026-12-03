@@ -115,6 +115,12 @@ class InteractiveViewTest(unittest.TestCase):
         view, snapshot = self.prepare("review", review)
         with self.assertRaisesRegex(ValueError, "Comments-only"):
             view.submit(dict(action="triage", revision=snapshot["revision"], rows=[dict(id="F-001", action="fix")]))
+        _, final = self.prepare("review", dict(review, verdict="Returning for changes", results="**To fix**\n1. Item"))
+        self.assertEqual(final["data"]["results"], "**To fix**\n1. Item")
+        with self.assertRaisesRegex(ValueError, "Review only mode"):
+            self.prepare("review", dict(review, mode="standard", results="Text"))
+        with self.assertRaisesRegex(ValueError, "non-empty text"):
+            self.prepare("review", dict(review, results=" "))
         qa, state = self.prepare("qa-results", dict(round=1, mode="comments-only",
                                      scenarios=[dict(id="QA-001", status="FAIL")]))
         with self.assertRaisesRegex(ValueError, "Comments-only"):
@@ -507,13 +513,15 @@ class InteractiveViewTest(unittest.TestCase):
         server = module.ReportServer()
         shown = server.show_settings(dict(project=str(self.project), locale="uk"))["structuredContent"]
         self.assertEqual(shown["data"]["templates"]["commitTemplate"]["source"], "default")
+        self.assertEqual(shown["data"]["qaVideo"], "failures-and-marked")
         self.assertIn("drupal", [option["id"] for option in shown["data"]["profileOptions"]])
         submit = lambda request: server.submit_settings(dict(handle=shown["handle"], request=request))["structuredContent"]
-        saved = submit(dict(changes=[dict(key="browser", value="background")],
+        saved = submit(dict(changes=[dict(key="browser", value="background"), dict(key="qaVideo", value="marked")],
                             templates=[dict(key="commitTemplate", content="<Subject>")],
                             rules=[dict(action="add", new="Use t() for text", must=True)],
                             profiles=[dict(profile="drupal", runner="ddev", application=".")]))["data"]
         self.assertEqual((saved["browser"], saved["sources"]["browser"]), ("background", "project"))
+        self.assertEqual((saved["qaVideo"], saved["sources"]["qaVideo"]), ("marked", "project"))
         self.assertEqual(saved["templates"]["commitTemplate"], dict(source="project", content="<Subject>\n"))
         self.assertEqual((self.project / ".ai/ready-check/templates/commit-message.txt").read_text(encoding="utf-8"),
                          "<Subject>\n")
