@@ -25,7 +25,7 @@ OPTIONAL_LABELS = {
                             "viaChat", "approveInChat", "preparingChat"},
     "requirements-labels.json": {"undecided"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
-                           "fixAll", "reasonMissing", "results", "copy", "copied"},
+                           "fixAll", "reasonMissing", "results"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
                        "decisions.reasonMissing"},
 }

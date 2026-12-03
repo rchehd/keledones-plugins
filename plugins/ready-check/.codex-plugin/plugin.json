@@ -32,6 +32,13 @@
       "args": [
         "${PLUGIN_ROOT}/scripts/mcp.mjs"
       ]
+    },
+    "ready-playwright-background": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/mcp.mjs",
+        "--headless"
+      ]
     }
   }
 }

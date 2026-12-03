@@ -37,6 +37,8 @@ test("review and QA results render current content", async ({ inspector }) => {
   const qa = await inspector.renderTool("show_qa_report", forTask());
   await expect(qa.app().getByText("Очікуваний результат", { exact: true }).first()).toBeVisible();
   await expect(qa.app().getByText("Фактичний результат", { exact: true }).first()).toBeVisible();
+  await qa.app().locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+  await expect(qa.app().locator(".copy-wrap > .copy-control").first()).toBeAttached();
 });
 
 test("QA evidence exposes the captured console output", async ({ inspector }) => {
@@ -59,7 +61,9 @@ test("comments only review hides the fix controls", async ({ inspector }) => {
   await expect(review.app().getByText("Повертаю на доопрацювання")).toBeVisible();
   await expect(review.app().getByRole("heading", { name: "Результати рев'ю" })).toBeVisible();
   await expect(review.app().locator(".review-results-text")).toContainText("Додати перевірку");
-  await expect(review.app().locator("wa-copy-button.review-results-copy")).toHaveCount(1);
+  const copy = review.app().locator("wa-button.review-results-copy");
+  await copy.click();
+  await expect(copy).toHaveAttribute("title", /Скопійовано|Ctrl\+C/);
 });
 
 const openAll = (app) => app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));

@@ -19,6 +19,13 @@
       "args": [
         "${CURSOR_PLUGIN_ROOT}/scripts/mcp.mjs"
       ]
+    },
+    "ready-playwright-background": {
+      "command": "node",
+      "args": [
+        "${CURSOR_PLUGIN_ROOT}/scripts/mcp.mjs",
+        "--headless"
+      ]
     }
   },
   "variables": {

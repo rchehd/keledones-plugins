@@ -1,4 +1,5 @@
 import translations from "./proposals-labels.json";
+import { withCopy } from "./copy.js";
 import { button, node, showHandoff, viewWords } from "./decision-ui.js";
 
 function choice(text, change) {
@@ -25,7 +26,7 @@ function proposal(row, index, words, editable, saved, changed) {
   }
   if (row.text) {
     card.append(node("p", [words.item, row.target].filter(Boolean).join(" · "), "review-meta-line"));
-    card.append(node("pre", row.text, "review-proposal-text"));
+    card.append(withCopy(node("pre", row.text, "review-proposal-text")));
   }
   const state = { id: row.id, local: null, pr: false };
   const controls = node("fieldset", undefined, "review-decision review-proposal-actions");

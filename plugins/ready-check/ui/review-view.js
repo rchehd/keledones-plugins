@@ -1,5 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
+import { copyButton, withCopy } from "./copy.js";
 import { button, node, pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
@@ -87,13 +88,12 @@ function finding(row, words, editable, changed, saved) {
   const context = node("p", [words.severity[level], row.source].filter(Boolean).join(" · "), "review-meta-line");
   if (row.file) {
     const location = row.file + (row.line ? `:${row.line}` : "");
-    const copy = node("wa-copy-button", undefined, "review-copy");
-    copy.setAttribute("value", location);
-    context.append(" · ", node("code", location), " ", copy);
+    const code = node("code", location);
+    context.append(" · ", code, " ", copyButton(code, () => location));
   }
   technical.append(context);
   if (typeof row.snippet === "string" && row.snippet.trim()) {
-    technical.append(node("h3", words.snippet), reviewCode(row.snippet, row.file, words));
+    technical.append(node("h3", words.snippet), withCopy(reviewCode(row.snippet, row.file, words), () => row.snippet));
   }
   body.append(technical);
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));
@@ -139,12 +139,11 @@ function handoff(saved, words) {
 function reviewResults(text, words) {
   const section = node("section", undefined, "review-results");
   const head = node("div", undefined, "review-results-head");
-  const copy = node("wa-copy-button", undefined, "review-results-copy");
-  copy.setAttribute("value", text);
-  copy.setAttribute("copy-label", words.copy);
-  copy.setAttribute("success-label", words.copied);
+  const body = node("pre", text, "review-results-text");
+  const copy = copyButton(body, () => text);
+  copy.classList.add("review-results-copy");
   head.append(node("h2", words.results), copy);
-  section.append(head, node("pre", text, "review-results-text"));
+  section.append(head, body);
   return section;
 }
 

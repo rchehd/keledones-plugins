@@ -1,4 +1,5 @@
 import { icon } from "./icons.js";
+import { withCopy } from "./copy.js";
 import { pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
 
 const outcomes = {
@@ -264,7 +265,7 @@ function assetCard(asset, context) {
   if (isText) {
     const excerpt = element("pre", context.labels.presentation.loadingMedia, "qa-log");
     const status = element("p", "", "qa-note");
-    figure.append(excerpt, status);
+    figure.append(withCopy(excerpt), status);
     context.loadMedia(asset).then(async (source) => {
       let bytes;
       let truncated = source.truncated;
@@ -503,7 +504,7 @@ function scenario(result, context, triage) {
     technical.append(element("h3", words.steps), element("p", result.steps));
   }
   if (typeof result.log === "string" && result.log.trim()) {
-    technical.append(element("h3", words.log), terminal(element("pre", undefined, "qa-log"), result.log));
+    technical.append(element("h3", words.log), withCopy(terminal(element("pre", undefined, "qa-log"), result.log), () => result.log));
   }
   if (result.location && context.localAssetUrl) technical.append(element("code", result.location, "qa-location"));
   if (technical.childElementCount) body.append(technicalDetails(words.technicalDetails, technical));

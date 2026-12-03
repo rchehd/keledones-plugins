@@ -245,9 +245,11 @@ explicit config for a browser or viewport that differs from the CLI defaults. Us
 background mode and a headed window in visible mode. The bundled Playwright MCP also supports visible mode.
 The locked versions share one Playwright/browser revision; package validation rejects mismatched revisions.
 
-The plugin declares the MCP server `ready-playwright` for every client (`.mcp.json` for Claude Code,
-`mcpServers` in the Cursor and Codex manifests). The client starts `node <plugin>/scripts/mcp.mjs`, which runs
-`scripts/ready-check.py mcp` with `python3` or `python`. The server is headed, uses the installed bundle and an
+The plugin declares the MCP servers `ready-playwright` and `ready-playwright-background` for every client
+(`.mcp.json` for Claude Code, `mcpServers` in the Cursor and Codex manifests). The client starts
+`node <plugin>/scripts/mcp.mjs`, which runs `scripts/ready-check.py mcp` with `python3` or `python`.
+`ready-playwright` is headed when a display is available; `ready-playwright-background` passes `--headless`, so
+background QA never opens a window. Both use the installed bundle and an
 isolated context, and writes artifacts to the git-excluded `.ai/ready-check/tmp/playwright-mcp/`. Without
 installed tools it exits with a message naming the install command. For diagnostics:
 

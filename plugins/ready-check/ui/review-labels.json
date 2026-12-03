@@ -53,9 +53,7 @@
       "low": "Low",
       "other": "Unrated"
     },
-    "results": "Review results",
-    "copy": "Copy",
-    "copied": "Copied"
+    "results": "Review results"
   },
   "uk": {
     "round": "Раунд",
@@ -111,9 +109,7 @@
       "low": "Низька",
       "other": "Без оцінки"
     },
-    "results": "Результати рев'ю",
-    "copy": "Скопіювати",
-    "copied": "Скопійовано"
+    "results": "Результати рев'ю"
   },
   "ru": {
     "round": "Раунд",
@@ -169,8 +165,6 @@
       "low": "Низкая",
       "other": "Без оценки"
     },
-    "results": "Результаты ревью",
-    "copy": "Скопировать",
-    "copied": "Скопировано"
+    "results": "Результаты ревью"
   }
 }
