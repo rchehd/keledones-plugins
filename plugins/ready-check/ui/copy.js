@@ -65,9 +65,10 @@ export function copyButton(target, text = () => target.textContent) {
   return control;
 }
 
-export function withCopy(target, text) {
-  const wrap = document.createElement("div");
-  wrap.className = "copy-wrap";
-  wrap.append(target, copyButton(target, text));
-  return wrap;
+// A block heading with the copy control at its end, placed above the copied block.
+export function copyHeading(heading, target, text) {
+  const row = document.createElement("div");
+  row.className = "copy-heading";
+  row.append(heading, copyButton(target, text));
+  return row;
 }

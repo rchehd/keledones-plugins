@@ -69,6 +69,11 @@ class InteractiveViewTest(unittest.TestCase):
                         dict(rows=[], additions=["  "])):
             with self.assertRaises(ValueError):
                 view.submit(dict(accept, **changes))
+        with self.assertRaisesRegex(ValueError, "Change the requirement text"):
+            view.submit(dict(accept, rows=[dict(id="RC-001", action="edit", title="Save a record",
+                                                expected="The record is visible.")]))
+        with self.assertRaises(ValueError):
+            view.submit(dict(accept, rows=[dict(id="RC-001", action="edit", title=" ")]))
         partial = dict(accept, rows=[dict(id="RC-002", action="reject", reason="Please clarify")])
         saved = view.submit(partial)
         self.assertEqual(saved, view.submit(partial))
@@ -161,6 +166,18 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertEqual(media["mimeType"], "text/plain")
         self.assertTrue(media["truncated"])
         self.assertTrue(base64.b64decode(media["blob"]).startswith(b"$ cli --help"))
+
+    def test_requirement_edit_and_plan_scenario_edits_are_saved(self):
+        data = dict(round=1, requirements_revision=1, criteria=[
+            dict(id="RC-001", title="Save a record", clarity="DEFINED", expected="The record is visible.")])
+        view, snapshot = self.prepare("requirements", data)
+        saved = view.submit(dict(action="decide", revision=snapshot["revision"], additions=[], rows=[
+            dict(id="RC-001", action="edit", title="Save a draft record", expected="The draft is listed.")]))
+        self.assertEqual(saved["rows"], [dict(id="RC-001", action="edit", reason="", title="Save a draft record",
+                                              expected="The draft is listed.")])
+        plan, state = self.prepare("qa-plan", self.plan())
+        revised = plan.submit(dict(action="revise", revision=state["revision"], edits={"QA-001": "Check as an editor"}))
+        self.assertEqual(revised["edits"], {"QA-001": "Check as an editor"})
 
     def test_plan_requires_current_revision_required_cases_and_explicit_recording(self):
         view, snapshot = self.prepare("qa-plan", self.plan())

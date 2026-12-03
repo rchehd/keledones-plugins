@@ -1,6 +1,6 @@
 import translations from "./review-labels.json";
 import { reviewCode } from "./review-code.js";
-import { copyButton, withCopy } from "./copy.js";
+import { copyButton, copyHeading } from "./copy.js";
 import { button, node, pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, viewWords } from "./decision-ui.js";
 
 const severities = ["critical", "high", "medium", "low", "other"];
@@ -93,7 +93,8 @@ function finding(row, words, editable, changed, saved) {
   }
   technical.append(context);
   if (typeof row.snippet === "string" && row.snippet.trim()) {
-    technical.append(node("h3", words.snippet), withCopy(reviewCode(row.snippet, row.file, words), () => row.snippet));
+    const snippet = reviewCode(row.snippet, row.file, words);
+    technical.append(copyHeading(node("h3", words.snippet), snippet, () => row.snippet), snippet);
   }
   body.append(technical);
   if (saved?.reason) body.append(node("p", saved.reason, "review-description"));

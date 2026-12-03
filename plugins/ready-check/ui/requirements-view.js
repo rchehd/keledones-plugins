@@ -39,8 +39,12 @@ export function renderRequirements(main, value, workflow) {
     const selected = choices.filter((choice) => choice.action);
     pending.textContent = String(choices.length - selected.length);
     pending.hidden = selected.length === choices.length;
-    const changed = selected.some((choice) => choice.action === "reject") || additions.some((input) => input.value.trim());
-    submit.disabled = !(changed || selected.length === choices.length && selected.length > 0);
+    const edited = (choice) => choice.action === "edit" && choice.title.trim() &&
+      (choice.title.trim() !== choice.original.title || choice.expected.trim() !== choice.original.expected);
+    const invalid = selected.some((choice) => choice.action === "edit" && !edited(choice));
+    const changed = selected.some((choice) => choice.action === "reject" || edited(choice)) ||
+      additions.some((input) => input.value.trim());
+    submit.disabled = invalid || !(changed || selected.length === choices.length && selected.length > 0);
   }
   for (const criterion of value.data.criteria) {
     const card = node("wa-details", undefined, "review-finding");
@@ -59,7 +63,8 @@ export function renderRequirements(main, value, workflow) {
       if (criterion[key]) body.append(node("strong", words[key]), node("p", criterion[key]));
     }
     if (body.childElementCount) header.append(technicalDetails(words.details, body, "strong"));
-    const choice = { id: criterion.id, action: "", reason: "" };
+    const choice = { id: criterion.id, action: "", reason: "", title: criterion.title, expected: criterion.expected || "" };
+    choice.original = { title: choice.title.trim(), expected: choice.expected.trim() };
     choices.push(choice);
     if (editable) {
       const reason = node("textarea");
@@ -68,17 +73,31 @@ export function renderRequirements(main, value, workflow) {
       const reasonLabel = node("label", words.reason, "review-reason");
       reasonLabel.hidden = true;
       reasonLabel.append(reason);
-      const options = [["accept", words.accept], ["reject", words.reject], ["", words.undecided]];
+      const editor = node("div", undefined, "requirements-editor");
+      editor.hidden = true;
+      for (const [key, caption] of [["title", words.editTitle], ["expected", words.expected]]) {
+        const field = node("textarea");
+        field.maxLength = 4000;
+        field.rows = key === "title" ? 1 : 2;
+        field.value = choice[key];
+        field.addEventListener("input", () => { choice[key] = field.value; refresh(); });
+        const label = node("label", caption, "review-reason");
+        label.append(field);
+        editor.append(label);
+      }
+      const options = [["accept", words.accept], ["edit", words.edit], ["reject", words.reject], ["", words.undecided]];
       choice.group = radioChoices(criterion.id, criterion.id, options, "", (action) => {
         choice.action = action;
         reasonLabel.hidden = action !== "reject";
+        editor.hidden = action !== "edit";
         refresh();
       });
       reason.addEventListener("input", () => { choice.reason = reason.value; });
-      header.append(choice.group, reasonLabel);
+      header.append(choice.group, reasonLabel, editor);
     } else if (saved.has(criterion.id)) {
       const item = saved.get(criterion.id);
-      header.append(node("p", words[item.action] + (item.reason ? `: ${item.reason}` : ""), "review-meta-line"));
+      const detail = item.action === "edit" ? [item.title, item.expected].filter(Boolean).join(" — ") : item.reason;
+      header.append(node("p", words[item.action] + (detail ? `: ${detail}` : ""), "review-meta-line"));
     }
     card.append(summary, header);
     list.append(card);
@@ -125,8 +144,9 @@ export function renderRequirements(main, value, workflow) {
       input.focus();
     });
     submit.addEventListener("click", async () => {
-      const request = { action: "decide", rows: choices.filter((choice) => choice.action).map((choice) =>
-        ({ id: choice.id, action: choice.action, reason: choice.action === "reject" ? choice.reason.trim() : "" })),
+      const request = { action: "decide", rows: choices.filter((choice) => choice.action).map((choice) => ({
+        id: choice.id, action: choice.action, reason: choice.action === "reject" ? choice.reason.trim() : "",
+        ...(choice.action === "edit" ? { title: choice.title.trim(), expected: choice.expected.trim() } : {}) })),
       additions: additions.map((input) => input.value.trim()).filter(Boolean) };
       const controls = panel.querySelectorAll("wa-button, wa-radio-group, input, textarea");
       controls.forEach((control) => { control.disabled = true; });

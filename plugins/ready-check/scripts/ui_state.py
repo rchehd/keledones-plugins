@@ -22,8 +22,8 @@ LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-l
                "reflect-proposals": "proposals-labels.json"}
 OPTIONAL_LABELS = {
     "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
-                            "viaChat", "approveInChat", "preparingChat"},
-    "requirements-labels.json": {"undecided"},
+                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint"},
+    "requirements-labels.json": {"undecided", "edit", "editTitle"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
                            "fixAll", "reasonMissing", "results"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
@@ -487,12 +487,18 @@ class View:
             choices = []
             for identifier, row in rows.items():
                 choice = row.get("action")
-                if choice not in {"accept", "reject"}:
-                    raise ValueError("Choose accept or reject for each selected requirement")
+                if choice not in {"accept", "reject", "edit"}:
+                    raise ValueError("Choose accept, reject or edit for each selected requirement")
                 reason = note(row.get("reason", ""))
-                if choice == "accept" and reason:
+                if choice != "reject" and reason:
                     raise ValueError("A reason applies only to a rejected requirement")
-                choices.append(dict(id=identifier, action=choice, reason=reason))
+                item = dict(id=identifier, action=choice, reason=reason)
+                if choice == "edit":
+                    item.update(title=note(row.get("title"), True), expected=note(row.get("expected", "")))
+                    if (item["title"], item["expected"]) == (criteria[identifier].get("title", "").strip(),
+                                                             (criteria[identifier].get("expected") or "").strip()):
+                        raise ValueError("Change the requirement text before sending an edit")
+                choices.append(item)
             additions = [note(item, True) for item in additions]
             if not choices and not additions:
                 raise ValueError("Choose or add at least one requirement")

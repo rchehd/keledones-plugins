@@ -69,7 +69,7 @@ function scenario(row, words, editable, saved, refresh) {
   }
 
   const approved = saved?.action === "approve";
-  const decision = { id: row.id, run: !approved || saved.selected.includes(row.id),
+  const decision = { id: row.id, edit: "", run: !approved || saved.selected.includes(row.id),
     reason: approved ? saved.skip_reasons?.[row.id] || "" : "", video: "",
     recording: Boolean(row.recording), mandatoryVideo: Boolean(row.recording_required) };
   const recording = node("div", undefined, "qa-plan-recording");
@@ -105,6 +105,28 @@ function scenario(row, words, editable, saved, refresh) {
       recording.append(node("p", saved.recordings.includes(row.id) ? words.record : words.noRecording, "review-meta-line"));
     }
     body.append(recording);
+  }
+
+  if (editable) {
+    const draft = [row.title, row.expected, ...(Array.isArray(row.steps) ? row.steps : [row.steps])]
+      .filter((item) => typeof item === "string" && item.trim()).join("\n");
+    const editor = textField(words.editHint);
+    editor.input.rows = 4;
+    editor.input.value = draft;
+    editor.label.hidden = true;
+    editor.input.addEventListener("input", () => {
+      decision.edit = editor.input.value.trim() !== draft.trim() ? editor.input.value.trim() : "";
+      refresh();
+    });
+    const open = button(words.editScenario, "qa-action qa-plan-edit");
+    open.setAttribute("size", "small");
+    open.addEventListener("click", () => {
+      editor.label.hidden = !editor.label.hidden;
+      if (!editor.label.hidden) editor.input.focus();
+    });
+    body.append(open, editor.label);
+  } else if (saved?.action === "revise" && saved.edits?.[row.id]) {
+    body.append(node("p", saved.edits[row.id], "review-meta-line"));
   }
 
   update();
@@ -176,10 +198,14 @@ export function renderQAPlan(container, value, workflow) {
     }
     pendingBadge.textContent = String(waiting.length);
     pendingBadge.hidden = !waiting.length;
-    approve.disabled = !rows.length || waiting.length > 0;
+    const edits = rows.filter(({ decision }) => decision.edit).length;
+    approve.disabled = !rows.length || waiting.length > 0 || edits > 0;
     const approval = workflow.viaChat ? words.approveInChat : words.approve;
     approve.textContent = selected.length ? `${approval} (${selected.length})` : words.approveSelection;
-    send.disabled = !feedback.input.value.trim();
+    if (edits) send.hidden = false;
+    else if (feedback.label.hidden) send.hidden = true;
+    send.textContent = edits ? `${words.sendChanges} (${edits})` : words.sendChanges;
+    send.disabled = !feedback.input.value.trim() && !edits;
   }
 
   async function submit(request) {
@@ -219,7 +245,11 @@ export function renderQAPlan(container, value, workflow) {
         skip_reasons: Object.fromEntries(decisions.filter((row) => !row.run && row.reason.trim())
           .map((row) => [row.id, row.reason.trim()])) });
     });
-    send.addEventListener("click", () => void submit({ action: "revise", feedback: feedback.input.value.trim() }));
+    send.addEventListener("click", () => {
+      const edits = Object.fromEntries(rows.filter(({ decision }) => decision.edit).map(({ decision }) => [decision.id, decision.edit]));
+      const text = feedback.input.value.trim();
+      void submit({ action: "revise", ...(text ? { feedback: text } : {}), ...(Object.keys(edits).length ? { edits } : {}) });
+    });
     actions.append(changes, pendingBadge, approve, send);
     if (workflow.viaChat) footer.append(node("p", words.viaChat, "review-meta-line"));
     footer.append(warning, feedback.label, actions, notice);

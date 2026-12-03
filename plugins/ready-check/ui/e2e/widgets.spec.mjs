@@ -38,7 +38,7 @@ test("review and QA results render current content", async ({ inspector }) => {
   await expect(qa.app().getByText("Очікуваний результат", { exact: true }).first()).toBeVisible();
   await expect(qa.app().getByText("Фактичний результат", { exact: true }).first()).toBeVisible();
   await qa.app().locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
-  await expect(qa.app().locator(".copy-wrap > .copy-control").first()).toBeAttached();
+  await expect(qa.app().locator(".qa-media-tools > .copy-control").first()).toBeAttached();
 });
 
 test("QA evidence exposes the captured console output", async ({ inspector }) => {
@@ -155,6 +155,25 @@ test("QA plan blocks approval until mandatory recordings are decided", async ({ 
   await expect(approve).not.toHaveAttribute("disabled", "");
   await card(app, "QA-003").getByRole("radio", { name: "Пропустити", exact: true }).click();
   await expect(approve).toContainText("(2)");
+});
+
+test("requirements and QA plan scenarios can be edited", async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_requirements", forTask())).app();
+  await openAll(app);
+  const submit = app.locator("wa-button.review-submit");
+  const first = card(app, "RC-001");
+  await first.getByRole("radio", { name: "Змінити", exact: true }).click();
+  const title = first.locator(".requirements-editor textarea").first();
+  await expect(title).toBeVisible();
+  await expect(submit).toHaveAttribute("disabled", "");
+  await title.fill("Зберегти чернетку запису форми");
+  await expect(submit).not.toHaveAttribute("disabled", "");
+  const plan = (await inspector.renderTool("show_qa_plan", forTask())).app();
+  await plan.locator(".qa-plan-edit").first().click();
+  const text = plan.locator(".qa-plan-scenario textarea").first();
+  await text.fill("Перевірити форму від імені редактора");
+  await expect(plan.locator("wa-button", { hasText: "Надіслати зміни (1)" })).not.toHaveAttribute("disabled", "");
+  await expect(plan.locator("wa-button.review-submit", { hasText: "Затвердити" })).toHaveAttribute("disabled", "");
 });
 
 test("QA plan change request needs text", async ({ inspector }) => {

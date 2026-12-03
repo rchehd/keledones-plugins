@@ -108,7 +108,8 @@ When choices arrive, read `ui decision --project <repo> --task <task-id> --view 
 handoff supplies a JSON decision and `View revision` while the decision is pending, save it using `ui submit`
 as described in [decisions handed to chat](../qa/references/interactive-ui.md#decisions-handed-to-chat), then
 read it again. Match task, round, revision, choices and additions to the user message and current report.
-Approval requires every current criterion accepted. Rejections and additions may be partial; clarify their meaning,
+Approval requires every current criterion accepted. Rejections, edits and additions may be partial; an edit carries
+the user's `title` and `expected` for that criterion, which replace its wording under the same ID. Clarify meaning,
 update the report deliberately, retain stable IDs, increment Requirements revision when actual wording or scope
 changes, and show the revised list for approval before dependent checks. Do not silently remove criteria. Unresolved `DRAFT` items
 remain blocking when their ambiguity affects outcomes. Keep existing accepted requirements and recorded approvals

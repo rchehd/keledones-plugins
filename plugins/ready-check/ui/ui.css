@@ -348,9 +348,11 @@ header.has-fullscreen { position: relative; padding-inline-end: 2.9rem; }
   .qa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; row-gap: 8px; }
   .qa-metric:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
 }
-.copy-wrap { position: relative; min-width: 0; }
-.copy-wrap > .copy-control { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 1; opacity: .75; }
-.copy-wrap:hover > .copy-control, .copy-control:focus-visible { opacity: 1; }
-.copy-control::part(base) { padding: 4px; height: auto; background: color-mix(in srgb, var(--qa-wash) 85%, transparent); }
-.copy-control .widget-icon { width: .95rem; height: .95rem; }
+.copy-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--wa-space-xs); min-width: 0; }
+.copy-heading > :first-child { margin: 0; min-width: 0; }
+.copy-control { flex: none; vertical-align: middle; }
+.copy-control::part(base) { width: 1.6rem; height: 1.6rem; min-height: 0; padding: 0; justify-content: center; }
+.copy-control::part(label) { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.copy-control .widget-icon { width: .9rem; height: .9rem; }
 .qa-panel :is(pre, code, .review-description, .review-results-text) { user-select: text; -webkit-user-select: text; }
+.qa-media-tools { display: inline-flex; align-items: center; gap: 2px; flex: none; }

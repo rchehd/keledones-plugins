@@ -101,11 +101,11 @@ def plan_tool():
     entry = {"type": "string", "maxLength": 4000}
     approve = dict(action={"const": "approve"}, selected=ids, recordings=ids, declined_recordings=ids,
                    skip_reasons={"type": "object", "additionalProperties": entry})
-    revise = dict(action={"const": "revise"}, feedback=entry)
+    revise = dict(action={"const": "revise"}, feedback=entry, edits={"type": "object", "additionalProperties": entry})
     submit["annotations"]["readOnlyHint"] = False
     submit["inputSchema"]["properties"]["decision"] = {"oneOf": [
-        dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
-        for fields in (approve, revise)
+        dict(type="object", properties=fields, required=required, additionalProperties=False)
+        for fields, required in ((approve, list(approve)), (revise, ["action"]))
     ]}
     return submit
 
@@ -366,8 +366,10 @@ class ReportServer:
                 required=["action", "rows", "additions"], properties=dict(
                     action={"const": "decide"}, additions={"type": "array", "items": {"type": "string", "maxLength": 4000}},
                     rows={"type": "array", "items": dict(type="object", additionalProperties=False,
-                        required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject"]},
-                                                                  reason={"type": "string", "maxLength": 4000}))}))
+                        required=["id", "action"], properties=dict(id={"type": "string"}, action={"enum": ["accept", "reject", "edit"]},
+                                                                  reason={"type": "string", "maxLength": 4000},
+                                                                  title={"type": "string", "maxLength": 4000},
+                                                                  expected={"type": "string", "maxLength": 4000}))}))
             reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
             preferences = {"resourceUri": SETTINGS_URI, "preferredModelDisplayMode": "inline"}
             proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}

@@ -29,8 +29,8 @@ and recording IDs when included. Confirm the requirements revision and current s
 On approval, record the decision in the task report and use the saved decision revision in the
 [QA gate](gate.md). Run only the saved selected IDs and record only the explicitly approved recording IDs.
 Preserve skipped optional cases as `NOT_RUN`, with the reason when provided. An approval with no selected
-scenarios runs no tests. If the user requests changes, use the saved feedback to write the next plan revision
-and repeat approval. A saved decision without a corresponding user message stays pending. The widget shows a
+scenarios runs no tests. If the user requests changes, use the saved feedback and the per-scenario `edits`
+(the user's rewrite of each listed scenario) to write the next plan revision and repeat approval. A saved decision without a corresponding user message stays pending. The widget shows a
 message to send manually when the host cannot send it.
 
 If the widget hands off a user message with `View revision` and an approval or change request, read
