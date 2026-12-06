@@ -33,6 +33,7 @@ class HookTest(RepoTest):
         requests = (
             "Відкрий налаштування плагіна Ready Check",
             "Open Ready Check settings",
+            "Open Ready Check project settings",
             "Зміни налаштування Ready Check",
             "Підключи PhpStorm MCP",
         )

@@ -408,7 +408,7 @@ class ReportServer:
                                     ["project", "snapshot", "locale"], reflect),
                                tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
                                     ["project", "snapshot"], proposals), save,
-                               tool(SHOW_SETTINGS_TOOL, "Show and change the Ready Check settings for this project. Reply in one line.",
+                               tool(SHOW_SETTINGS_TOOL, "Open the editor for this repository's Ready Check settings. Use the client's native settings for personal defaults.",
                                     ["project", "locale"], preferences), settings_tool()])
         if method == "tools/call":
             try:

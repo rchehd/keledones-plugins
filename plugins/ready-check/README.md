@@ -202,11 +202,13 @@ with Ready Check"). The run keeps every stage going, records static, review and 
 of offering fixes, and ends with a review results comment in the chat's language. It never edits, commits or
 pushes, and posts the comment to the PR/MR only when you choose that.
 
-**Draft templates.** Set `commitTemplate`, `pullRequestTemplate`, `taskCommentTemplate` and
-`reviewFeedbackTemplate` (the review results comment) to your own files, or edit their text in the settings
-widget.
-Project and global overrides are available in every client. See the
-[template settings](dependencies/SETUP.md#commit-pr-and-task-comment-templates).
+**Settings.** Set personal defaults for checks, assistant behavior, templates and rules in your
+[client's settings](dependencies/SETUP.md#native-client-settings). Ask for **Ready Check project settings**
+to edit this repository's profiles, runner, templates, rules or PhpStorm integration.
+
+**Draft templates.** Use your own files for the commit message, PR/MR description, task comment and review
+results. The project settings editor can also save template text in this repository.
+[Template settings](dependencies/SETUP.md#commit-pr-and-task-comment-templates).
 
 **Task memory.** Each prompt you send, and each answer you pick in the agent's questions, is saved with branch,
 commit and time in `.ai/ready-check/tasks/<branch>/` (git-excluded, cut at 20 KB, kept 30 days). When the task is not in the chat, `check` proposes it from these
@@ -220,8 +222,8 @@ ambiguities before planning. Setup asks once whether to keep it; later say "turn
 longer than two lines". The session hook gives them to the agent in every chat, and the review checks changed code
 against them. A rule that starts with `MUST:` blocks the review; others are recommendations. Sources:
 
-- Claude Code: the plugin's **Coding rules** setting (shown when the plugin is enabled); Cursor: the plugin
-  variable `READY_CHECK_RULES`, one rule per line.
+- Claude Code: the plugin's **Coding rules** setting. Cursor and Codex: the `READY_CHECK_RULES` variable in
+  [native settings](dependencies/SETUP.md#native-client-settings).
 - Any client: tell the agent "remember the rule …" (the `customize` skill), saved globally or for the project.
 
 Settings and commands: [setup guide](dependencies/SETUP.md).

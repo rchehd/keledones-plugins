@@ -1,23 +1,17 @@
 import argparse
 import json
-import os
 from pathlib import Path
 
+import native_settings
 import settings
 from dependency_support import PLUGIN
 from project import BASE, LEGACY_BASE, git_commit_template, project_file, relocated_reference, toplevel
 
-KINDS = {
-    "commit": ("commitTemplate", "commit-message.txt"),
-    "pr": ("pullRequestTemplate", "pull-request.md"),
-    "task-comment": ("taskCommentTemplate", "task-comment.md"),
-    "review-feedback": ("reviewFeedbackTemplate", "review-feedback.md"),
-}
-COMMENT_OPTIONS = ("CLAUDE_PLUGIN_OPTION_TASK_COMMENT_TEMPLATE", "READY_CHECK_TASK_COMMENT_TEMPLATE")
+KINDS = native_settings.DRAFT_TEMPLATES
 
 
 def client_comment_template():
-    return next((os.environ[name].strip() for name in COMMENT_OPTIONS if os.environ.get(name, "").strip()), None)
+    return native_settings.load().get("taskCommentTemplate")
 
 
 def configured(path, key, top=None):
@@ -61,12 +55,11 @@ def select(kind, top=None, client_template=None):
             if native_git and scope in {"local", "worktree", "command"}:
                 return "repository", native_git
 
-    if kind == "task-comment":
-        if value := client_template or client_comment_template():
-            if not settings.valid(key, value):
-                raise ValueError("Invalid task comment template path from client settings")
-            relative_to = top if not Path(value).expanduser().is_absolute() else None
-            return "client", migrated_path(settings.template_path(value, relative_to), top)
+    if value := client_template or native_settings.load().get(key):
+        if not settings.valid(key, value):
+            raise ValueError(f"Invalid {key} path from client settings")
+        relative_to = top if not Path(value).expanduser().is_absolute() else None
+        return "client", migrated_path(settings.template_path(value, relative_to), top)
     if custom := configured(settings.user_path(), key):
         return "user", migrated_path(custom, top)
     if native_git:

@@ -56,6 +56,58 @@ No project instruction files (`AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`) and n
 
 ## Settings
 
+### Native client settings
+
+- **Cursor** · Open **Settings → Plugins → Ready Check → Configure**. The plugin's `ready-config` MCP applies saved values when Cursor connects to it. Keep the server enabled and reconnect it after editing if Cursor doesn't do so automatically.
+- **Claude Code** · Run `/plugin configure ready@keledones` or select **Ready Check** under **Installed** in `/plugin`. Individual fields also appear in `/config`. Edit the list of coding rules through `/plugin configure`. The native pickers require Claude Code 2.1.271 or later. Start a new session to apply edits.
+- **Codex** · Open **Settings → MCP servers → Add server** and register a user-level STDIO server named `ready-config`. Use `node` as the command and pass the absolute path to Ready Check's `scripts/mcp.mjs`, followed by `--config` and `codex` as separate arguments. Add the option names below as environment variables. You can also add the equivalent entries to `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). Use a stable local plugin path and reload MCP or start a new session after edits.
+
+```toml
+[mcp_servers.ready-config]
+command = "node"
+args = ["/absolute/path/to/ready-check/scripts/mcp.mjs", "--config", "codex"]
+
+[mcp_servers.ready-config.env]
+READY_CHECK_BROWSER = "background"
+READY_CHECK_CAPTURE_TASKS = "false"
+```
+
+| Group | Cursor and Codex variable | Value |
+| --- | --- | --- |
+| Checks | `READY_CHECK_BROWSER` | `ask`, `visible`, `background` |
+| Checks | `READY_CHECK_QA_QUESTIONS` | `always`, `offer`, `off` |
+| Checks | `READY_CHECK_QA_VIDEO` | `failures-and-marked`, `failures`, `marked` |
+| Checks | `READY_CHECK_INSTALL` | `ask`, `auto`, `never` |
+| Assistant | `READY_CHECK_REMIND` | `true`, `false` |
+| Assistant | `READY_CHECK_CAPTURE_TASKS` | `true`, `false` |
+| Draft templates | `READY_CHECK_COMMIT_TEMPLATE` | Path to a commit message template |
+| Draft templates | `READY_CHECK_PULL_REQUEST_TEMPLATE` | Path to a PR/MR description template |
+| Draft templates | `READY_CHECK_TASK_COMMENT_TEMPLATE` | Path to a task comment template |
+| Draft templates | `READY_CHECK_REVIEW_FEEDBACK_TEMPLATE` | Path to a review results template |
+| Coding rules | `READY_CHECK_RULES` | One rule per line or a JSON array of strings |
+
+For checks and assistant preferences, select `inherit` to use your saved Ready Check default. Clear a template field
+or the coding rules list to remove that client's entry. In Codex, remove the corresponding environment variable
+and reconnect `ready-config` to apply the reset. Keep the server running once with an empty environment to reset
+all Codex preferences before removing the server.
+
+Cursor prefills template fields with the bundled file path. Claude Desktop can display an empty field until you
+save an override, and the field description names the bundled template. Leave the field empty or keep the
+`${PLUGIN_ROOT}/templates/…` default to use the usual template lookup. Open **Ready Check project settings** to
+view and edit the full template in a multiline field.
+
+Project overrides take precedence over a client's defaults, followed by user-wide Ready Check settings and built-in
+defaults. For template resolution, see [template settings](#commit-pr-and-task-comment-templates). Existing
+settings still apply after upgrading. The client owns the personal values. Ready Check keeps a local copy per
+client under its data root so hooks and command-line scripts can use them outside the form. When running a script
+from an unpacked source tree outside a client session, set `READY_CHECK_CLIENT` to `cursor`, `claude`, or `codex`
+to use that client's settings.
+
+Profiles, runners, project-specific rule and template edits, and the PhpStorm MCP connection are set per repository.
+Ask for **Ready Check project settings** in chat to open the existing project editor, or use the commands below.
+
+### Project and command-line settings
+
 `ready-check.py config get [key] [--project <app>]`, `config set <key> <value> [--project <app>]` and
 `config unset <key> [--project <app>]`.
 User settings live in `<data root>/settings.json`, project overrides in `.ai/ready-check/settings.json` (git-excluded).
@@ -97,8 +149,9 @@ ready-check.py template review-feedback --project .
 ready-check.py config unset pullRequestTemplate --project .
 ```
 
-Ready Check selects the project override first, then the repository's native template, then the user-wide
-Ready Check override. The commit fallback checks user-wide Git `commit.template` when a repository is supplied.
+Ready Check selects the project override first, then the repository's native template, then the client's
+template preference, then the user-wide Ready Check override. The commit fallback checks user-wide Git
+`commit.template` when a repository is supplied.
 The bundled templates are the final fallback.
 
 For commits, the native template comes from repository or worktree Git `commit.template`. For PRs, Ready Check
@@ -108,27 +161,17 @@ The `template` command shows its source, path and contents. A configured file th
 is reported as an error. Ready Check uses these files to draft text. Git's editor template still uses Git's
 own configuration.
 
-For task comments, Ready Check selects the project override, the native client option, the user-wide override,
-then the bundled template. Set **Task comment template** in Claude Code's plugin configuration, or supply
-`READY_CHECK_TASK_COMMENT_TEMPLATE` in a Cursor environment that exposes plugin variables. The Claude Code
-session hook passes the configured path to the draft command. Use an absolute path or one relative to the Git
-root. In any client, use `config set taskCommentTemplate <path>` for a user-wide override or add `--project .`
-for a project override. The comment uses the current chat's language.
-
-Review results return a reviewed task to its author; Review only mode ends with them. Ready Check selects the
-project override, the user-wide override, then the bundled template, and writes them in the current chat's
-language.
+For client template settings, use an absolute path or one relative to the Git root. Task comments and review
+results use the current chat's language.
 
 ## Coding rules
 
-Rules are merged from the Claude Code `userConfig` option `rules` (exported as `CLAUDE_PLUGIN_OPTION_RULES`), the
-environment variable `READY_CHECK_RULES` (the Cursor plugin variable; one rule per line), the user file
+Rules are merged from the active client's settings, the environment variable `READY_CHECK_RULES`, the user file
 `<data root>/rules.md` and the project file `.ai/ready-check/rules.md`. Files hold one rule per
 line (a leading `- ` is optional; `#` lines are ignored). A `MUST:` prefix makes a broken rule block the review.
 Duplicates are dropped and the injected text is capped at 4 KB. Manage them with
 `ready-check.py rules list|add|remove [text] [--project <app>] [--must]` (`--project` targets the project file) or
 the general `customize` command below.
-How Cursor passes plugin variables to hooks is not verified yet.
 
 ## Customization, feedback and reflect
 

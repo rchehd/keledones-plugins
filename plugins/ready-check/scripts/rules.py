@@ -2,20 +2,18 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 import logs
+import native_settings
 from dependency_support import data_root
 from project import BASE, ensure_excluded, migrate, project_file, redirected, team_files, toplevel
 
 LIMIT = 4 * 1024
 TEAM = BASE / "rules.md"
-# Claude Code exports userConfig "rules"; Cursor plugin variables and manual setups use READY_CHECK_RULES.
-ENVIRONMENT = ("CLAUDE_PLUGIN_OPTION_RULES", "READY_CHECK_RULES")
 
 
 def user_path():
@@ -84,8 +82,14 @@ def read_file(path):
         return []
 
 
+def client_rules():
+    primary = native_settings.load().get("rules", "")
+    manual = native_settings.environment(native_settings.PREFIX).get("rules", "")
+    return list(dict.fromkeys(parse_environment(primary) + parse_environment(manual)))
+
+
 def load(top=None):
-    sources = [("client settings", rule) for name in ENVIRONMENT for rule in parse_environment(os.environ.get(name, ""))]
+    sources = [("client settings", rule) for rule in client_rules()]
     sources += [("user", rule) for rule in read_file(user_path())]
 
     if top:

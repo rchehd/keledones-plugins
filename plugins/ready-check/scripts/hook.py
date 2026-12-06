@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 import answers
 import hook_state
 import logs
+import native_settings
 import rules
 import settings
 import tasks
@@ -34,7 +35,7 @@ REMINDER = ("If you have finished the user's task and the user has not turned Re
             "or turn off for this session. Use {question} when available. A yes/no prompt alone is insufficient.")
 QUESTION_TOOL = {"claude": "AskUserQuestion", "codex": "request_user_input or request_user_input_async"}
 SETTINGS_REQUEST = re.compile(
-    r"\b(?:open|show|change|update)\s+(?:the\s+)?ready[ -]check\s+settings\b|"
+    r"\b(?:open|show|change|update)\s+(?:the\s+)?ready[ -]check\s+(?:project\s+)?settings\b|"
     r"\b(?:відкрий|покажи|зміни|онови)\s+налаштування\s+(?:плагіна\s+)?ready[ -]check\b|"
     r"\b(?:connect|enable|підключи|увімкни)\s+phpstorm\s+mcp\b",
     re.IGNORECASE,
@@ -167,8 +168,9 @@ def first_run(top, client, values, status):
     confirmed = settings.valid("profiles", raw.get("profiles")) or settings.valid("runner", raw.get("runner"))
     pending_download = status not in {"ready", "failed"} and values["install"] != "never"
 
-    if confirmed and not pending_download:
-        return None
+    if confirmed:
+        if not pending_download or (values["install"] == "ask" and settings.read(settings.user_path()).get("install") == "never"):
+            return None
 
     try:
         _, selected, conflicts = discover(top)
@@ -195,9 +197,12 @@ def session_context(client, payload, top, include_setup=True):
     comment_option = (" " + quote("--client-template=" + comment_template, client)
                       if settings.valid("taskCommentTemplate", comment_template) else "")
     offers_off = shell_command([*entry, "offers", "off", "--client", client, "--session", session_id(payload)], client)
+    completion_offer = ("After completing a task that changes this project, before the final handoff, ask once in the "
+                        "user's language whether to validate the task with Ready Check." if values["remind"] else
+                        "Automatic Ready Check offers are off for this project.")
     rule = template("session-rule.md", check=CHECK[client], rules=shell_command([*entry, "rules", "add"], client),
                     template_command=shell_command([*entry, "template"], client), comment_option=comment_option,
-                    offer=OFFER.as_posix(), offers_off=offers_off)
+                    offer=OFFER.as_posix(), offers_off=offers_off, completion_offer=completion_offer)
     tasks.prune(top)
 
     if "start" not in hook_state.load(client, session_id(payload)):
@@ -353,6 +358,12 @@ def main(argv=None):
         logs.error(f"Unknown hook call: {argv}")
         output = None
     else:
+        os.environ["READY_CHECK_CLIENT"] = client
+        if client == "claude" and event == "session-start":
+            try:
+                native_settings.sync(client)
+            except (OSError, ValueError, RuntimeError) as error:
+                logs.error(f"Could not save Claude Code preferences: {error}")
         output = handle(event, client, payload)
 
     if output:

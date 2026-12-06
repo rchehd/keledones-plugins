@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "icon": "./assets/logo.png",
   "author": {
@@ -9,18 +9,110 @@
   },
   "repository": "https://github.com/rchehd/keledones-plugins",
   "userConfig": {
-    "rules": {
+    "browser": {
       "type": "string",
-      "title": "Coding rules",
-      "description": "Your coding rules, one per entry, for example \"Prefer switch over long if/elseif chains\". Start a rule with MUST: to make the Ready Check review block on it.",
-      "multiple": true,
-      "required": false
+      "title": "Checks · QA browser",
+      "description": "Choose ask, visible or background for browser scenarios. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "ask",
+        "visible",
+        "background"
+      ],
+      "default": "inherit"
+    },
+    "qa_questions": {
+      "type": "string",
+      "title": "Checks · Questions before QA planning",
+      "description": "Choose always, offer or off for clarifying questions. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "always",
+        "offer",
+        "off"
+      ],
+      "default": "inherit"
+    },
+    "qa_video": {
+      "type": "string",
+      "title": "Checks · QA video",
+      "description": "Keep failures and marked recordings, failures only, or marked recordings only. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "failures-and-marked",
+        "failures",
+        "marked"
+      ],
+      "default": "inherit"
+    },
+    "install": {
+      "type": "string",
+      "title": "Checks · Checker installation",
+      "description": "Ask before downloading tools, install automatically, or never download automatically. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "ask",
+        "auto",
+        "never"
+      ],
+      "default": "inherit"
+    },
+    "remind": {
+      "type": "string",
+      "title": "Assistant · Offer Ready Check after a task",
+      "description": "Set true to offer Ready Check when a task changes the project, or false to turn offers off. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "true",
+        "false"
+      ],
+      "default": "inherit"
+    },
+    "capture_tasks": {
+      "type": "string",
+      "title": "Assistant · Remember task requests",
+      "description": "Set true to retain project prompts locally for 30 days, or false to turn off recording. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "true",
+        "false"
+      ],
+      "default": "inherit"
+    },
+    "commit_template": {
+      "type": "string",
+      "title": "Draft templates · Commit message",
+      "description": "Leave empty to inherit. The bundled template is templates/commit-message.txt. To override it, enter an absolute or repository-relative path to a UTF-8 file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/commit-message.txt"
+    },
+    "pull_request_template": {
+      "type": "string",
+      "title": "Draft templates · PR/MR description",
+      "description": "Leave empty to inherit. The bundled template is templates/pull-request.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/pull-request.md"
     },
     "task_comment_template": {
       "type": "string",
-      "title": "Task comment template",
-      "description": "Path to a UTF-8 Markdown template for task comments. Use an absolute path or a path relative to the repository.",
-      "required": false
+      "title": "Draft templates · Task comment",
+      "description": "Leave empty to inherit. The bundled template is templates/task-comment.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/task-comment.md"
+    },
+    "review_feedback_template": {
+      "type": "string",
+      "title": "Draft templates · Review results",
+      "description": "Leave empty to inherit. The bundled template is templates/review-feedback.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/review-feedback.md"
+    },
+    "rules": {
+      "type": "string",
+      "title": "Coding rules",
+      "description": "Use one rule per entry. Start a rule with MUST: to make the Ready Check review block on it.",
+      "required": false,
+      "multiple": true
     }
   }
 }
