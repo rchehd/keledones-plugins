@@ -25,7 +25,8 @@
   "mcpServers": {
     "ready-ui": {
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/scripts/mcp.mjs", "--ui"]
+      "args": ["${PLUGIN_ROOT}/scripts/mcp.mjs", "--ui"],
+      "env": {"READY_CHECK_CLIENT": "codex"}
     },
     "ready-playwright": {
       "command": "node",

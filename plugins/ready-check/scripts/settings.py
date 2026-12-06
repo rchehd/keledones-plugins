@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 sys.dont_write_bytecode = True
 import logs
+import native_settings
 from dependency_support import PLUGIN, data_root
 from phpstorm_mcp import register_cursor
 from project import BASE, LEGACY_BASE, ensure_excluded, migrate, migration_lock, project_file, redirected, toplevel, write_json
@@ -89,35 +90,39 @@ def read(path):
         return {}
 
 
-def load(top=None):
+def resolved(top):
     result = dict(DEFAULTS)
-    sources = [(user_path(), KEYS - PROJECT_ONLY)]
+    origins = dict.fromkeys(set(DEFAULTS) | TEMPLATE_KEYS, "default")
+    user = user_path()
+    project = project_file(top, "settings.json") if top else None
 
-    if top:
-        sources.append((project_file(top, "settings.json"), KEYS - USER_ONLY))
-
-    for path, allowed in sources:
+    def apply(path, allowed, origin):
         for key, value in read(path).items():
             if key in allowed and valid(key, value):
                 result[key] = value
+                origins[key] = origin
             else:
                 logs.error(f"Ignoring setting {key}={value!r} in {path}")
 
-    return result
+    apply(user, KEYS - PROJECT_ONLY, "user")
+    client = native_settings.load()
+    for key in (KEYS - PROJECT_ONLY) & client.keys():
+        value = parse(client[key]) if key in BOOLEAN else client[key]
+        if valid(key, value):
+            result[key] = value
+            origins[key] = "client"
+    if project:
+        apply(project, KEYS - USER_ONLY, "project")
+    return result, origins
+
+
+def load(top=None):
+    return resolved(top)[0]
 
 
 def sources(top=None):
-    user = read(user_path())
-    project = read(project_file(top, "settings.json")) if top else {}
-    found = {}
-    for key in sorted(set(DEFAULTS) | TEMPLATE_KEYS):
-        if top and key not in USER_ONLY and key in project and valid(key, project[key]):
-            found[key] = "project"
-        elif key not in PROJECT_ONLY and key in user and valid(key, user[key]):
-            found[key] = "user"
-        else:
-            found[key] = "default"
-    return found
+    origins = resolved(top)[1]
+    return {key: origins[key] for key in sorted(set(DEFAULTS) | TEMPLATE_KEYS)}
 
 
 def setting_location(key, top):

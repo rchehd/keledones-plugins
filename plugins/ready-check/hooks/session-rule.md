@@ -16,9 +16,9 @@ start validation, does not count as a task that changes this project and does no
 the drafted text, without a Ready Check offer. When preparing an authorized commit, also write its message from
 `{template_command} commit --project <repo>`.
 
-After completing a task that changes this project, before the final handoff, ask once in the user's language
-whether to validate the task with Ready Check. First read `{offer}` and ask with its choices (all checks,
-static + review, QA only, turn off for this session); a yes/no question alone is not enough. Wait for the answer.
+{completion_offer}
+To make a Ready Check offer, first read `{offer}` and ask with its choices (all checks, static + review,
+QA only, turn off for this session). Wait for the answer.
 If the user declines, do not run it or ask again for the same task. If the user turns Ready Check off for this
 session, run `{offers_off}` once and make no more unprompted offers in this conversation. Reuse a selection
 already made for this task; respect an instruction to skip.

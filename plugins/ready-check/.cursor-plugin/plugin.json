@@ -10,9 +10,36 @@
   "skills": "./skills/",
   "hooks": "./hooks/cursor-hooks.json",
   "mcpServers": {
+    "ready-config": {
+      "command": "node",
+      "args": [
+        "${CURSOR_PLUGIN_ROOT}/scripts/mcp.mjs",
+        "--config",
+        "cursor"
+      ],
+      "env": {
+        "READY_CHECK_BROWSER": "${READY_CHECK_BROWSER}",
+        "READY_CHECK_QA_QUESTIONS": "${READY_CHECK_QA_QUESTIONS}",
+        "READY_CHECK_QA_VIDEO": "${READY_CHECK_QA_VIDEO}",
+        "READY_CHECK_INSTALL": "${READY_CHECK_INSTALL}",
+        "READY_CHECK_REMIND": "${READY_CHECK_REMIND}",
+        "READY_CHECK_CAPTURE_TASKS": "${READY_CHECK_CAPTURE_TASKS}",
+        "READY_CHECK_COMMIT_TEMPLATE": "${READY_CHECK_COMMIT_TEMPLATE}",
+        "READY_CHECK_PULL_REQUEST_TEMPLATE": "${READY_CHECK_PULL_REQUEST_TEMPLATE}",
+        "READY_CHECK_TASK_COMMENT_TEMPLATE": "${READY_CHECK_TASK_COMMENT_TEMPLATE}",
+        "READY_CHECK_REVIEW_FEEDBACK_TEMPLATE": "${READY_CHECK_REVIEW_FEEDBACK_TEMPLATE}",
+        "READY_CHECK_RULES": "${READY_CHECK_RULES}"
+      }
+    },
     "ready-ui": {
       "command": "node",
-      "args": ["${CURSOR_PLUGIN_ROOT}/scripts/mcp.mjs", "--ui"]
+      "args": [
+        "${CURSOR_PLUGIN_ROOT}/scripts/mcp.mjs",
+        "--ui"
+      ],
+      "env": {
+        "READY_CHECK_CLIENT": "cursor"
+      }
     },
     "ready-playwright": {
       "command": "node",
@@ -31,13 +58,100 @@
   "variables": {
     "type": "object",
     "properties": {
-      "READY_CHECK_RULES": {
+      "READY_CHECK_BROWSER": {
         "type": "string",
-        "description": "Your coding rules, one per entry, for example \"Prefer switch over long if/elseif chains\". Start a rule with MUST: to make the Ready Check review block on it. Separate rules with new lines."
+        "title": "Checks · QA browser",
+        "description": "Choose ask, visible or background for browser scenarios. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "ask",
+          "visible",
+          "background"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_QA_QUESTIONS": {
+        "type": "string",
+        "title": "Checks · Questions before QA planning",
+        "description": "Choose always, offer or off for clarifying questions. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "always",
+          "offer",
+          "off"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_QA_VIDEO": {
+        "type": "string",
+        "title": "Checks · QA video",
+        "description": "Keep failures and marked recordings, failures only, or marked recordings only. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "failures-and-marked",
+          "failures",
+          "marked"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_INSTALL": {
+        "type": "string",
+        "title": "Checks · Checker installation",
+        "description": "Ask before downloading tools, install automatically, or never download automatically. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "ask",
+          "auto",
+          "never"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_REMIND": {
+        "type": "string",
+        "title": "Assistant · Offer Ready Check after a task",
+        "description": "Set true to offer Ready Check when a task changes the project, or false to turn offers off. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "true",
+          "false"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_CAPTURE_TASKS": {
+        "type": "string",
+        "title": "Assistant · Remember task requests",
+        "description": "Set true to retain project prompts locally for 30 days, or false to turn off recording. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "true",
+          "false"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_COMMIT_TEMPLATE": {
+        "type": "string",
+        "title": "Draft templates · Commit message",
+        "description": "Path to a UTF-8 commit message template. Use an absolute path or a path relative to the repository."
+      },
+      "READY_CHECK_PULL_REQUEST_TEMPLATE": {
+        "type": "string",
+        "title": "Draft templates · PR/MR description",
+        "description": "Path to a UTF-8 Markdown template for pull or merge requests. Use an absolute path or a path relative to the repository."
       },
       "READY_CHECK_TASK_COMMENT_TEMPLATE": {
         "type": "string",
+        "title": "Draft templates · Task comment",
         "description": "Path to a UTF-8 Markdown template for task comments. Use an absolute path or a path relative to the repository."
+      },
+      "READY_CHECK_REVIEW_FEEDBACK_TEMPLATE": {
+        "type": "string",
+        "title": "Draft templates · Review results",
+        "description": "Path to a UTF-8 Markdown template for review results. Use an absolute path or a path relative to the repository."
+      },
+      "READY_CHECK_RULES": {
+        "type": "string",
+        "title": "Coding rules",
+        "description": "Use one rule per entry. Start a rule with MUST: to make the Ready Check review block on it. Enter one rule per line or a JSON array of rule strings."
       }
     }
   }

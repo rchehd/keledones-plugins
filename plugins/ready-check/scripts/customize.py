@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import argparse
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -70,8 +69,7 @@ def load(top=None, kind=None, profile=None):
 
     for wanted in [kind] if kind else KINDS:
         if wanted == "rule":
-            sources = [("client settings", None, text) for name in rules.ENVIRONMENT
-                       for text in rules.parse_environment(os.environ.get(name, ""))]
+            sources = [("client settings", None, text) for text in rules.client_rules()]
             sources += [("global", rules.user_path(), text) for text in rules.read_file(rules.user_path())]
 
             if top:

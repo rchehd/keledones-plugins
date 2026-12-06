@@ -38,7 +38,7 @@ An item that already exists is not added twice. A remove that matches several it
 
 ## Draft templates
 
-The settings widget (`show_settings`, see the setup skill) also edits draft template text, personal and team
+The project settings widget (`show_settings`, see the setup skill) also edits draft template text, personal and team
 rules, and profiles in one place; use it when the user asks to see or edit them together.
 
 For a commit message use `commitTemplate`. For a PR body use `pullRequestTemplate`. For a task comment use
