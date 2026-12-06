@@ -21,7 +21,7 @@ BOOLEAN = {"captureTasks", "remind", "phpstormMcp"}
 USER_ONLY = {"install"}
 SCALAR_SELECTION = {"profile", "runner", "application"}
 PROJECT_ONLY = SCALAR_SELECTION | {"profiles", "phpstormMcp"}
-TEMPLATE_KEYS = {"commitTemplate", "pullRequestTemplate", "taskCommentTemplate", "reviewFeedbackTemplate"}
+TEMPLATE_KEYS = set(native_settings.TEMPLATE_FILES)
 KEYS = set(DEFAULTS) | PROJECT_ONLY | TEMPLATE_KEYS
 PHPSTORM_REQUEST = "ui-phpstorm-request.json"
 

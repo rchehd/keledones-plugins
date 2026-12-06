@@ -82,26 +82,30 @@
     "commit_template": {
       "type": "string",
       "title": "Draft templates · Commit message",
-      "description": "Path to a UTF-8 commit message template. Use an absolute path or a path relative to the repository.",
-      "required": false
+      "description": "Leave empty to inherit. The bundled template is templates/commit-message.txt. To override it, enter an absolute or repository-relative path to a UTF-8 file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/commit-message.txt"
     },
     "pull_request_template": {
       "type": "string",
       "title": "Draft templates · PR/MR description",
-      "description": "Path to a UTF-8 Markdown template for pull or merge requests. Use an absolute path or a path relative to the repository.",
-      "required": false
+      "description": "Leave empty to inherit. The bundled template is templates/pull-request.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/pull-request.md"
     },
     "task_comment_template": {
       "type": "string",
       "title": "Draft templates · Task comment",
-      "description": "Path to a UTF-8 Markdown template for task comments. Use an absolute path or a path relative to the repository.",
-      "required": false
+      "description": "Leave empty to inherit. The bundled template is templates/task-comment.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/task-comment.md"
     },
     "review_feedback_template": {
       "type": "string",
       "title": "Draft templates · Review results",
-      "description": "Path to a UTF-8 Markdown template for review results. Use an absolute path or a path relative to the repository.",
-      "required": false
+      "description": "Leave empty to inherit. The bundled template is templates/review-feedback.md. To override it, enter an absolute or repository-relative path to a UTF-8 Markdown file. Edit the full text in Ready Check project settings.",
+      "required": false,
+      "default": "${PLUGIN_ROOT}/templates/review-feedback.md"
     },
     "rules": {
       "type": "string",

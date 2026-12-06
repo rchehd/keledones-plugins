@@ -91,6 +91,11 @@ or the coding rules list to remove that client's entry. In Codex, remove the cor
 and reconnect `ready-config` to apply the reset. Keep the server running once with an empty environment to reset
 all Codex preferences before removing the server.
 
+Cursor prefills template fields with the bundled file path. Claude Desktop can display an empty field until you
+save an override, and the field description names the bundled template. Leave the field empty or keep the
+`${PLUGIN_ROOT}/templates/…` default to use the usual template lookup. Open **Ready Check project settings** to
+view and edit the full template in a multiline field.
+
 Project overrides take precedence over a client's defaults, followed by user-wide Ready Check settings and built-in
 defaults. For template resolution, see [template settings](#commit-pr-and-task-comment-templates). Existing
 settings still apply after upgrading. The client owns the personal values. Ready Check keeps a local copy per

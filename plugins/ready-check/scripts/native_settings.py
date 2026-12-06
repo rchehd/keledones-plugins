@@ -22,6 +22,13 @@ OPTIONS = {
     "reviewFeedbackTemplate": "REVIEW_FEEDBACK_TEMPLATE",
     "rules": "RULES",
 }
+DRAFT_TEMPLATES = {
+    "commit": ("commitTemplate", "commit-message.txt"),
+    "pr": ("pullRequestTemplate", "pull-request.md"),
+    "task-comment": ("taskCommentTemplate", "task-comment.md"),
+    "review-feedback": ("reviewFeedbackTemplate", "review-feedback.md"),
+}
+TEMPLATE_FILES = dict(DRAFT_TEMPLATES.values())
 CLIENTS = ("claude", "cursor", "codex")
 PREFIX = "READY_CHECK_"
 CLAUDE_PREFIX = "CLAUDE_PLUGIN_OPTION_"
@@ -70,8 +77,15 @@ def environment(prefix):
         if name in os.environ:
             value = os.environ[name].strip()
             placeholders = (f"${{{name}}}", f"${{env:{name}}}", f"${{user_config.{suffix.lower()}}}")
-            values[key] = "" if value in placeholders else value
+            default_path = bundled_template_path(key)
+            values[key] = "" if value in placeholders or value == default_path else value
     return values
+
+
+def bundled_template_path(key):
+    if filename := TEMPLATE_FILES.get(key):
+        return f"${{PLUGIN_ROOT}}/templates/{filename}"
+    return None
 
 
 def load():

@@ -7,12 +7,7 @@ import settings
 from dependency_support import PLUGIN
 from project import BASE, LEGACY_BASE, git_commit_template, project_file, relocated_reference, toplevel
 
-KINDS = {
-    "commit": ("commitTemplate", "commit-message.txt"),
-    "pr": ("pullRequestTemplate", "pull-request.md"),
-    "task-comment": ("taskCommentTemplate", "task-comment.md"),
-    "review-feedback": ("reviewFeedbackTemplate", "review-feedback.md"),
-}
+KINDS = native_settings.DRAFT_TEMPLATES
 
 
 def client_comment_template():

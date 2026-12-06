@@ -29,6 +29,11 @@ class NativeSettingsTest(RepoTest):
             choices = settings.CHOICES.get(name, {"true", "false"}) | {"inherit"}
             self.assertEqual(set(cursor["variables"]["properties"][native_settings.PREFIX + suffix]["enum"]), choices)
             self.assertEqual(set(claude["userConfig"][suffix.lower()]["options"]), choices)
+        for key in native_settings.TEMPLATE_FILES:
+            suffix = native_settings.OPTIONS[key]
+            default_path = native_settings.bundled_template_path(key)
+            self.assertEqual(cursor["variables"]["properties"][native_settings.PREFIX + suffix]["default"], default_path)
+            self.assertEqual(claude["userConfig"][suffix.lower()]["default"], default_path)
 
     @skipUnless(shutil.which("node"), "Node.js is required for the plugin MCP launcher")
     def test_config_mcp_persists_defaults_and_clears_removed_values(self):
@@ -89,3 +94,17 @@ class NativeSettingsTest(RepoTest):
         with patch.dict(os.environ, {"READY_CHECK_CLIENT": "claude"}):
             self.assertEqual(settings.load(self.repo)["qaQuestions"], "always")
             self.assertTrue(settings.load(self.repo)["captureTasks"])
+
+    def test_prefilled_template_paths_keep_existing_fallbacks(self):
+        fields = {native_settings.OPTIONS[key]: native_settings.bundled_template_path(key)
+                  for key in native_settings.TEMPLATE_FILES}
+        custom = self.root / "my-pr.md"
+        custom.write_text("My PR template\n", encoding="utf-8")
+        settings.store("pullRequestTemplate", str(custom))
+
+        for prefix in (native_settings.PREFIX, native_settings.CLAUDE_PREFIX):
+            environment = {prefix + name: default for name, default in fields.items()}
+            pr = self.entry_json("template", "pr", "--project", str(self.repo), env=environment)
+            self.assertEqual((pr["source"], pr["content"]), ("user", "My PR template\n"))
+            comment = self.entry_json("template", "task-comment", "--project", str(self.repo), env=environment)
+            self.assertEqual(comment["source"], "default")

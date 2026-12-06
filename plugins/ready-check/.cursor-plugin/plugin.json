@@ -131,27 +131,31 @@
       "READY_CHECK_COMMIT_TEMPLATE": {
         "type": "string",
         "title": "Draft templates · Commit message",
-        "description": "Path to a UTF-8 commit message template. Use an absolute path or a path relative to the repository."
+        "description": "Path to a UTF-8 commit message template. Use an absolute path or a path relative to the repository. Edit the full template in Ready Check project settings.",
+        "default": "${PLUGIN_ROOT}/templates/commit-message.txt"
       },
       "READY_CHECK_PULL_REQUEST_TEMPLATE": {
         "type": "string",
         "title": "Draft templates · PR/MR description",
-        "description": "Path to a UTF-8 Markdown template for pull or merge requests. Use an absolute path or a path relative to the repository."
+        "description": "Path to a UTF-8 Markdown template for pull or merge requests. Use an absolute path or a path relative to the repository. Edit the full template in Ready Check project settings.",
+        "default": "${PLUGIN_ROOT}/templates/pull-request.md"
       },
       "READY_CHECK_TASK_COMMENT_TEMPLATE": {
         "type": "string",
         "title": "Draft templates · Task comment",
-        "description": "Path to a UTF-8 Markdown template for task comments. Use an absolute path or a path relative to the repository."
+        "description": "Path to a UTF-8 Markdown template for task comments. Use an absolute path or a path relative to the repository. Edit the full template in Ready Check project settings.",
+        "default": "${PLUGIN_ROOT}/templates/task-comment.md"
       },
       "READY_CHECK_REVIEW_FEEDBACK_TEMPLATE": {
         "type": "string",
         "title": "Draft templates · Review results",
-        "description": "Path to a UTF-8 Markdown template for review results. Use an absolute path or a path relative to the repository."
+        "description": "Path to a UTF-8 Markdown template for review results. Use an absolute path or a path relative to the repository. Edit the full template in Ready Check project settings.",
+        "default": "${PLUGIN_ROOT}/templates/review-feedback.md"
       },
       "READY_CHECK_RULES": {
         "type": "string",
         "title": "Coding rules",
-        "description": "Use one rule per entry. Start a rule with MUST: to make the Ready Check review block on it. Enter one rule per line or a JSON array of rule strings."
+        "description": "Enter one rule or a JSON array of rule strings. Start a rule with MUST: to make Ready Check block on it."
       }
     }
   }
