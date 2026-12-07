@@ -1,4 +1,4 @@
-import { App, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
+import { App, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import "@awesome.me/webawesome/dist/styles/webawesome.css";
 import "@awesome.me/webawesome/dist/styles/themes/awesome.css";
 import "./wa.js";
@@ -260,6 +260,14 @@ function applyTheme(context = {}) {
   }
 }
 
+function applyHostChrome(context = {}) {
+  if (context.styles?.css?.fonts) applyHostFonts(context.styles.css.fonts);
+  if (context.safeAreaInsets) {
+    const { top = 0, right = 0, bottom = 0, left = 0 } = context.safeAreaInsets;
+    document.body.style.padding = `${top}px ${right}px ${bottom}px ${left}px`;
+  }
+}
+
 async function openApp() {
   app.ontoolresult = ({ structuredContent, isError, content, _meta }) => {
     if (isError || !["requirements", "qa-results", "review", "qa-plan", "reflect", "reflect-proposals", "settings"].includes(structuredContent?.view)) {
@@ -273,6 +281,7 @@ async function openApp() {
     if (context.displayMode) displayMode = context.displayMode;
     updateFullscreenControl();
     applyTheme(context);
+    applyHostChrome(context);
   };
   app.onteardown = async () => {
     resetMedia();
@@ -284,6 +293,7 @@ async function openApp() {
   displayMode = app.getHostContext()?.displayMode || "inline";
   updateFullscreenControl();
   applyTheme(app.getHostContext());
+  applyHostChrome(app.getHostContext());
 }
 
 document.documentElement.lang = navigator.language;

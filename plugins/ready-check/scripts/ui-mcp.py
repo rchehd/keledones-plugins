@@ -361,11 +361,11 @@ class ReportServer:
         if method == "ping":
             return {}
         if method == "tools/list":
-            ui = {"resourceUri": APP_URI, "preferredModelDisplayMode": "inline"}
+            ui = {"resourceUri": APP_URI}
             private = {"resourceUri": APP_URI, "visibility": ["app"]}
-            review = {"resourceUri": REVIEW_URI, "preferredModelDisplayMode": "inline"}
-            plan = {"resourceUri": PLAN_URI, "preferredModelDisplayMode": "inline"}
-            requirements = {"resourceUri": REQUIREMENTS_URI, "preferredModelDisplayMode": "inline"}
+            review = {"resourceUri": REVIEW_URI}
+            plan = {"resourceUri": PLAN_URI}
+            requirements = {"resourceUri": REQUIREMENTS_URI}
             requirements_save = tool(SUBMIT_REQUIREMENTS_TOOL, "Save decisions on the current requirements.",
                                      ["handle", "decision"], {"resourceUri": REQUIREMENTS_URI, "visibility": ["app"]})
             requirements_save["annotations"]["readOnlyHint"] = False
@@ -377,9 +377,9 @@ class ReportServer:
                                                                   reason={"type": "string", "maxLength": 4000},
                                                                   title={"type": "string", "maxLength": 4000},
                                                                   expected={"type": "string", "maxLength": 4000}))}))
-            reflect = {"resourceUri": REFLECT_URI, "preferredModelDisplayMode": "inline"}
-            preferences = {"resourceUri": SETTINGS_URI, "preferredModelDisplayMode": "inline"}
-            proposals = {"resourceUri": PROPOSALS_URI, "preferredModelDisplayMode": "inline"}
+            reflect = {"resourceUri": REFLECT_URI}
+            preferences = {"resourceUri": SETTINGS_URI}
+            proposals = {"resourceUri": PROPOSALS_URI}
             save = tool(SUBMIT_PROPOSALS_TOOL, "Save the user's decisions for the current improvement proposals.",
                         ["handle", "rows"], {"resourceUri": PROPOSALS_URI, "visibility": ["app"]})
             save["annotations"]["readOnlyHint"] = False
