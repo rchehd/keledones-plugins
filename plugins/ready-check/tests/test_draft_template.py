@@ -16,6 +16,9 @@ class DraftTemplateTest(RepoTest):
         pr = self.template("pr")
         self.assertEqual(pr["source"], "default")
         self.assertIn("## How to verify (QA)", pr["content"])
+        self.assertIn("- **Steps**\n  1. ", pr["content"])
+        self.assertIn("\n- **Expected result**\n", pr["content"])
+        self.assertNotIn("**Setup**", pr["content"])
         self.assertEqual(self.template("commit")["content"].strip().splitlines(), ["<Concise English subject describing the change>"])
         review = self.template("review-feedback")["content"]
         for heading in ("**To fix**", "**Recommendations**", "**Static analysis**", "**QA**", "**Questions**",

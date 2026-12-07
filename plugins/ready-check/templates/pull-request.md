@@ -1,10 +1,15 @@
 ## Summary
-- <Delivered behavior and reason>
+
+- <One delivered change per bullet>
 
 ## How to verify (QA)
-- **Setup** <Environment, role and fixture when relevant>
-- **Steps** <Actions or link to the verification plan>
-- **Expected result** <Observable outcome>
+
+- **Steps**
+  1. <First action specific to this change>
+  2. <Next action if needed>
+- **Expected result**
+  - <Observable outcome>
 
 ## Limitations
-- <Material limitation, or None>
+
+- <Material limitation of the change or its verification. Omit this section when none apply.>

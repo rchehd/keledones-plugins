@@ -52,15 +52,17 @@ unverified acceptance condition or required check. Readiness applies to the reco
 to publication or untested environments.
 
 Use the [QA widget and report](../../qa/references/interactive-ui.md#open-the-report) for scenario outcomes and
-evidence. Below the widget, give the verdict and the native report link. Keep repeat attempts and their evidence
-in the report and use chat for any outstanding decision.
+evidence. Below the widget, give the verdict and the native report link. Finish the reply without a question.
+If the user needs to choose a next step that the widget does not handle, state the available options and wait
+for a request. Keep repeat attempts and their evidence in the report.
 
 ## Continue a successful partial run
 
-After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitations and the absolute report link,
-then ask one question in the user's language (native choice tool or chat): **Run remaining checks**,
+After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitations and the absolute report link.
+Present the available options in the user's language: **Run remaining checks**,
 **Continue to commit and PR/MR**, **Stop**, plus **Fix open notes** when [open notes](#offer-fixes-for-open-notes)
-remain. Name the outstanding stages; when there is room, list them as individual choices. Otherwise, if the user
+remain. When no widget was shown, ask the user to pick an option using a native choice tool or chat.
+Name the outstanding stages; when there is room, list them as individual choices. Otherwise, if the user
 chooses remaining checks, show each unselected applicable stage and accept any subset, all, or stop. With one
 stage remaining, selecting remaining checks selects it. Resume in the same report using
 [check selection](check-selection.md).
@@ -71,8 +73,8 @@ commit, push or PR/MR. Stopping ends the handoff at the current report.
 ## Offer fixes for open notes
 
 When a `READY TO PUSH` or `PARTIAL CHECK COMPLETE` result leaves open nonblocking notes of this task
-(`suggestion`, `nitpick`, `question`, advisory checker findings on task lines), add **Fix open notes** to the
-question that follows the verdict and name their IDs, for example "Fix F-010, F-011". A `question` note needs the
+(`suggestion`, `nitpick`, `question`, advisory checker findings on task lines), include **Fix open notes** in the
+options that follow the verdict and name their IDs, for example "Fix F-010, F-011". A `question` note needs the
 user's answer before any edit. On this choice make the [fix offer](../SKILL.md#fix-offer) for the selected notes;
 the fix starts the next round.
 
@@ -91,25 +93,15 @@ text in the report before asking. If a commit or
 push is needed, show the commit message, the task files to commit and the source branch and remote, and include
 them in the creation choice. An explicit earlier instruction covering the same repository, branches and writes can
 be reused. If no suitable integration, branch or verified comparison exists, offer the chat drafts, say briefly
-what prevents creation and keep skip available. Partial checks put the verdict and unfinished checks in both the
-published PR/MR and the draft; incomplete or blocked results get drafts only on explicit request, with the same.
+what prevents creation and keep skip available. Keep partial verdicts and unfinished checks in the chat and the
+task report. Incomplete or blocked results get PR/MR drafts only on explicit request.
 
 ## Prepare the English text
 
 Resolve the templates with `scripts/ready-check.py template commit --project <repo>` and
 `scripts/ready-check.py template pr --project <repo>`, using each `content` as layout guidance; on a configuration
-error show the cause. Write the English commit message in the commit template's layout, and a concise English
-PR/MR title and body describing what changed and why, using only claims supported by the current diff and report.
-
-In the [default template](../../../templates/pull-request.md), `How to verify (QA)` gives the environment, role or
-test data, concise actions and the expected observable result; link a shareable QA plan when it already has the
-steps. For a technical change give the command or observable behavior; if no QA scenario applies give the reason.
-Mark planned steps as pending when verification is still pending.
-
-Include meaningful uncovered areas, advisory failures and relevant scope exclusions. `Limitations` uses `None`
-only when there is nothing to disclose. Keep tokens, private login URLs, absolute local artifact paths and test
-credentials out of the shareable text. An incomplete/blocked draft must retain that verdict and list unfinished
-checks.
+error show the cause. Write the English commit message in the commit template's layout. Follow the shared
+[PR description rules](pr-description.md) for the English PR/MR title and body.
 
 ## Deliver the selected result
 
@@ -128,6 +120,6 @@ findings and coverage, as an additional local draft.
 
 ## Offer the task comment
 
-After showing commit or PR/MR drafts, or returning a created or reused PR/MR link, ask once whether to draft a
-comment for the task and wait. If the user declines or skipped delivery, finish without one. On acceptance follow
-the [draft skill](../../draft/SKILL.md); users can also request a task comment at any point.
+If the reply shows commit or PR/MR drafts or a created or reused PR/MR link and has no Ready Check widget,
+ask once whether to draft a task comment and wait. On acceptance or a direct request, follow the
+[draft skill](../../draft/SKILL.md).

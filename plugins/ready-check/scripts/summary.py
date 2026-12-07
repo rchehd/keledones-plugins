@@ -74,7 +74,8 @@ def widget_steps(directory, round_number, stages):
     for view, tool, purpose in views:
         if read(directory / f"ui-{view}.json").get("round") != round_number:
             steps.append(f"Prepare the {view} view for round {round_number} with `ui prepare --view {view}` and "
-                         f"show {purpose} with `{tool}` before replying; use chat only if the tool is unavailable.")
+                         f"show {purpose} with `{tool}`. Finish the reply without a question when the widget opens. "
+                         "Use the chat fallback if the tool is unavailable, the call fails, or the widget did not appear.")
 
     return steps
 

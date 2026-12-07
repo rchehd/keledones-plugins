@@ -24,9 +24,10 @@ external posting outside this skill.
    fails, show its reason. With only the skill name and no artifact specified, ask which draft is wanted.
 3. Return copyable text using the effective template. Write commit and PR/MR text in English. Write task
    comments in the current chat's language and in first person. The default comment uses numbered points
-   for completed changes. Add a confirmed PR/MR link, checks or limitations when useful. Keep internal
-   report paths, credentials and private evidence out of shareable text. If the user asks for PR/MR text
-   during a partial or blocked check, include the current verdict and relevant outstanding checks.
+   for completed changes. Add a confirmed PR/MR link, checks or limitations when useful. Follow the shared
+   [PR description rules](../check/references/pr-description.md) for a PR/MR body. For a partial or blocked
+   check, keep the current verdict and pending stages separate from the copyable draft. Keep internal report
+   paths, credentials and private evidence out of shareable text.
 4. Review results return a reviewed task to its author. Write them in the current chat's language, translating the
    template's headings. Build them from the current report: open findings with file and line (static, review and
    QA), recommendations, accepted risks, QA counts with evidence location, unanswered requirement questions, and

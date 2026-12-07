@@ -39,25 +39,29 @@ SHOW_PROPOSALS_TOOL = "show_reflect_proposals"
 SUBMIT_PROPOSALS_TOOL = "submit_reflect_proposals"
 SHOW_SETTINGS_TOOL = "show_settings"
 SUBMIT_SETTINGS_TOOL = "submit_settings"
+SHOWN_WIDGET = ("When the widget is shown, finish the reply without a follow-up question in chat or a native "
+                "question tool. Keep the composer available for widget actions. Use the chat fallback only if "
+                "the tool is unavailable, the call fails, the client cannot render the widget, or the user reports "
+                "that the widget did not appear.")
 SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
             "Reply in one line with the QA verdict and this report link.")
 SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat. "
                 "Reply in one line with the review status and this report link, then wait for the user.")
-SHOWN_COMMENTS = ("The widget is read-only. Present the verdict, report link and actionable draft comments in chat; "
-                  "do not offer fixes or post comments without separate authorization.")
+SHOWN_COMMENTS = ("The widget is read-only. Reply in one line with the verdict and report link. "
+                  "Keep actionable draft comments in the report and wait for an explicit request to post them.")
 SHOWN_RESULTS = ("The widget shows the findings, the review verdict and the review results with a copy button. Reply in one "
                  "line with the review verdict and this report link; do not repeat the results.")
-SHOWN_PLAN = ("The widget shows the plan. Do not repeat the scenarios in chat unless the user says the widget is not "
-              "visible. Ask in one line to approve or request changes in the widget or chat, link the Markdown plan "
-              "and wait for an explicit decision.")
-SHOWN_REQUIREMENTS = ("The widget shows the criteria. Do not repeat them in chat unless the user says the widget is not "
-                      "visible. Ask in one line to decide in the widget or chat and wait for a decision.")
+SHOWN_PLAN = ("Finish the turn with the Markdown plan link and one short sentence inviting the user to approve "
+              "or request changes in the widget. Keep scenarios, environment, test data and recording details in "
+              "the widget and the file. If the widget prepares a draft in the composer, the user can send it there.")
+SHOWN_REQUIREMENTS = ("Keep the criteria in the widget and report. Reply in one line with the report link and "
+                      "direct the user to the widget to submit their decisions.")
 SHOWN_PROPOSALS = ("The widget shows the proposals and collects the user's decisions. Reply in one line and end the turn; "
                    "do not repeat the proposals.")
-SHOWN_SETTINGS = ("The widget shows the Ready Check settings and saves changes itself. Reply in one line and do not repeat "
-                  "the settings. A PhpStorm connection request returns to the chat; then follow the setup skill.")
-SHOWN_REFLECT = ("The widget shows this overview to the user. Reply in one line with the task count and period, then ask "
-                 "whether to propose improvements; do not repeat the overview.")
+SHOWN_SETTINGS = ("Direct the user to the widget controls in one line. Keep the settings in the widget. "
+                  "Follow the setup skill when the user sends a PhpStorm connection request from the widget.")
+SHOWN_REFLECT = ("For an overview-only request, reply in one line with the task count and period. "
+                 "Keep the overview in the widget.")
 
 
 def tool(name, description, fields, metadata):
@@ -92,6 +96,10 @@ def settings_tool():
 
 def result(text, data):
     return dict(content=[dict(type="text", text=text)], structuredContent=data)
+
+
+def widget_result(text, data, guidance):
+    return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}", data)
 
 
 def plan_tool():
@@ -174,8 +182,8 @@ class ReportServer:
         decision = view.decision(current)
         decision = decision if decision and decision.get("action") == "triage" else None
         guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_QA
-        response = result(f"{outcomes}\n\n[report.md]({report_path})\n\n{guidance}",
-                          dict(current, handle=handle, decision=decision, project=args["project"]))
+        response = widget_result(f"{outcomes}\n\n[report.md]({report_path})",
+                                 dict(current, handle=handle, decision=decision, project=args["project"]), guidance)
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -201,8 +209,7 @@ class ReportServer:
         title = markdown_text(current["data"].get("title") or "Code review")
         mode = current["data"].get("mode")
         guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
-        return result(f"{title}\n\n[report.md]({report})\n\n{guidance}",
-                      dict(current, handle=handle, decision=decision))
+        return widget_result(f"{title}\n\n[report.md]({report})", dict(current, handle=handle, decision=decision), guidance)
 
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])
@@ -229,8 +236,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         title = markdown_text(data.get("title") or "QA plan")
         path = quote(plan.as_posix(), safe="/:")
-        return result(f"{title}\n\n[{filename}]({path})\n\n{SHOWN_PLAN}",
-                      dict(current, handle=handle, decision=view.decision(current)))
+        return widget_result(f"{title}\n\n[{filename}]({path})",
+                             dict(current, handle=handle, decision=view.decision(current)), SHOWN_PLAN)
 
     def submit_plan(self, args):
         session = self.sessions.get(args["handle"])
@@ -249,8 +256,8 @@ class ReportServer:
         current = view.current(require_current_round=True)
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
-        return result(f"Requirements\n\n[report.md]({report})\n\n{SHOWN_REQUIREMENTS}",
-                      dict(current, handle=handle, decision=view.decision(current)))
+        return widget_result(f"Requirements\n\n[report.md]({report})",
+                             dict(current, handle=handle, decision=view.decision(current)), SHOWN_REQUIREMENTS)
 
     def submit_requirements(self, args):
         session = self.sessions.get(args["handle"])
@@ -268,14 +275,14 @@ class ReportServer:
         directory = snapshot_path(view.root, args["snapshot"]).parent
         links = "".join(f"\n\n[{page.name}]({quote(page.as_posix(), safe='/:')})"
                         for page in sorted(directory.glob(f"overview-*-{args['snapshot']}.html")))
-        return result(f"{title}{links}\n\n{SHOWN_REFLECT}", current)
+        return widget_result(f"{title}{links}", current, SHOWN_REFLECT)
 
     def show_proposals(self, args):
         view = View(args["project"], None, "reflect-proposals", snapshot=args["snapshot"])
         current = view.current()
         handle, _ = self.session(view, current)
         title = markdown_text(current["data"].get("title") or "Improvement proposals")
-        return result(f"{title}\n\n{SHOWN_PROPOSALS}", dict(current, handle=handle, decision=view.decision(current)))
+        return widget_result(title, dict(current, handle=handle, decision=view.decision(current)), SHOWN_PROPOSALS)
 
     def submit_proposals(self, args):
         session = self.sessions.get(args["handle"])
@@ -288,7 +295,7 @@ class ReportServer:
         view = View(args["project"], None, "settings", locale=args["locale"])
         current = view.current()
         handle, _ = self.session(view, current)
-        return result(f"Ready Check settings\n\n{SHOWN_SETTINGS}", dict(current, handle=handle, decision=None))
+        return widget_result("Ready Check settings", dict(current, handle=handle, decision=None), SHOWN_SETTINGS)
 
     def submit_settings(self, args):
         session = self.sessions.get(args["handle"])
@@ -400,11 +407,11 @@ class ReportServer:
                                     ["handle", "path"], private), submit_qa,
                                tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
                                     ["project", "task"], review), submit,
-                               tool(SHOW_PLAN_TOOL, "Show the current QA plan and its Markdown link. Wait for explicit approval.",
+                               tool(SHOW_PLAN_TOOL, "Show the current QA plan for approval in the widget. Link its Markdown file in a one-line final reply.",
                                     ["project", "task"], plan), plan_tool(),
                                tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
                                     ["project", "task"], requirements), requirements_save,
-                               tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line, then ask whether to propose improvements.",
+                               tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line with the task count and period.",
                                     ["project", "snapshot", "locale"], reflect),
                                tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
                                     ["project", "snapshot"], proposals), save,

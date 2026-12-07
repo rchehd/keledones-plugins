@@ -22,12 +22,13 @@ Use the portable entry point `<plugin>/scripts/ready-check.py`; Bash and WSL are
 For a request specifically to connect PhpStorm MCP, go directly to the [connection flow](references/phpstorm.md).
 For personal defaults, direct the user to the client's [native settings](../../dependencies/SETUP.md#native-client-settings).
 For an explicit request to edit this repository's settings, call `ready-ui` tool `show_settings` with the project
-and the chat's language tag as `locale`. Look it up first when MCP tools load on demand. When it sends a PhpStorm
-connection request, follow the [connection flow](references/phpstorm.md). To show effective settings in chat,
-run `ready-check.py config get --project <repo>`. Apply a project preference requested in chat with
+and the chat's language tag as `locale`. Look it up first when MCP tools load on demand. After showing it, reply
+in one line and wait for the user to act in the widget. When the user sends a PhpStorm connection request from
+the widget, follow the [connection flow](references/phpstorm.md). If the widget cannot be shown or the user
+explicitly requests settings in chat, run `ready-check.py config get --project <repo>` and show the effective settings.
+Apply a project preference requested in chat with
 `config set <key> <value> --project <repo>` and confirm the effective value. QA clarifying questions before the
-plan use `qaQuestions` with `always` (default), `offer`, or `off`. For a settings-only request, defer profile
-detection and installation.
+plan use `qaQuestions` with `always` (default), `offer`, or `off`. End a settings-only request here.
 
 Run `ready-check.py profiles --project <repo>` to get the detected or configured profiles, application roots
 relative to the repository, runners and detection evidence. Keep independent matches, including several

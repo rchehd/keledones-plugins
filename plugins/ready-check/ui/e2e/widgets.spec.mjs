@@ -137,7 +137,7 @@ test("requirements save and saved choices stay read-only", async ({ inspector })
   const app = (await inspector.renderTool("show_requirements", forTask(fixture.submit_task))).app();
   await app.getByText("Погодити всі").click();
   await app.locator("wa-button.review-submit").click();
-  await expect(app.locator(".review-footer")).toContainText(/збережено|чат/i);
+  await expect(app.locator(".review-footer")).toContainText("натисніть «Надіслати»");
   const saved = (await inspector.renderTool("show_requirements", forTask(fixture.decided_task))).app();
   await expect(saved.getByText("Погодити всі")).toHaveCount(0);
 });

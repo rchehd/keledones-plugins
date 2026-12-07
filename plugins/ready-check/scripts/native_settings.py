@@ -13,6 +13,10 @@ OPTIONS = {
     "browser": "BROWSER",
     "qaQuestions": "QA_QUESTIONS",
     "qaVideo": "QA_VIDEO",
+    "qaExecutor": "QA_EXECUTOR",
+    "qaAgent": "QA_AGENT",
+    "reviewExecutor": "REVIEW_EXECUTOR",
+    "reviewAgent": "REVIEW_AGENT",
     "install": "INSTALL",
     "remind": "REMIND",
     "captureTasks": "CAPTURE_TASKS",
@@ -32,7 +36,7 @@ TEMPLATE_FILES = dict(DRAFT_TEMPLATES.values())
 CLIENTS = ("claude", "cursor", "codex")
 PREFIX = "READY_CHECK_"
 CLAUDE_PREFIX = "CLAUDE_PLUGIN_OPTION_"
-INHERITABLE = {"browser", "qaQuestions", "qaVideo", "install", "remind", "captureTasks"}
+INHERITABLE = {"browser", "qaQuestions", "qaVideo", "qaExecutor", "reviewExecutor", "install", "remind", "captureTasks"}
 PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
 
 

@@ -91,10 +91,10 @@ export function decisionWorkflow(app, view, name, key) {
 }
 
 export async function showHandoff(footer, notice, words, message, send) {
-  const sent = send && await send(message);
-  notice.textContent = sent ? words.sent : words.manual;
+  const handedOff = send && await send(message);
+  notice.textContent = handedOff ? words.sent : words.manual;
   footer.replaceChildren(notice);
-  if (sent) return;
+  if (handedOff) return;
   const prompt = node("textarea", undefined, "review-message");
   prompt.value = message;
   prompt.readOnly = true;

@@ -54,7 +54,7 @@ partial stages succeed, use `PARTIAL CHECK COMPLETE`, list what passed, all unse
 limitations. Never say READY TO PUSH, fully validated or all checks pass for a partial selection. A justified
 whole-stage N/A counts only for its stated scope. Only full scope with all current gates, review dimensions,
 approved QA coverage (or reasoned whole-stage N/A) and no unresolved required question can produce READY TO PUSH.
-PR/MR text and drafts keep the partial verdict and unperformed checks. After a successful partial run offer the
+Keep the partial verdict and unperformed checks in the task report and chat. After a successful partial run offer the
 [remaining checks or delivery](final-result.md#continue-a-successful-partial-run).
 
 When the user selects more checks, update the selection in the same report and run only the chosen stages. Carry
