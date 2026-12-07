@@ -93,25 +93,15 @@ text in the report before asking. If a commit or
 push is needed, show the commit message, the task files to commit and the source branch and remote, and include
 them in the creation choice. An explicit earlier instruction covering the same repository, branches and writes can
 be reused. If no suitable integration, branch or verified comparison exists, offer the chat drafts, say briefly
-what prevents creation and keep skip available. Partial checks put the verdict and unfinished checks in both the
-published PR/MR and the draft; incomplete or blocked results get drafts only on explicit request, with the same.
+what prevents creation and keep skip available. Keep partial verdicts and unfinished checks in the chat and the
+task report. Incomplete or blocked results get PR/MR drafts only on explicit request.
 
 ## Prepare the English text
 
 Resolve the templates with `scripts/ready-check.py template commit --project <repo>` and
 `scripts/ready-check.py template pr --project <repo>`, using each `content` as layout guidance; on a configuration
-error show the cause. Write the English commit message in the commit template's layout, and a concise English
-PR/MR title and body describing what changed and why, using only claims supported by the current diff and report.
-
-In the [default template](../../../templates/pull-request.md), `How to verify (QA)` gives the environment, role or
-test data, concise actions and the expected observable result; link a shareable QA plan when it already has the
-steps. For a technical change give the command or observable behavior; if no QA scenario applies give the reason.
-Mark planned steps as pending when verification is still pending.
-
-Include meaningful uncovered areas, advisory failures and relevant scope exclusions. `Limitations` uses `None`
-only when there is nothing to disclose. Keep tokens, private login URLs, absolute local artifact paths and test
-credentials out of the shareable text. An incomplete/blocked draft must retain that verdict and list unfinished
-checks.
+error show the cause. Write the English commit message in the commit template's layout. Follow the shared
+[PR description rules](pr-description.md) for the English PR/MR title and body.
 
 ## Deliver the selected result
 

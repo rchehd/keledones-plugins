@@ -192,8 +192,8 @@ before writing. Visible headings, table labels and statuses use that language. C
 drafts stay in English. [Report language rules](skills/check/references/report-language.md)
 
 **Delivery.** If selected checks pass, choose to see the English commit message and PR/MR text in chat or
-open a PR/MR. A partial run also offers the outstanding checks and keeps its partial verdict if you proceed
-to delivery. To create a PR/MR, your client needs an authenticated `gh`, `glab` or connector. The agent shows
+open a PR/MR. A partial run also offers the outstanding checks and records its partial verdict in the task report.
+To create a PR/MR, your client needs an authenticated `gh`, `glab` or connector. The agent shows
 the branches and any required commit or push before you choose. After delivery it offers a first-person
 task-comment draft in the current chat's language.
 

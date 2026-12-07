@@ -13,10 +13,13 @@ from phpstorm_mcp import register_cursor
 from project import BASE, LEGACY_BASE, ensure_excluded, migrate, migration_lock, project_file, redirected, toplevel, write_json
 
 DEFAULTS = {"browser": "ask", "install": "ask", "captureTasks": True, "remind": True, "artifactLanguage": "chat",
-            "phpstormMcp": False, "qaQuestions": "always", "qaVideo": "failures-and-marked"}
+            "phpstormMcp": False, "qaQuestions": "always", "qaVideo": "failures-and-marked",
+            "qaExecutor": "current-chat", "qaAgent": ""}
 CHOICES = {"browser": {"ask", "visible", "background"}, "install": {"ask", "auto", "never"},
            "runner": {"local", "ddev", "compose"}, "qaQuestions": {"off", "offer", "always"},
-           "qaVideo": {"failures-and-marked", "failures", "marked"}}
+           "qaVideo": {"failures-and-marked", "failures", "marked"},
+           "qaExecutor": {"current-chat", "parent-model", "named-agent"}}
+QA_AGENT_NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_-]*)*")
 BOOLEAN = {"captureTasks", "remind", "phpstormMcp"}
 USER_ONLY = {"install"}
 SCALAR_SELECTION = {"profile", "runner", "application"}
@@ -40,6 +43,12 @@ def valid(key, value):
 
     if key in BOOLEAN:
         return isinstance(value, bool)
+
+    if key == "qaExecutor" and isinstance(value, str) and value.startswith("agent:"):
+        return QA_AGENT_NAME.fullmatch(value.removeprefix("agent:")) is not None
+
+    if key == "qaAgent":
+        return isinstance(value, str) and (value == "" or QA_AGENT_NAME.fullmatch(value) is not None)
 
     if key in CHOICES:
         return isinstance(value, str) and value in CHOICES[key]
@@ -313,7 +322,7 @@ def main():
             if args.key == "profiles":
                 value = json.loads(args.value)
             else:
-                value = args.value if args.key in TEMPLATE_KEYS else parse(args.value)
+                value = parse(args.value) if args.key in BOOLEAN else args.value
             store(args.key, value, top)
         elif args.operation == "unset":
             if args.key is None or args.value is not None:

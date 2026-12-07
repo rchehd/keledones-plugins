@@ -45,6 +45,24 @@
       ],
       "default": "inherit"
     },
+    "qa_executor": {
+      "type": "string",
+      "title": "Checks · QA execution",
+      "description": "Choose how to run QA after plan approval. Select inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "current-chat",
+        "parent-model",
+        "named-agent"
+      ],
+      "default": "inherit"
+    },
+    "qa_agent": {
+      "type": "string",
+      "title": "Checks · QA subagent name",
+      "description": "Enter the installed subagent name to use with the named-agent execution mode.",
+      "required": false
+    },
     "install": {
       "type": "string",
       "title": "Checks · Checker installation",

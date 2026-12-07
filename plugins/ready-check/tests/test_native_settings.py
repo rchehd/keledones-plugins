@@ -52,7 +52,8 @@ class NativeSettingsTest(RepoTest):
         settings.store("browser", "visible")
         settings.store("qaVideo", "marked", self.repo)
         (self.repo / "review.md").write_text("Review template\n", encoding="utf-8")
-        connect("cursor", READY_CHECK_BROWSER="background", READY_CHECK_QA_VIDEO="failures",
+        connect("cursor", READY_CHECK_BROWSER="background", READY_CHECK_QA_VIDEO="failures", READY_CHECK_QA_EXECUTOR="named-agent",
+                READY_CHECK_QA_AGENT="sonnet-low",
                 READY_CHECK_CAPTURE_TASKS="false", READY_CHECK_RULES='["MUST: One line comment"]',
                 READY_CHECK_REVIEW_FEEDBACK_TEMPLATE="review.md")
         connect("codex", READY_CHECK_BROWSER="ask")
@@ -61,6 +62,7 @@ class NativeSettingsTest(RepoTest):
         values = self.entry_json("config", "get", "--project", str(self.repo), env=cursor)["settings"]
         self.assertEqual(values["browser"], "background")
         self.assertEqual(values["qaVideo"], "marked")
+        self.assertEqual((values["qaExecutor"], values["qaAgent"]), ("named-agent", "sonnet-low"))
         self.assertFalse(values["captureTasks"])
         template = self.entry_json("template", "review-feedback", "--project", str(self.repo), env=cursor)
         self.assertEqual((template["source"], template["content"]), ("client", "Review template\n"))
@@ -72,9 +74,26 @@ class NativeSettingsTest(RepoTest):
         self.assertEqual(self.entry_json("config", "get", "browser", env={"READY_CHECK_CLIENT": "codex"})["settings"],
                          {"browser": "ask"})
 
-        connect("cursor", READY_CHECK_BROWSER="inherit", READY_CHECK_RULES="${READY_CHECK_RULES}")
+        connect("cursor", READY_CHECK_BROWSER="inherit", READY_CHECK_QA_EXECUTOR="inherit", READY_CHECK_RULES="${READY_CHECK_RULES}")
         self.assertEqual(self.entry_json("config", "get", "browser", env=cursor)["settings"], {"browser": "visible"})
+        self.assertEqual(self.entry_json("config", "get", "qaExecutor", env=cursor)["settings"], {"qaExecutor": "current-chat"})
+        self.assertEqual(self.entry_json("config", "get", "qaAgent", env=cursor)["settings"], {"qaAgent": ""})
         self.assertEqual(self.entry_json("rules", "list", env=cursor)["rules"], [])
+
+    def test_project_qa_agent_overrides_native_executor(self):
+        project = ("--project", str(self.repo))
+        native = {"CLAUDE_PLUGIN_OPTION_QA_EXECUTOR": "parent-model"}
+        self.entry_json("config", "set", "qaExecutor", "named-agent", *project)
+        self.entry_json("config", "set", "qaAgent", "team:qa-runner", *project)
+        result = self.entry_json("config", "get", "qaExecutor", *project, env=native)
+        self.assertEqual(result["settings"], {"qaExecutor": "named-agent"})
+        self.assertEqual(self.entry_json("config", "get", "qaAgent", *project)["settings"], {"qaAgent": "team:qa-runner"})
+        self.entry_json("config", "set", "qaAgent", "bad name", *project, code=2)
+        self.entry_json("config", "unset", "qaExecutor", *project)
+        result = self.entry_json("config", "get", "qaExecutor", *project, env=native)
+        self.assertEqual(result["settings"], {"qaExecutor": "parent-model"})
+        self.entry_json("config", "set", "qaExecutor", "agent:sonnet-low", *project)
+        self.assertEqual(self.entry_json("config", "get", "qaExecutor", *project)["settings"], {"qaExecutor": "agent:sonnet-low"})
 
     def test_claude_session_hook_shares_options_with_later_commands(self):
         data = json.dumps({"cwd": str(self.repo), "session_id": "claude-native"})

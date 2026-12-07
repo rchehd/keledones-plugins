@@ -199,7 +199,7 @@ Commit message: [Proposed or used message from the effective commit template, or
 
 PR/MR title: [Supported concise title, or NOT_RUN]
 
-[English body from the effective PR template (default: Summary, How to verify (QA), Limitations), or NOT_RUN]
+[English body from the effective PR template (default: Summary, How to verify (QA), optional Limitations), or NOT_RUN]
 
 ## Next step
 

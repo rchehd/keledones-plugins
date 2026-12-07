@@ -42,7 +42,8 @@ run the packaged doctor with each pair's saved scope, including any `--path` arg
 snapshot, HEAD, merge base, application, profile version and runner. If any check fails, return to
 statics and review. Doctor can outlive the default command timeout.
 
-Read the QA settings once with `scripts/ready-check.py config get --project <app>` (`browser`, `qaQuestions`).
+Read the QA settings once with `scripts/ready-check.py config get --project <app>` (`browser`, `qaQuestions`,
+`qaExecutor`, `qaAgent`).
 Read `instructions.qa` for each profile covering an affected scenario. Missing or out-of-profile required
 guidance makes QA `INCOMPLETE`. Use it for the specific roots and runtime paths exercised.
 
@@ -140,6 +141,10 @@ update affected RCs, increment the revision, save and show the revised plan the 
 before running it. A code-only fix can reuse approval of an unchanged plan. Read-only environment discovery may
 precede approval. For whole-stage `N/A`, document why no scenario applies and cite current evidence covering
 every acceptance condition.
+
+After confirming approval and environment scope, apply [QA execution settings](references/delegated-execution.md)
+before browser preparation and execution. If a subagent runs the cases, use its saved observations and evidence
+in sections 8 and 9. Execute only any approved cases that still need to run.
 
 ## 5. Browser preparation
 

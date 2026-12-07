@@ -77,6 +77,8 @@ READY_CHECK_CAPTURE_TASKS = "false"
 | Checks | `READY_CHECK_BROWSER` | `ask`, `visible`, `background` |
 | Checks | `READY_CHECK_QA_QUESTIONS` | `always`, `offer`, `off` |
 | Checks | `READY_CHECK_QA_VIDEO` | `failures-and-marked`, `failures`, `marked` |
+| Checks | `READY_CHECK_QA_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
+| Checks | `READY_CHECK_QA_AGENT` | Installed subagent name for `named-agent` mode |
 | Checks | `READY_CHECK_INSTALL` | `ask`, `auto`, `never` |
 | Assistant | `READY_CHECK_REMIND` | `true`, `false` |
 | Assistant | `READY_CHECK_CAPTURE_TASKS` | `true`, `false` |
@@ -90,6 +92,11 @@ For checks and assistant preferences, select `inherit` to use your saved Ready C
 or the coding rules list to remove that client's entry. In Codex, remove the corresponding environment variable
 and reconnect `ready-config` to apply the reset. Keep the server running once with an empty environment to reset
 all Codex preferences before removing the server.
+
+QA execution defaults to `current-chat`. Select `parent-model` to inherit the parent model in a subagent or
+`named-agent` to run the installed agent in **QA subagent name** after plan approval. Configure the model and
+effort in that agent's harness settings. For a project override, set `qaExecutor` and `qaAgent` with the
+`ready-check.py config set <key> <value> --project <repo>` command.
 
 Cursor prefills template fields with the bundled file path. Claude Desktop can display an empty field until you
 save an override, and the field description names the bundled template. Leave the field empty or keep the
