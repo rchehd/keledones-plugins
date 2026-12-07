@@ -23,6 +23,8 @@
         "READY_CHECK_QA_VIDEO": "${READY_CHECK_QA_VIDEO}",
         "READY_CHECK_QA_EXECUTOR": "${READY_CHECK_QA_EXECUTOR}",
         "READY_CHECK_QA_AGENT": "${READY_CHECK_QA_AGENT}",
+        "READY_CHECK_REVIEW_EXECUTOR": "${READY_CHECK_REVIEW_EXECUTOR}",
+        "READY_CHECK_REVIEW_AGENT": "${READY_CHECK_REVIEW_AGENT}",
         "READY_CHECK_INSTALL": "${READY_CHECK_INSTALL}",
         "READY_CHECK_REMIND": "${READY_CHECK_REMIND}",
         "READY_CHECK_CAPTURE_TASKS": "${READY_CHECK_CAPTURE_TASKS}",
@@ -112,6 +114,23 @@
         "type": "string",
         "title": "Checks · QA subagent name",
         "description": "Enter the installed subagent name to use with the named-agent execution mode."
+      },
+      "READY_CHECK_REVIEW_EXECUTOR": {
+        "type": "string",
+        "title": "Checks · Review execution",
+        "description": "Choose how to run code review. Select inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "current-chat",
+          "parent-model",
+          "named-agent"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_REVIEW_AGENT": {
+        "type": "string",
+        "title": "Checks · Review subagent name",
+        "description": "Enter the installed subagent name to use with the named-agent review mode."
       },
       "READY_CHECK_INSTALL": {
         "type": "string",

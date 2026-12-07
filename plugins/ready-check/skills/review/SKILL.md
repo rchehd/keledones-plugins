@@ -8,7 +8,7 @@ description: Review task requirements, current framework/stack practices for ins
 Choose and record the shared [review mode](../check/references/review-mode.md) before starting. Review only is
 available for standalone review as well as `check`; infer it from the target as the shared mode describes.
 
-Review in the current conversation and harness. Inputs are the Ready Check report, its complete list of
+Keep the review workflow in the current conversation and harness. Inputs are the Ready Check report, its complete list of
 requirements with stable `RC-...` IDs, the affected profile and application pairs, selected checks, and each
 pair's saved static JSON or partial scope evidence.
 Respond in the user's language. This is implementation review; runtime verification belongs to QA.
@@ -40,6 +40,11 @@ Read each applicable profile's `instructions.review` resource, locating the plug
 installed skill's location, not the application repository. If it is absent, inaccessible or outside the
 installed profile, record `INCOMPLETE`; do not silently omit framework-specific review. Read the
 [shared change-type checklists](references/change-types.md) for behavior spanning profiles.
+
+After establishing scope and verifying the required gates, read `reviewExecutor` and `reviewAgent` with
+`scripts/ready-check.py config get --project <app>`. Follow the [review execution settings](references/delegated-execution.md)
+to run the inspection in this chat or delegate it to one native subagent. For a delegated review, verify the
+returned evidence and continue at [Save the review and hand off](#save-the-review-and-hand-off).
 
 ## Size of the change
 

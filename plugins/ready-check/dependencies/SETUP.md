@@ -79,6 +79,8 @@ READY_CHECK_CAPTURE_TASKS = "false"
 | Checks | `READY_CHECK_QA_VIDEO` | `failures-and-marked`, `failures`, `marked` |
 | Checks | `READY_CHECK_QA_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
 | Checks | `READY_CHECK_QA_AGENT` | Installed subagent name for `named-agent` mode |
+| Checks | `READY_CHECK_REVIEW_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
+| Checks | `READY_CHECK_REVIEW_AGENT` | Installed subagent name for `named-agent` review |
 | Checks | `READY_CHECK_INSTALL` | `ask`, `auto`, `never` |
 | Assistant | `READY_CHECK_REMIND` | `true`, `false` |
 | Assistant | `READY_CHECK_CAPTURE_TASKS` | `true`, `false` |
@@ -93,9 +95,11 @@ or the coding rules list to remove that client's entry. In Codex, remove the cor
 and reconnect `ready-config` to apply the reset. Keep the server running once with an empty environment to reset
 all Codex preferences before removing the server.
 
-QA execution defaults to `current-chat`. Select `parent-model` to inherit the parent model in a subagent or
-`named-agent` to run the installed agent in **QA subagent name** after plan approval. Configure the model and
-effort in that agent's harness settings. For a project override, set `qaExecutor` and `qaAgent` with the
+QA and review default to `current-chat` and have independent settings. Select `parent-model` to inherit the
+parent model in a subagent or `named-agent` to run the installed agent in **QA subagent name** or **Review
+subagent name**. Configure the model and effort in that agent's harness settings. QA delegates after plan approval.
+Review delegates after source scope and applicable static gates have been verified. For a project override,
+set `qaExecutor` and `qaAgent` or `reviewExecutor` and `reviewAgent` with the
 `ready-check.py config set <key> <value> --project <repo>` command.
 
 Cursor prefills template fields with the bundled file path. Claude Desktop can display an empty field until you

@@ -45,5 +45,6 @@ Skip follow-up questions in chat and native question tools in that reply. Use th
 show tool is unavailable, the call fails, the client cannot render the widget, or the user reports that it did not appear.
 
 Never edit, copy or patch the Ready Check plugin or its scripts to work around an error; report the failing command
-and its error instead. Do not start another AI harness or a headless agent. These offers do not apply to setup,
-review or Ready Check verification itself.
+and its error instead. Review and QA can use a native subagent selected in the Ready Check settings. Keep the
+workflow in the current harness without starting a separate harness or headless session. These offers do not
+apply to setup, review or Ready Check verification itself.

@@ -63,6 +63,24 @@
       "description": "Enter the installed subagent name to use with the named-agent execution mode.",
       "required": false
     },
+    "review_executor": {
+      "type": "string",
+      "title": "Checks · Review execution",
+      "description": "Choose how to run code review. Select inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "current-chat",
+        "parent-model",
+        "named-agent"
+      ],
+      "default": "inherit"
+    },
+    "review_agent": {
+      "type": "string",
+      "title": "Checks · Review subagent name",
+      "description": "Enter the installed subagent name to use with the named-agent review mode.",
+      "required": false
+    },
     "install": {
       "type": "string",
       "title": "Checks · Checker installation",

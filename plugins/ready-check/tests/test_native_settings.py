@@ -53,7 +53,7 @@ class NativeSettingsTest(RepoTest):
         settings.store("qaVideo", "marked", self.repo)
         (self.repo / "review.md").write_text("Review template\n", encoding="utf-8")
         connect("cursor", READY_CHECK_BROWSER="background", READY_CHECK_QA_VIDEO="failures", READY_CHECK_QA_EXECUTOR="named-agent",
-                READY_CHECK_QA_AGENT="sonnet-low",
+                READY_CHECK_QA_AGENT="sonnet-low", READY_CHECK_REVIEW_EXECUTOR="named-agent", READY_CHECK_REVIEW_AGENT="review-local",
                 READY_CHECK_CAPTURE_TASKS="false", READY_CHECK_RULES='["MUST: One line comment"]',
                 READY_CHECK_REVIEW_FEEDBACK_TEMPLATE="review.md")
         connect("codex", READY_CHECK_BROWSER="ask")
@@ -63,6 +63,7 @@ class NativeSettingsTest(RepoTest):
         self.assertEqual(values["browser"], "background")
         self.assertEqual(values["qaVideo"], "marked")
         self.assertEqual((values["qaExecutor"], values["qaAgent"]), ("named-agent", "sonnet-low"))
+        self.assertEqual((values["reviewExecutor"], values["reviewAgent"]), ("named-agent", "review-local"))
         self.assertFalse(values["captureTasks"])
         template = self.entry_json("template", "review-feedback", "--project", str(self.repo), env=cursor)
         self.assertEqual((template["source"], template["content"]), ("client", "Review template\n"))
@@ -74,10 +75,12 @@ class NativeSettingsTest(RepoTest):
         self.assertEqual(self.entry_json("config", "get", "browser", env={"READY_CHECK_CLIENT": "codex"})["settings"],
                          {"browser": "ask"})
 
-        connect("cursor", READY_CHECK_BROWSER="inherit", READY_CHECK_QA_EXECUTOR="inherit", READY_CHECK_RULES="${READY_CHECK_RULES}")
-        self.assertEqual(self.entry_json("config", "get", "browser", env=cursor)["settings"], {"browser": "visible"})
-        self.assertEqual(self.entry_json("config", "get", "qaExecutor", env=cursor)["settings"], {"qaExecutor": "current-chat"})
-        self.assertEqual(self.entry_json("config", "get", "qaAgent", env=cursor)["settings"], {"qaAgent": ""})
+        connect("cursor", READY_CHECK_BROWSER="inherit", READY_CHECK_QA_EXECUTOR="inherit", READY_CHECK_REVIEW_EXECUTOR="inherit",
+                READY_CHECK_RULES="${READY_CHECK_RULES}")
+        values = self.entry_json("config", "get", env=cursor)["settings"]
+        self.assertEqual(values["browser"], "visible")
+        self.assertEqual((values["qaExecutor"], values["qaAgent"]), ("current-chat", ""))
+        self.assertEqual((values["reviewExecutor"], values["reviewAgent"]), ("current-chat", ""))
         self.assertEqual(self.entry_json("rules", "list", env=cursor)["rules"], [])
 
     def test_project_qa_agent_overrides_native_executor(self):
@@ -99,20 +102,25 @@ class NativeSettingsTest(RepoTest):
         data = json.dumps({"cwd": str(self.repo), "session_id": "claude-native"})
         hook = ("hook", "session-start", "--client", "claude")
         options = {"CLAUDE_PLUGIN_OPTION_QA_QUESTIONS": "off", "CLAUDE_PLUGIN_OPTION_CAPTURE_TASKS": "false",
-                   "CLAUDE_PLUGIN_OPTION_REMIND": "false", "CLAUDE_PLUGIN_OPTION_INSTALL": "ask"}
+                   "CLAUDE_PLUGIN_OPTION_REMIND": "false", "CLAUDE_PLUGIN_OPTION_INSTALL": "ask",
+                   "CLAUDE_PLUGIN_OPTION_REVIEW_EXECUTOR": "named-agent", "CLAUDE_PLUGIN_OPTION_REVIEW_AGENT": "review-local"}
         self.run_entry("consent", "no", "--project", str(self.repo), "--selection", "generic:local:.").check_returncode()
         context = self.entry_json(*hook, stdin=data, env=options)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Automatic Ready Check offers are off", context)
         self.assertNotIn("consent yes", context)
         with patch.dict(os.environ, {"READY_CHECK_CLIENT": "claude"}):
-            self.assertEqual(settings.load(self.repo)["qaQuestions"], "off")
+            values = settings.load(self.repo)
+            self.assertEqual(values["qaQuestions"], "off")
+            self.assertEqual((values["reviewExecutor"], values["reviewAgent"]), ("named-agent", "review-local"))
             self.assertEqual(settings.sources(self.repo)["qaQuestions"], "client")
-            self.assertFalse(settings.load(self.repo)["captureTasks"])
+            self.assertFalse(values["captureTasks"])
 
         self.entry_json(*hook, stdin=data)
         with patch.dict(os.environ, {"READY_CHECK_CLIENT": "claude"}):
-            self.assertEqual(settings.load(self.repo)["qaQuestions"], "always")
-            self.assertTrue(settings.load(self.repo)["captureTasks"])
+            values = settings.load(self.repo)
+            self.assertEqual(values["qaQuestions"], "always")
+            self.assertEqual((values["reviewExecutor"], values["reviewAgent"]), ("current-chat", ""))
+            self.assertTrue(values["captureTasks"])
 
     def test_prefilled_template_paths_keep_existing_fallbacks(self):
         fields = {native_settings.OPTIONS[key]: native_settings.bundled_template_path(key)

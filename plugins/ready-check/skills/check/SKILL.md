@@ -170,8 +170,8 @@ visible.
 When review is selected and any selected static gate has passed, read and follow the packaged
 [review skill](../review/SKILL.md) in the current conversation: pass the report, the complete RC list, the
 applicable profile and application pairs, and their static JSON (or the partial scope evidence from check
-selection). It is a continuation of this invocation; do not require a second skill invocation, a separate agent or
-another harness.
+selection). Continue this invocation in the same chat and use the review skill's execution settings for any
+native delegation. Keep gate ownership and reporting in the current chat.
 
 The review owns what is verified: scope, profile review guidance, actual framework/runtime/component versions, and
 code evidence for every RC plus framework/stack practices and security. It records limitations instead of claiming
