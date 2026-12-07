@@ -16,10 +16,11 @@ value, keeping keys.
 <python> <plugin>/scripts/ready-check.py ui prepare --project <repo> --task <task-id> --view qa-plan --input qa-plan.json
 ```
 
-Call `ready-ui` tool `show_qa_plan` with `project` and `task`, looking it up first when MCP tools load on demand. Below the widget, link the Markdown plan and ask
-for approval in the widget or in the chat. Keep the scenarios and environment details in the widget and the file.
-Follow the [show-before-ask contract](../../check/references/decision-questions.md#show-before-approval), including
-the full scenario list in the final chat message when the widget is unavailable or the user cannot see it.
+Call `ready-ui` tool `show_qa_plan` with `project` and `task`, looking it up first when MCP tools load on demand.
+On success, finish the turn with the Markdown plan link and one short sentence inviting approval or changes
+in the widget. Keep the scenarios, environment, test data and recording details in the widget and the file.
+Leave the composer available for widget handoffs. Some clients put the decision in the composer for the user
+to send. Use the full chat fallback only if the widget cannot be shown. [Show-before-ask contract](../../check/references/decision-questions.md#show-before-approval).
 The widget lets the user skip optional scenarios with an optional reason, decide on proposed recordings,
 approve the selection, or request a revision. Use the existing approval flow when the widget is unavailable.
 
@@ -136,13 +137,13 @@ comparison to enlarge it. On narrow views, switch between Before and After in th
 the download icon beside each artifact to save its original file.
 
 For failed scenarios the widget collects triage: fix, retest, false positive or accept risk. After showing it,
-wait for the user's decisions.
+finish the reply without a question and wait for the user's decisions.
 
 Below the widget, give the verdict in one short line and link only the saved `report.md` as the full report.
 Use the harness's native workspace file link or [file-sharing tool](evidence.md#share-files-with-the-user).
 Keep scenario tables, findings details, screenshots and recording links in the widget and file. If the widget
-is unavailable, include a brief summary of the decisive outcome with the report link. If the file cannot be
-saved, show the results in chat. Ask for any outstanding fix decision without repeating the full report.
+cannot be shown, include a brief summary of the decisive outcome with the report link and ask about any
+outstanding fix decision. If the file cannot be saved, show the results in chat.
 
 For SSH tool sessions, the widget carries small listed screenshots and recordings with the original result.
 Open larger evidence through `report.md` using the harness's workspace file support.
@@ -199,7 +200,7 @@ Call `ready-ui` tool `show_review_report` with `project` and `task` before askin
 looking it up first when MCP tools load on demand. After a
 successful call, end the turn with one line containing the localized review verdict and the `report.md` link.
 Keep the findings, diffs and rationale in the widget and the file. Wait for the user to select and submit decisions
-in the widget. If the lookup finds no such tool or the call fails, use the [native question or chat flow](../../check/references/decision-questions.md).
+in the widget. If it cannot be shown, use the [native question or chat fallback](../../check/references/decision-questions.md).
 
 On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
 --task <task-id> --view review`. Match its task, round, revision and fix IDs to the user message. Apply only

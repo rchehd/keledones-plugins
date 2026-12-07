@@ -52,15 +52,17 @@ unverified acceptance condition or required check. Readiness applies to the reco
 to publication or untested environments.
 
 Use the [QA widget and report](../../qa/references/interactive-ui.md#open-the-report) for scenario outcomes and
-evidence. Below the widget, give the verdict and the native report link. Keep repeat attempts and their evidence
-in the report and use chat for any outstanding decision.
+evidence. Below the widget, give the verdict and the native report link. Finish the reply without a question.
+If the user needs to choose a next step that the widget does not handle, state the available options and wait
+for a request. Keep repeat attempts and their evidence in the report.
 
 ## Continue a successful partial run
 
-After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitations and the absolute report link,
-then ask one question in the user's language (native choice tool or chat): **Run remaining checks**,
+After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitations and the absolute report link.
+Present the available options in the user's language: **Run remaining checks**,
 **Continue to commit and PR/MR**, **Stop**, plus **Fix open notes** when [open notes](#offer-fixes-for-open-notes)
-remain. Name the outstanding stages; when there is room, list them as individual choices. Otherwise, if the user
+remain. When no widget was shown, ask the user to pick an option using a native choice tool or chat.
+Name the outstanding stages; when there is room, list them as individual choices. Otherwise, if the user
 chooses remaining checks, show each unselected applicable stage and accept any subset, all, or stop. With one
 stage remaining, selecting remaining checks selects it. Resume in the same report using
 [check selection](check-selection.md).
@@ -71,8 +73,8 @@ commit, push or PR/MR. Stopping ends the handoff at the current report.
 ## Offer fixes for open notes
 
 When a `READY TO PUSH` or `PARTIAL CHECK COMPLETE` result leaves open nonblocking notes of this task
-(`suggestion`, `nitpick`, `question`, advisory checker findings on task lines), add **Fix open notes** to the
-question that follows the verdict and name their IDs, for example "Fix F-010, F-011". A `question` note needs the
+(`suggestion`, `nitpick`, `question`, advisory checker findings on task lines), include **Fix open notes** in the
+options that follow the verdict and name their IDs, for example "Fix F-010, F-011". A `question` note needs the
 user's answer before any edit. On this choice make the [fix offer](../SKILL.md#fix-offer) for the selected notes;
 the fix starts the next round.
 
@@ -128,6 +130,6 @@ findings and coverage, as an additional local draft.
 
 ## Offer the task comment
 
-After showing commit or PR/MR drafts, or returning a created or reused PR/MR link, ask once whether to draft a
-comment for the task and wait. If the user declines or skipped delivery, finish without one. On acceptance follow
-the [draft skill](../../draft/SKILL.md); users can also request a task comment at any point.
+If the reply shows commit or PR/MR drafts or a created or reused PR/MR link and has no Ready Check widget,
+ask once whether to draft a task comment and wait. On acceptance or a direct request, follow the
+[draft skill](../../draft/SKILL.md).

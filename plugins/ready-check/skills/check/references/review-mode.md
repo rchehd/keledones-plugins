@@ -28,11 +28,10 @@ for changes selects Pre-push check for those changes.
   finding from static, review and QA as `F-…` rows, `verdict` (the review verdict) and `results` (the review
   results text), prepared and shown through `show_review_report` as in the
   [review widget flow](../../qa/references/interactive-ui.md#review-and-static-findings). After the tool succeeds,
-  reply in one line with the verdict and report link. Only when the widget is unavailable or its call fails, give
-  the review results in chat.
-- Then ask once in the user's language (native question tool or chat): **Post as a PR/MR comment** when a PR/MR
-  and an authorized integration exist, and **Done**. Post only after the user picks it, to the stated PR/MR, and
-  return the comment link.
+  finish with one line containing the verdict and report link. If the widget cannot be shown, give the review
+  results in chat and offer **Post as a PR/MR comment** or **Done** when a PR/MR and an authorized integration exist.
+- Post only when the user explicitly requests it or selects the fallback posting option. Post to the stated PR/MR
+  and return the comment link.
 
 When preparing review or QA-results widget input in this mode set `mode` to `comments-only`; otherwise omit it or
 use `standard`. The server and widget keep decisions read-only in this mode.

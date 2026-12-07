@@ -97,9 +97,9 @@ beside it with `round`, `requirements_revision`, `locale`, and `criteria`: each 
 plain-language `title`, `clarity` (`DRAFT` or `DEFINED`), `expected` (required for `DEFINED`, or the unresolved
 condition for `DRAFT`), and optional `context`, `source`, and
 `verification` text. Run `ui prepare --project <repo> --task <task-id> --view requirements --input
-requirements.json`, then call `ready-ui` tool `show_requirements` with the project and task, looking it up first when MCP tools load on demand. Ask for choices in
-the widget or chat; follow [show before approval](references/decision-questions.md#show-before-approval) if the
-widget is unavailable or not visible.
+requirements.json`, then call `ready-ui` tool `show_requirements` with the project and task, looking it up first
+when MCP tools load on demand. After showing it, link the report and direct the user to the widget controls.
+Use the [chat fallback](references/decision-questions.md#show-before-approval) if the widget cannot be shown.
 An explicit approval in chat of this same current list counts; do not ask for it twice.
 Record the matched approval, its Requirements revision, and the decision source in the human-visible Decisions or
 requirements section of `report.md`, including when the user approved directly in chat without a widget decision.
@@ -221,8 +221,8 @@ finish with the review verdict, report and review results instead of any fix or 
 
 Follow [final result guidance](references/final-result.md) for readiness checks, verdicts, delivery and the task
 comment. For any completed QA round, present the current QA results widget before the verdict, including after
-a fix or a QA-only run. After a successful partial run, return the report's absolute link and offer remaining
-checks, delivery or stopping; continue selected checks in this report.
+a fix or a QA-only run. After a successful partial run, return the report's absolute link and the options for
+the remaining checks or delivery. Continue any selected checks in this report.
 
 Whenever a run reaches a final result (any verdict), record it with
 `scripts/ready-check.py mark-checked --project <app>` so the end-of-turn reminder stays quiet until the code
@@ -244,10 +244,11 @@ succeeds, reply with the review status and `report.md` link in one line and wait
 Read and match their decision on the next turn. Their confirmed selection authorizes those fix IDs in this session.
 
 A QA `FAIL` fix offer uses the decisions in the QA results widget when it is available, looked up in the tool
-list when MCP tools load on demand; the question or chat flow below is the fallback.
+list when MCP tools load on demand. After showing either widget, leave the composer available and wait for the
+user's selection. Handle an alternative execution option if the user requests it on a later turn.
 
-Use a question or chat when the widget is unavailable, its tool call fails, or the user asks for a different
-execution option. In this flow, show the findings with IDs and evidence following
+Use a question or chat only when the widget cannot be shown, including when the user reports that it did not
+appear. In the fallback, show the findings with IDs and evidence following
 [decisions during Ready Check](references/decision-questions.md). When the findings do not fit in a few lines, use the
 [long-context flow](references/decision-questions.md#long-context); otherwise call the native question tool. Name
 the finding IDs and ask once, in the user's language, how to proceed:

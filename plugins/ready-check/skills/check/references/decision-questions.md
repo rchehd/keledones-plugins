@@ -3,18 +3,21 @@
 Show the facts and evidence the user needs before asking. Keep the question short, name what it applies to (round,
 revision or finding IDs) and use the user's language for both.
 
-For requirements and QA plan approval, follow the show-before-ask contract below. For review fix offers, use the
-[widget flow](../../qa/references/interactive-ui.md), or the long-context flow below when the widget is unavailable.
+After showing any Ready Check widget, finish the reply with a short statement and leave the composer available.
+Skip follow-up questions in chat and native question tools in that reply. Use the chat fallback only if the show
+tool is unavailable, the call fails, the client cannot render the widget, or the user reports that it did not appear.
+A widget may put its decision in the composer as a draft for the user to send. That handoff uses the widget flow.
 
 ## Show before approval
 
-Open the requirements or QA plan widget with the actual current criteria or scenarios visible and actionable
-before asking for approval. If opening fails, is unavailable, or the user says it is not visible, put the full
-readable list and explicit approval choices in the same standalone final chat message and wait. For each RC show
+Open the requirements or QA plan widget with the actual current criteria or scenarios visible and actionable.
+When it opens, direct the user to its approval controls and include the report or plan link in the final reply.
+In the chat fallback, put the full readable list and explicit approval choices in the same standalone final chat
+message and wait. For each RC show
 its ID, actual requirement, and acceptance criterion or unresolved condition. For each QA scenario show its ID,
 key action or steps, expected result, required or optional status, and recording decision when applicable. Link the saved
-report for detail. Prior text, IDs alone, or a link alone do not satisfy this requirement. Do not layer a native
-question form over these approval messages or ask a separate widget-failure question that hides the list.
+report for detail. Prior text, IDs alone, or a link alone do not satisfy this requirement. Reserve native
+question forms for other decisions so these approval messages and the composer stay visible.
 
 When clarifying a specific drafted RC, show its exact wording and unresolved condition before the question. Early
 independent discovery questions may still be asked before a draft exists.

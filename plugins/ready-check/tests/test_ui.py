@@ -17,7 +17,7 @@ ENTRY = PLUGIN / "scripts/ready-check.py"
 sys.path.insert(0, str(PLUGIN / "scripts"))
 import git_exclude
 from reports import prepare
-from reflect_collect import view_feedback
+from reflect_collect import collect, snapshot_data, snapshot_path, view_feedback
 from setup import enable_phpstorm
 from ui import LocalView, html, qa_markdown
 from ui_state import View, reviewed_source
@@ -53,6 +53,48 @@ class InteractiveViewTest(unittest.TestCase):
                                     execution="Background Chromium", test_data=["Create a record"],
                                     cleanup="Remove the fixture", recording_scope="Keep only the changed interaction"),
                                dict(id="QA-002", required=False)])
+
+    @patch.dict("os.environ", {"SSH_CONNECTION": "fixture"})
+    def test_widget_show_tools_leave_the_composer_available(self):
+        spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        server = module.ReportServer()
+        criterion = dict(id="RC-001", title="Save a record", clarity="DEFINED", expected="The record is visible.")
+        self.prepare("requirements", dict(round=1, requirements_revision=1, criteria=[criterion]))
+        self.prepare("qa-plan", self.plan())
+        plan_file = self.directory / "qa-plan-round-1-rev-1.md"
+        plan_file.write_text("# QA plan\n", encoding="utf-8")
+        self.prepare("qa-results", dict(round=1, scenarios=[dict(id="QA-001", status="FAIL")]))
+        self.prepare("review", dict(round=1, requirements_revision=1, reviewed_source=reviewed_source(self.project),
+                                    findings=[dict(id="F-001", title="A finding")]))
+        snapshot = "0" * 32
+        history = snapshot_path(self.project, snapshot)
+        history.parent.mkdir(parents=True, exist_ok=True)
+        history.write_text(json.dumps(snapshot_data(collect(self.project, 10), None, "en")), encoding="utf-8")
+        proposals = history.with_name("proposals.json")
+        proposal = dict(id="P-001", type="rule", title="Add a rule", case="A finding")
+        proposals.write_text(json.dumps(dict(snapshot=snapshot, proposals=[proposal])), encoding="utf-8")
+        View(self.project, None, "reflect-proposals", snapshot=snapshot).prepare(proposals.name)
+        cases = {
+            "show_requirements": ("requirements", dict(task=self.task)),
+            "show_qa_plan": ("qa-plan", dict(task=self.task)),
+            "show_qa_report": ("qa-results", dict(task=self.task)),
+            "show_review_report": ("review", dict(task=self.task)),
+            "show_reflect_report": ("reflect", dict(snapshot=snapshot, locale="en")),
+            "show_reflect_proposals": ("reflect-proposals", dict(snapshot=snapshot)),
+            "show_settings": ("settings", dict(locale="en")),
+        }
+        tools = server.dispatch("tools/list", {})["tools"]
+        self.assertEqual({tool["name"] for tool in tools if tool["name"].startswith("show_")}, cases.keys())
+        for name, (view, arguments) in cases.items():
+            with self.subTest(tool=name):
+                response = server.dispatch("tools/call", dict(name=name, arguments=dict(project=str(self.project), **arguments)))
+                guidance = response["content"][0]["text"]
+                self.assertFalse(response.get("isError"), guidance)
+                self.assertEqual(response["structuredContent"]["view"], view)
+                self.assertIn("without a follow-up question in chat or a native question tool", guidance)
+                self.assertIn("the user reports that the widget did not appear", guidance)
 
     def test_requirements_decisions_validate_and_detect_stale_views(self):
         data = dict(round=1, requirements_revision=1, criteria=[
@@ -228,7 +270,11 @@ class InteractiveViewTest(unittest.TestCase):
             server.show_plan(args)
         (self.directory / "qa-plan-round-1-rev-1.md").write_text("# QA plan\n", encoding="utf-8")
         shown = server.show_plan(args)
-        self.assertIn("[qa-plan-round-1-rev-1.md]", shown["content"][0]["text"])
+        guidance = shown["content"][0]["text"]
+        self.assertIn("[qa-plan-round-1-rev-1.md]", guidance)
+        self.assertIn("one short sentence", guidance)
+        self.assertNotIn("Record the draft preview", guidance)
+        self.assertEqual(shown["structuredContent"]["data"]["scenarios"], snapshot["data"]["scenarios"])
         tool = next(tool for tool in server.dispatch("tools/list", {})["tools"] if tool["name"] == "submit_qa_plan_decision")
         self.assertEqual(tool["_meta"]["ui"]["visibility"], ["app"])
         self.assertFalse(tool["annotations"]["readOnlyHint"])

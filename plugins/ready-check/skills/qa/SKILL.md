@@ -15,9 +15,9 @@ affected stage INCOMPLETE and offer to report the bug from the plugin's `templat
 
 ## Talking to the user
 
-Before asking a question, show the relevant context and follow the
-[native question flow](../check/references/decision-questions.md). Stop and wait for the user only at these
-six points; otherwise report briefly and continue:
+Before asking a question, show the relevant context. Use the [native question flow](../check/references/decision-questions.md)
+for short decisions and the [widget approval flow](references/interactive-ui.md#qa-plan-and-approval) for plan approval.
+Stop and wait for the user at these six points. Otherwise report briefly and continue.
 
 1. **Discovery questions:** only when enabled (see step 3).
 2. **Unclear task:** before the plan, ask what changes the expected result, one question at a time, with options.
@@ -127,10 +127,11 @@ every `QA-ID` in risk order. Include the effective browser mode for interactive 
 will be recorded, with capture method and retention (say when none is proposed). In later rounds mark cases to
 rerun and cite the prior round for carried-over evidence. Mark empty sections explicitly.
 
-Show the [QA plan widget](references/interactive-ui.md#qa-plan-and-approval) and link the Markdown plan in chat.
-If the widget is unavailable, fails, or the user cannot see it, present the full scenario list and approval
-choices in one standalone final message under the [show-before-ask contract](../check/references/decision-questions.md#show-before-approval),
-using “Approve” and “Suggest changes.” Never ask for approval of a plan the user cannot see.
+Show the [QA plan widget](references/interactive-ui.md#qa-plan-and-approval). On success, end the turn with the
+Markdown plan link and one short sentence directing the user to the widget for approval or changes.
+If the widget cannot be shown, present the full scenario list and approval choices in one standalone final
+message, using “Approve” and “Suggest changes.”
+Show the plan before asking for approval. [Show-before-ask contract](../check/references/decision-questions.md#show-before-approval).
 Only an explicit approval of the shown plan counts; "up to you", silence or an answer to another question is
 not approval, so ask again. When video is proposed, get an explicit yes or no for the listed recordings in the
 same approval step.
