@@ -17,7 +17,7 @@ const forSnapshot = (locale) => locale
   ? { project: fixture.project, snapshot: fixture.snapshot, locale: fixture.locale }
   : { project: fixture.project, snapshot: fixture.snapshot };
 
-test("registered requirements and plan render actual criteria", async ({ inspector, mcp }) => {
+test("registered requirements and plan render actual criteria", { tag: "@smoke" }, async ({ inspector, mcp }) => {
   const tools = await mcp.listTools();
   expect(tools.find((tool) => tool.name === "show_requirements")._meta.ui.resourceUri).toContain("requirements");
   const requirements = await inspector.renderTool("show_requirements", forTask());
@@ -30,7 +30,7 @@ test("registered requirements and plan render actual criteria", async ({ inspect
   await expect(plan.app().getByText("Записати проходження форми")).toBeVisible();
 });
 
-test("review and QA results render current content", async ({ inspector }) => {
+test("review and QA results render current content", { tag: "@smoke" }, async ({ inspector }) => {
   const review = await inspector.renderTool("show_review_report", forTask());
   await expect(review.app().getByText("Оновлення падає на порожніх налаштуваннях форми")).toBeVisible();
   await expect(review.app().getByText("Виправити вибране")).toBeVisible();
@@ -47,7 +47,7 @@ test("QA evidence exposes the captured console output", async ({ inspector }) =>
   await expect(qa.app().getByText("webform_integrations_update_9301").first()).toBeVisible();
 });
 
-test("reflect overview and proposals render without a task", async ({ inspector }) => {
+test("reflect overview and proposals render without a task", { tag: "@smoke" }, async ({ inspector }) => {
   const overview = await inspector.renderTool("show_reflect_report", forSnapshot(true));
   await expect(overview.app().getByText("Статистика Ready Check")).toBeVisible();
   const proposals = await inspector.renderTool("show_reflect_proposals", forSnapshot(false));
@@ -186,7 +186,7 @@ test("QA plan change request needs text", async ({ inspector }) => {
   await expect(app.locator("wa-button", { hasText: "Надіслати зміни" })).not.toHaveAttribute("disabled", "");
 });
 
-test("QA plan approval saves and saved plans stay read-only", async ({ inspector }) => {
+test("QA plan approval saves and saved plans stay read-only", { tag: "@smoke" }, async ({ inspector }) => {
   const app = (await inspector.renderTool("show_qa_plan", forTask(fixture.submit_task))).app();
   await card(app, "QA-002").getByRole("radio", { name: "Записувати", exact: true }).click();
   await app.locator("wa-button.review-submit").first().click();
@@ -235,7 +235,7 @@ test("proposals count choices, save, and saved choices stay read-only", async ({
   await expect(saved.locator("wa-button.review-submit")).toHaveCount(0);
 });
 
-test("settings edit preferences, templates, rules and profiles", async ({ inspector }) => {
+test("settings edit preferences, templates, rules and profiles", { tag: "@smoke" }, async ({ inspector }) => {
   const app = (await inspector.renderTool("show_settings", { project: fixture.project, locale: "uk" })).app();
   await expect(app.getByRole("heading", { name: "Налаштування Ready Check" })).toBeVisible();
   const groups = app.locator("wa-details.settings-group");
