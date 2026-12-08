@@ -26,7 +26,7 @@ Before marking the task ready:
   explained `N/A`; review has a matching complete `PASS` matrix, no requirement gap, applicable framework/stack and
   security coverage from every applicable profile for the installed versions with code evidence, and no
   unresolved blocking finding.
-- QA has a matching `PASS` or justified whole-stage `N/A` gate (with the reason and current evidence for every
+- Full QA has a matching `PASS` or justified whole-stage `N/A` gate (with the reason and current evidence for every
   condition), environment evidence, and current coverage for every RC acceptance condition across each applicable
   scenario kind (browser, mobile, desktop, API, CLI, CI).
 - The user approved the current QA plan when scenarios apply; the report records the approved revision, each
@@ -44,8 +44,8 @@ items from actual results rather than ticking them to make the report look finis
 | --- | --- |
 | `BLOCKED` | A confirmed current blocking static/review/QA finding remains, even if other coverage is incomplete |
 | `INCOMPLETE` | No current confirmed blocker establishes failure, but a required answer, setup, evidence, scope or check is missing/stale |
-| `PARTIAL CHECK COMPLETE` | Selected partial checks succeeded; unselected stages remain unverified and readiness is not established |
-| `READY TO PUSH` | All required current gates and acceptance conditions are covered with no remaining blocker or required question |
+| `PARTIAL CHECK COMPLETE` | Selected partial checks succeeded, including Smoke QA when chosen |
+| `READY` | All required current gates and acceptance conditions are covered with no remaining blocker or required question |
 
 Describe advisory findings and explicit scope limitations even on a ready result; they cannot excuse an
 unverified acceptance condition or required check. Readiness applies to the recorded code and runtime state, not
@@ -62,7 +62,8 @@ After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitation
 Present the available options in the user's language: **Run remaining checks**,
 **Continue to commit and PR/MR**, **Stop**, plus **Fix open notes** when [open notes](#offer-fixes-for-open-notes)
 remain. When no widget was shown, ask the user to pick an option using a native choice tool or chat.
-Name the outstanding stages; when there is room, list them as individual choices. Otherwise, if the user
+Name the outstanding stages and any remaining Full QA coverage after Smoke; when there is room, list them as
+individual choices. Otherwise, if the user
 chooses remaining checks, show each unselected applicable stage and accept any subset, all, or stop. With one
 stage remaining, selecting remaining checks selects it. Resume in the same report using
 [check selection](check-selection.md).
@@ -72,7 +73,7 @@ commit, push or PR/MR. Stopping ends the handoff at the current report.
 
 ## Offer fixes for open notes
 
-When a `READY TO PUSH` or `PARTIAL CHECK COMPLETE` result leaves open nonblocking notes of this task
+When a `READY` or `PARTIAL CHECK COMPLETE` result leaves open nonblocking notes of this task
 (`suggestion`, `nitpick`, `question`, advisory checker findings on task lines), include **Fix open notes** in the
 options that follow the verdict and name their IDs, for example "Fix F-010, F-011". A `question` note needs the
 user's answer before any edit. On this choice make the [fix offer](../SKILL.md#fix-offer) for the selected notes;
@@ -80,7 +81,7 @@ the fix starts the next round.
 
 ## Discover delivery options
 
-For `READY TO PUSH`, or delivery chosen after a successful partial run, give the verdict, coverage, material
+For `READY`, or delivery chosen after a successful partial run, give the verdict, coverage, material
 findings or limitations and the absolute report link, then run `scripts/ready-check.py publication --project <repo>`
 (project data) and verify the CLI or connector, target branch and comparison as described in
 [delivery details](delivery.md#discover-delivery-options).

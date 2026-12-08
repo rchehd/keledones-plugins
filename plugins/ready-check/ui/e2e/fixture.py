@@ -221,12 +221,13 @@ def helper_simulations(target, project, task, decided, snapshot):
         (target / f"{name}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def seed_task(project, name, evidence=None):
+def seed_task(project, name, evidence=None, qa_mode=None):
     task = prepare(project, name)
     folder = Path(task["directory"])
     (folder / "report.md").write_text("# Report\n\nRound: 1\nVerdict: BLOCKED\n"
                                       "Requirements revision: 1\nQA plan revision: 1\n", encoding="utf-8")
-    (folder / "qa-plan-round-1-rev-1.md").write_text("# Plan\n", encoding="utf-8")
+    marker = f"\n<!-- QA mode: {qa_mode} -->\n" if qa_mode else ""
+    (folder / "qa-plan-round-1-rev-1.md").write_text("# Plan\n" + marker, encoding="utf-8")
     if evidence:
         shutil.copytree(evidence, folder / "evidence")
     else:
@@ -238,6 +239,10 @@ def seed_task(project, name, evidence=None):
         clip(evidence / "clip.webm")
     recorded = (folder / "evidence" / "clip.webm").is_file()
     for kind, data in views(project, task["task_id"], folder / "evidence", recorded).items():
+        if kind == "qa-plan" and qa_mode:
+            data["qa_mode"] = qa_mode
+            if qa_mode == "smoke":
+                data["scenarios"] = [scenario for scenario in data["scenarios"] if scenario["required"]]
         path = folder / f"{kind}.json"
         path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         View(project, task["task_id"], kind).prepare(path.name)
@@ -272,7 +277,7 @@ ensure_excluded(project)
 seed_snapshot(project, snapshot, digest)
 decided, _ = seed_task(project, "widget test decided", evidence)
 seed_snapshot(project, "1" * 32, digest)
-submit_task, _ = seed_task(project, "widget test submit", evidence)
+submit_task, _ = seed_task(project, "widget test submit", evidence, qa_mode="smoke")
 seed_snapshot(project, "2" * 32, digest)
 
 template = project / BASE / "templates/commit.txt"

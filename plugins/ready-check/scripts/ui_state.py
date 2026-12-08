@@ -22,7 +22,7 @@ LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-l
                "reflect-proposals": "proposals-labels.json"}
 OPTIONAL_LABELS = {
     "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
-                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint"},
+                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint", "qaMode"},
     "requirements-labels.json": {"undecided", "edit", "editTitle"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
                            "fixAll", "reasonMissing", "results"},
@@ -34,7 +34,7 @@ COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
 DETAILS = ("id", "title", "role", "risk", "requirements", "steps", "expected")
 VIEW_FIELDS = {
     "requirements": ("criteria", "requirements_revision", "labels"),
-    "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "charter", "labels"),
+    "qa-plan": ("scenarios", "qa_plan_revision", "requirements_revision", "qa_mode", "charter", "labels"),
     "qa-results": ("scenarios", "labels", "duration_seconds", "environment", "mode"),
     "review": ("findings", "reviewed_source", "requirements_revision", "checks", "stats", "labels", "mode", "verdict",
                "results"),
@@ -238,6 +238,8 @@ class View:
         if self.kind == "qa-plan":
             if not all(positive_number(data.get(key)) for key in ("qa_plan_revision", "requirements_revision")):
                 raise ValueError("Both the plan and requirements revisions are required")
+            if data.get("qa_mode", "full") not in ("full", "smoke"):
+                raise ValueError("QA mode must be full or smoke")
             for row in data["scenarios"]:
                 if type(row.get("required")) is not bool:
                     raise ValueError("Every scenario must declare whether it is required")

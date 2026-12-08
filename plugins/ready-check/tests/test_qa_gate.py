@@ -73,6 +73,53 @@ class QAGateTest(RepoTest):
         self.assertTrue(result["can_proceed"])
         self.assertEqual([case["kind"] for case in result["scenarios"]], ["api", "cli", "ci"])
 
+    def test_smoke_pass_retains_uncovered_requirements_and_cannot_clear_full_qa(self):
+        plan_file = "qa-plan-round-1-rev-1.md"
+        (self.gate_dir / plan_file).write_bytes(b"\xef\xbb\xbf# QA plan\r\n\r\n<!-- QA mode: smoke --> \t\r\n")
+        self.plan.update(qa_mode="smoke", approval=dict(plan=plan_file, answer="Approve"),
+                         scenarios=self.plan["scenarios"][:1], results=self.plan["results"][:1])
+        result = self.gate(0)
+        self.assertEqual(result["qa_mode"], "smoke")
+        self.assertFalse(result["can_proceed"])
+        self.assertEqual(result["uncovered_requirements"], ["RC-002", "RC-003"])
+
+        self.plan["results"][0]["status"] = "FAIL"
+        self.assertEqual(self.gate(1)["failed_required"], ["QA-001"])
+
+        self.plan.update(qa_mode="full", requirements=["RC-001"])
+        self.plan["results"][0]["status"] = "PASS"
+        self.assertIn("must match the approved plan", self.gate(2)["approval_reason"])
+
+    def test_widget_smoke_approval_binds_the_mode(self):
+        report = self.entry_json("reports", "--project", str(self.repo), "--task", "Smoke widget approval")
+        self.gate_dir = Path(report["directory"])
+        Path(report["report"]).write_text("# QA\n\nRound: 1\nQA plan revision: 1\nRequirements revision: 1\n",
+                                        encoding="utf-8")
+        plan_file = "qa-plan-round-1-rev-1.md"
+        (self.gate_dir / plan_file).write_text("# QA plan\n\n<!-- QA mode: smoke -->\n", encoding="utf-8")
+        prepared = dict(round=1, qa_plan_revision=1, requirements_revision=1, qa_mode="smoke",
+                        scenarios=self.plan["scenarios"])
+        (self.gate_dir / "plan.json").write_text(json.dumps(prepared), encoding="utf-8")
+        view = View(self.repo, report["task_id"], "qa-plan")
+        revision = view.prepare("plan.json")["revision"]
+        view.submit(dict(revision=revision, action="approve", selected=["QA-001", "QA-002", "QA-003"],
+                         recordings=[], declined_recordings=[]))
+        self.evidence(*(row["evidence"] for row in self.plan["results"]))
+        self.plan.update(round=1, qa_mode="smoke", approval=dict(plan=plan_file, decision_revision=revision))
+        result = self.gate(0)
+        self.assertEqual(result["approval_check"], "VERIFIED")
+        self.assertFalse(result["can_proceed"])
+
+        self.plan.pop("qa_mode")
+        self.assertIn("must match the approved plan", self.gate(2)["approval_reason"])
+
+        self.plan["qa_mode"] = "smoke"
+        markdown = self.gate_dir / plan_file
+        original = markdown.stat()
+        markdown.write_bytes(b"# QA plan\r\n\r\n<!-- QA mode: full -->\r\n")
+        os.utime(markdown, ns=(original.st_atime_ns, original.st_mtime_ns))
+        self.assertIn("must match the approved Markdown plan", self.gate(2)["approval_reason"])
+
     def test_widget_approval_verifies_selection_and_survives_an_unchanged_retest(self):
         report = self.entry_json("reports", "--project", str(self.repo), "--task", "Widget approval")
         self.gate_dir = Path(report["directory"])

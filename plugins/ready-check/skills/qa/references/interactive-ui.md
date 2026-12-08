@@ -4,7 +4,8 @@
 
 Save `qa-plan-round-<N>-rev-<R>.md` as specified in the QA skill. Prepare a JSON view of the same plan beside
 it, for example `qa-plan.json`, with `locale`, `title`, `round`, `qa_plan_revision`, `requirements_revision`,
-and `scenarios` in plan order. Copy the scenario IDs, titles, required flags and reasons, steps, expected
+`qa_mode` (`smoke` or `full`), and `scenarios` in plan order. The widget shows `qa_mode` as a separate field. Include the tested scope and
+omissions in `coverage` and `limitations`. Copy the scenario IDs, titles, required flags and reasons, steps, expected
 results, `purpose` (why the scenario matters), evidence and proposed recordings from that plan. Separate exact
 commands, environments and linked requirements from the expected behavior. When video is proposed, include its
 description as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
@@ -26,7 +27,7 @@ approve the selection, or request a revision. Use the existing approval flow whe
 
 For a widget follow-up from the user, read `ui decision --project <repo> --task <task-id> --view qa-plan`.
 Match its task, round, plan revision, decision revision and action to the user message, and compare the scenario
-and recording IDs when included. Confirm the requirements revision and current scope before executing.
+and recording IDs when included. Confirm the requirements revision, QA mode and current scope before executing.
 On approval, record the decision in the task report and use the saved decision revision in the
 [QA gate](gate.md). Run only the saved selected IDs and record only the explicitly approved recording IDs.
 Preserve skipped optional cases as `NOT_RUN`, with the reason when provided. An approval with no selected
@@ -62,7 +63,8 @@ Write a UTF-8 JSON input beside the existing report with `locale` set to the rep
 labels for English, Ukrainian and Russian; for another language copy the `en` object from
 [the QA labels](../../../ui/qa-labels.json) into the input's `labels` and translate every value, keeping keys.
 Write every displayed title, expected and actual result, caption, video chapter, coverage note and limitation in
-the report language. Follow the [report writing rules](../../check/references/report-language.md#write-for-the-person-making-the-decision)
+the report language. Include the QA mode in the title and use the gate's recorded `status`, coverage and remaining
+risks. Follow the [report writing rules](../../check/references/report-language.md#write-for-the-person-making-the-decision)
 for expected and actual behavior. Use `impact` for the consequence of a failure when known and `log` for the
 raw output that supports a result. Keep scenario IDs, status codes and file paths as recorded. Copy each scenario's `kind` and
 [`category`](test-design.md#coverage-categories) from its approved plan by ID (omit a field the plan lacks); the

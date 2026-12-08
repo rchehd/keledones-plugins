@@ -39,6 +39,28 @@ jobs:
         run: python -B scripts/ready-check.py validate-package
       - name: Run regression tests
         run: python -B -m unittest discover -s tests -v
+  widgets:
+    name: Widget smoke tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/ready-check/ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install test dependencies
+        run: npm ci
+      - name: Install Chromium headless shell
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Run widget smoke tests
+        run: npm run test:e2e -- --grep @smoke
   integration:
     name: Installation / ${{ matrix.platform.name }}
     timeout-minutes: 25

@@ -19,6 +19,10 @@ review, QA order; a selected earlier stage's failure or incompleteness blocks la
 stages are `NOT_SELECTED`, never PASS or N/A, and are not waived gates. A standalone review or QA does not require
 installing or running unselected linters.
 
+The [QA mode](../../qa/SKILL.md#1-check-the-gates-and-the-round) also determines coverage. An explicit Smoke
+selection makes the check partial even when static checks and review were selected. Keep the approved Smoke
+results and continue with a new Full QA plan if the user later selects the remaining checks.
+
 ## Partial scope and freshness
 
 In a partial run without statics, save read-only scope evidence in the reports directory for each applicable pair:
@@ -51,9 +55,9 @@ identity.
 
 `BLOCKED` is a confirmed blocker; `INCOMPLETE` is missing required evidence in the selected scope. When selected
 partial stages succeed, use `PARTIAL CHECK COMPLETE`, list what passed, all unselected stages and the remaining
-limitations. Never say READY TO PUSH, fully validated or all checks pass for a partial selection. A justified
+limitations. Never say READY, fully validated or all checks pass for a partial selection. A justified
 whole-stage N/A counts only for its stated scope. Only full scope with all current gates, review dimensions,
-approved QA coverage (or reasoned whole-stage N/A) and no unresolved required question can produce READY TO PUSH.
+approved QA coverage (or reasoned whole-stage N/A) and no unresolved required question can produce READY.
 Keep the partial verdict and unperformed checks in the task report and chat. After a successful partial run offer the
 [remaining checks or delivery](final-result.md#continue-a-successful-partial-run).
 

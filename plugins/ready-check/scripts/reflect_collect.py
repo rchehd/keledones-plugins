@@ -15,10 +15,11 @@ from feedback import recent as feedback_records
 from ui_state import validate_label_map
 from project import BASE, ensure_excluded, redirected, toplevel, write_json
 from reports import all_tasks
-from summary import COUNTED_DISPOSITIONS, DISPOSITIONS, disposition_key, saved_dispositions, read as read_summary
+from summary import (COUNTED_DISPOSITIONS, DISPOSITIONS, LEGACY_READY, VERDICTS, disposition_key,
+                     normalize_verdict, saved_dispositions, read as read_summary)
 
-VERDICTS = ("READY TO PUSH", "PARTIAL CHECK COMPLETE", "BLOCKED", "INCOMPLETE")
 KEY = re.compile(r"^(task_id|Round|Verdict):\s*(.+?)\s*$", re.M)
+READY_LABEL = re.compile(r"^[ \t]*READY[ \t]*$|\*\*READY\*\*|`READY`", re.M)
 DAY = re.compile(r"(\d{4}-\d{2}-\d{2})$")
 
 
@@ -32,14 +33,19 @@ def key_lines(report):
 
     if "verdict" not in found:
         head = text[:3000].upper()
-        found["verdict"] = next((verdict for verdict in VERDICTS if verdict in head), None)
+        legacy_labels = (LEGACY_READY, *VERDICTS[1:])
+        found["verdict"] = next((verdict for verdict in legacy_labels if verdict in head), None)
+        if found["verdict"] is None and READY_LABEL.search(head):
+            found["verdict"] = "READY"
 
+    found["verdict"] = normalize_verdict(found["verdict"])
     return found
 
 
 def round_summaries(data):
     rounds = [item for item in data.get("rounds") or [] if isinstance(item, dict)]
     for item in rounds:
+        item["verdict"] = normalize_verdict(item.get("verdict"))
         item["findings"] = [entry for entry in item.get("findings") or [] if isinstance(entry, dict)]
         item["qa"] = [entry for entry in item.get("qa") or [] if isinstance(entry, dict)]
 
@@ -150,7 +156,7 @@ def collect(top, limit):
     totals = dict(
         tasks=len(tasks),
         with_summary=len(with_summary),
-        passed_first_round=sum(task["rounds"] == 1 and task["verdict"] == "READY TO PUSH" for task in with_summary),
+        passed_first_round=sum(task["rounds"] == 1 and task["verdict"] == "READY" for task in with_summary),
         with_defects=sum(any(str(f.get("label", "")).startswith("issue") for f in task["findings"]) for task in with_summary),
         findings_by_label=dict(labels),
         returned=sum(task["returned"] for task in tasks),
@@ -201,7 +207,7 @@ def dashboard(digest, locale):
     ):
         value = summary_value(totals, key, empty, coverage) if key in summary_keys else totals[key]
         metrics.append(dict(label=label(caption), value=value))
-    task_rows = [[row["task_id"], row["date"], row["rounds"], words.get(row["verdict"], row["verdict"]),
+    task_rows = [[row["task_id"], row["date"], row["rounds"], verdict_label(words, row["verdict"]),
                   ", ".join(value for value in row["return_reasons"] if value) or None] for row in digest["tasks"]]
     metrics.extend(dict(label=caption, value=value) for caption, value in disposition_metrics(digest, words))
     return dict(locale=locale, title=label("Ready Check overview"),
@@ -282,13 +288,22 @@ def reflect_labels(locale, translations):
     if translations is None:
         raise ValueError("Provide translated Reflect labels with --labels")
 
-    validate_label_map(locales["en"], translations)
+    if isinstance(translations, dict) and LEGACY_READY in translations:
+        translations = translations.copy()
+        legacy_label = translations.pop(LEGACY_READY)
+        translations.setdefault("READY", legacy_label)
+    validate_label_map(locales["en"], translations, set())
     key = "Generated {date} from {count} tasks."
     template = translations[key]
     remaining = template.replace("{count}", "").replace("{date}", "")
     if re.search(r"[{}]", remaining) or any(template.count(field) != 1 for field in ("{count}", "{date}")):
         raise ValueError("Keep the date and count placeholders in the translated report generation note")
     return translations
+
+
+def verdict_label(words, verdict):
+    value = normalize_verdict(verdict)
+    return words.get(value, value)
 
 
 def render_html(digest, locale="en", translations=None):
@@ -318,7 +333,7 @@ def render_html(digest, locale="en", translations=None):
     totals_rows = [(label(name), number) for name, number in totals_rows]
     totals_rows.extend(disposition_metrics(digest, words))
     task_rows = [(task["task_id"], re.sub(r"-[0-9a-f]{12}$", "", task["branch"] or ""), task["date"] or label("unknown"), task["rounds"] or label("unknown"),
-                  words.get(task["verdict"], task["verdict"]), label("yes" if task["returned"] else "no"), "; ".join(r for r in task["return_reasons"] if r) or "") for task in tasks]
+                  verdict_label(words, task["verdict"]), label("yes" if task["returned"] else "no"), "; ".join(r for r in task["return_reasons"] if r) or "") for task in tasks]
     script = ""
 
     if library:

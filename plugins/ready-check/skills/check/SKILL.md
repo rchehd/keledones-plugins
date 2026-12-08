@@ -211,8 +211,9 @@ applies and current evidence covers every acceptance condition.
 
 A QA blocker leaves the QA TODO open. After a fix repeat selected statics, revisit selected review paths and rerun
 failed and related QA cases. Changes to runtime preparation or criteria invalidate affected results even without a
-new diff. Only a current successful QA gate proceeds to the final result, except in
-[Review only](references/review-mode.md), where QA failures are findings for the review results.
+new diff. A current Full QA gate can support readiness. For a current Smoke `PASS`, record the remaining Full
+QA coverage and use the partial verdict. In [Review only](references/review-mode.md),
+QA failures are findings for the review results.
 
 ## 8. Produce the verdict and offer delivery
 
@@ -307,7 +308,7 @@ labels in the visible report.
 ### Record a round and its decisions
 
 At the end of every round, and at the final verdict, record the round:
-`scripts/ready-check.py summary --project <repo> --task <task_id> --round <n> --verdict "<READY TO PUSH | PARTIAL CHECK COMPLETE | BLOCKED | INCOMPLETE>" --static <status>
+`scripts/ready-check.py summary --project <repo> --task <task_id> --round <n> --verdict "<READY | PARTIAL CHECK COMPLETE | BLOCKED | INCOMPLETE>" --static <status>
 --review <status> --qa <status> [--finding "F-001:issue (blocking):review:I. Render and cache:RC-001:open" ...]
 [--qa-case "QA-001:FAIL:1" ...] [--static-attempt INCOMPLETE]`. Use `--static-attempt` when incomplete statics
 preceded an explicitly narrowed selection. Statuses: PASS, FAIL, INCOMPLETE, N/A, NOT_SELECTED, NOT_RUN. Finding
@@ -340,7 +341,7 @@ the human confirms its current revision; static complete after a current `PASS` 
 applicable pair; review after its `PASS` gate; QA after its current `PASS` or justified whole-stage `N/A`; the
 final TODO after the scope-appropriate verdict and any selected delivery. Unselected stages stay NOT_SELECTED.
 Confirmed current blockers yield `BLOCKED`; missing evidence or unresolved required questions yield `INCOMPLETE`.
-All required gates and acceptance conditions must be current and covered before `READY TO PUSH`.
+All required gates and acceptance conditions must be current and covered before `READY`.
 
 Ready Check writes under `.ai/ready-check/` (git-excluded), in authorized QA test data, and in files approved
 through the fix offer. Environment preparation and cleanup need an established scope, as the QA skill describes.
