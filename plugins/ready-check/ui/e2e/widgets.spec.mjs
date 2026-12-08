@@ -27,6 +27,8 @@ test("registered requirements and plan render actual criteria", { tag: "@smoke" 
   await expect(requirements.app().getByRole("radio", { name: "Погодити", exact: true }).first()).toBeVisible();
   const plan = await inspector.renderTool("show_qa_plan", forTask());
   await expect(plan.app().getByText("Підготувати локальний сайт до перевірки форм")).toBeVisible();
+  const mode = plan.app().locator(".qa-plan-fact").filter({ hasText: "Режим QA" });
+  await expect(mode.getByText("Full", { exact: true })).toBeVisible();
   await expect(plan.app().getByText("Записати проходження форми")).toBeVisible();
 });
 
@@ -188,6 +190,8 @@ test("QA plan change request needs text", async ({ inspector }) => {
 
 test("QA plan approval saves and saved plans stay read-only", { tag: "@smoke" }, async ({ inspector }) => {
   const app = (await inspector.renderTool("show_qa_plan", forTask(fixture.submit_task))).app();
+  const mode = app.locator(".qa-plan-fact").filter({ hasText: "Режим QA" });
+  await expect(mode.getByText("Smoke", { exact: true })).toBeVisible();
   await card(app, "QA-002").getByRole("radio", { name: "Записувати", exact: true }).click();
   await app.locator("wa-button.review-submit").first().click();
   await expect(app.locator(".review-footer")).toContainText(/збережено|чат|затверджено/i);

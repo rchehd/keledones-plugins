@@ -1,5 +1,6 @@
 {
   "en": {
+    "qaMode": "QA mode",
     "expected": "Expected result",
     "purpose": "Why this matters",
     "technicalDetails": "Technical details",
@@ -77,6 +78,7 @@
     "editHint": "Describe the scenario as it should be. Edits are sent as a plan change."
   },
   "uk": {
+    "qaMode": "Режим QA",
     "expected": "Очікуваний результат",
     "purpose": "Навіщо",
     "technicalDetails": "Технічні деталі",
@@ -154,6 +156,7 @@
     "editHint": "Опишіть сценарій так, як має бути. Правки підуть як зміна плану."
   },
   "ru": {
+    "qaMode": "Режим QA",
     "expected": "Ожидаемый результат",
     "purpose": "Зачем",
     "technicalDetails": "Технические детали",

@@ -2,6 +2,7 @@ import translations from "./qa-plan-labels.json";
 import { button, node, pendingRows, radioChoices, sendDecisionToChat, showHandoff, technicalDetails, viewWords } from "./decision-ui.js";
 
 const riskKeys = { h: "high", m: "medium", l: "low" };
+const qaModes = { full: "Full", smoke: "Smoke" };
 
 function fact(body, label, value, ordered = false) {
   const items = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item.trim());
@@ -155,6 +156,7 @@ export function renderQAPlan(container, value, workflow) {
   header.append(node("h1", data.title || words.title), node("p", caption, "review-meta-line"));
 
   const details = node("section", undefined, "qa-plan-details");
+  fact(details, words.qaMode, qaModes[data.qa_mode ?? "full"]);
   fact(details, words.coverage, data.coverage);
   fact(details, words.limitations, data.limitations);
   fact(details, words.charter, data.charter);

@@ -22,7 +22,7 @@ LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-l
                "reflect-proposals": "proposals-labels.json"}
 OPTIONAL_LABELS = {
     "qa-plan-labels.json": {"purpose", "technicalDetails", "requirements", "requiredReason", "riskLevels",
-                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint"},
+                            "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint", "qaMode"},
     "requirements-labels.json": {"undecided", "edit", "editTitle"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
                            "fixAll", "reasonMissing", "results"},

@@ -16,7 +16,7 @@ KINDS = {"browser", "mobile", "desktop", "api", "cli", "ci"}
 STATUSES = {"PASS", "FAIL", "INCOMPLETE", "NOT_RUN", "N/A"}
 EXIT_CODES = {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}
 PLAN = re.compile(r"qa-plan-round-(\d+)-rev-(\d+)\.md")
-PLAN_MODE = re.compile(r"^<!-- QA mode: ([^\r\n]*) -->$", re.MULTILINE)
+PLAN_MODE = re.compile(r"^<!-- QA mode: ([^\r\n]*?) -->[ \t]*\r?$", re.MULTILINE)
 
 
 def has_text(value):
@@ -134,14 +134,17 @@ def task_records(report):
         return "Task records are unreadable"
 
 
+def plan_mode_matches(path, mode):
+    modes = PLAN_MODE.findall(path.read_text(encoding="utf-8-sig"))
+    return (modes or ["full"]) == [mode]
+
+
 def approval_check(report, approval, mode):
     plan = approval.get("plan") if isinstance(approval, dict) else None
     answer = approval.get("answer") if isinstance(approval, dict) else None
     stat = file_stat(report, plan) if has_text(plan) else None
-    if stat:
-        modes = PLAN_MODE.findall((report / plan).read_text(encoding="utf-8-sig"))
-        if (modes or ["full"]) != [mode]:
-            return "UNVERIFIED", "The QA mode must match the approved plan", None
+    if stat and not plan_mode_matches(report / plan, mode):
+        return "UNVERIFIED", "The QA mode must match the approved plan", None
     found = task_records(report)
     if isinstance(found, str) and mode == "full":
         return "SKIPPED", found, None
@@ -198,6 +201,8 @@ def widget_approval_check(report, approval, round_number, mode, scenarios, resul
         if (approval.get("plan") != name or not plan or not saved or saved["action"] != "approve"
                 or "declined_recordings" not in saved or not proof or proof.st_mtime < plan.st_mtime):
             raise ValueError("No matching approval from the widget exists for this plan")
+        if not plan_mode_matches(report / name, mode):
+            raise ValueError("The QA mode must match the approved Markdown plan")
         newer = newer_revision(report / name)
         if newer:
             raise ValueError(newer)

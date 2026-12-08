@@ -4,8 +4,8 @@
 
 Save `qa-plan-round-<N>-rev-<R>.md` as specified in the QA skill. Prepare a JSON view of the same plan beside
 it, for example `qa-plan.json`, with `locale`, `title`, `round`, `qa_plan_revision`, `requirements_revision`,
-`qa_mode` (`smoke` or `full`), and `scenarios` in plan order. Include the mode in the displayed title and put
-the tested scope and omissions in `coverage` and `limitations`. Copy the scenario IDs, titles, required flags and reasons, steps, expected
+`qa_mode` (`smoke` or `full`), and `scenarios` in plan order. The widget shows `qa_mode` as a separate field. Include the tested scope and
+omissions in `coverage` and `limitations`. Copy the scenario IDs, titles, required flags and reasons, steps, expected
 results, `purpose` (why the scenario matters), evidence and proposed recordings from that plan. Separate exact
 commands, environments and linked requirements from the expected behavior. When video is proposed, include its
 description as `recording`, the relevant `recording_scope`, and `recording_required: true` only for mandatory proof.
