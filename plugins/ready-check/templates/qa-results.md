@@ -1,5 +1,6 @@
 # QA results · round {{round}}, plan revision {{plan_revision}}
 
+- **QA mode** {{qa_mode_label}}
 - **QA status** {{stage_status}}
 - **Scope and environment** {{scope_and_environment}}
 - **Requirements revision** {{requirements_revision}}

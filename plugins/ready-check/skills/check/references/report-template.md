@@ -9,9 +9,10 @@ bracketed fields with known facts or an explicit unknown and maintain the same r
 <!--
 task_id: [Task ID from the reports command]
 Round: [1 for the first run, increment after each fix or retest]
-Verdict: [INCOMPLETE, BLOCKED, PARTIAL CHECK COMPLETE, or READY TO PUSH]
+Verdict: [INCOMPLETE, BLOCKED, PARTIAL CHECK COMPLETE, or READY]
 Requirements revision: [Positive integer, increment when criteria or exclusions change]
 QA plan revision: [Positive integer once planned, increment for a material plan change]
+QA mode: [smoke or full after selection]
 -->
 
 **Result** [Translated verdict and round]

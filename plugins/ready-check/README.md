@@ -30,9 +30,11 @@ Choose all applicable stages or a partial scope. The report records which stages
    comments, errors, dead code), reviews tests when the change has them, confirms a bug fix removes the cause,
    and applies your own coding rules. Findings are labelled `issue (blocking)`, `suggestion`, `nitpick` or
    `question`; only issues block.
-4. **QA** ranks changed areas by risk and shows the plan for approval. It tests browser, native mobile,
-   desktop, API, CLI and CI outcomes as applicable, with accessibility and exploration for browser cases.
-5. **Verdict.** `READY TO PUSH` requires complete current validation and opens the delivery choice.
+4. **QA** ranks changed areas by risk and shows the plan for approval. On a standalone QA run, choose **Smoke**
+   for one to three critical scenarios or **Full** for all applicable acceptance conditions and regression risks.
+   Full QA includes accessibility and exploration for interactive browser cases. An explicit mode in the request
+   skips the mode question. A full readiness check uses Full QA.
+5. **Verdict.** `READY` requires complete current validation and opens the delivery choice.
    Other runs report `BLOCKED`, `INCOMPLETE` or `PARTIAL CHECK COMPLETE`. Findings come with a fix offer.
    After a fix or "retest", the next round reruns only what the change can affect.
 
@@ -43,7 +45,7 @@ after one consent, records your prompts per branch and passes your coding rules 
 | --- | --- | --- |
 | `check` | `/ready:check` · `/check` · `$check` | “Check this before I push.” “Run only static checks.” “Retest after the fix.” |
 | `review` | `/ready:review` · `/review` · `$review` | “Use Ready Check to review these changes for correctness and security.” |
-| `qa` | `/ready:qa` · `/qa` · `$qa` | “Do only CLI QA for this behavior.” “Plan browser QA for this flow.” |
+| `qa` | `/ready:qa` · `/qa` · `$qa` | “Run Smoke QA for this flow.” “Do Full QA for this change.” “Do only CLI QA for this behavior.” |
 | `draft` | `/ready:draft` · `/draft` · `$draft` | “Write a commit message.” “Draft the PR description.” “Generate a task comment about what I did.” |
 | `setup` | `/ready:setup` · `/setup` · `$setup` | “Set up Ready Check.” “Change the profile or runner for this project.” |
 | `customize` | `/ready:customize` · `/customize` · `$customize` | “Remember this coding rule for this project.” “Use my template for task comments.” |
@@ -74,6 +76,7 @@ fix decisions and issuing a verdict. The sources below inform the checks within 
 | Framework review | Security guidance for [Laravel](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html), [Symfony](https://cheatsheetseries.owasp.org/cheatsheets/Symfony_Cheat_Sheet.html), [Django](https://cheatsheetseries.owasp.org/cheatsheets/Django_Security_Cheat_Sheet.html) and [Go](https://go.dev/doc/security/best-practices). See also the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) and Drupal guidance on [configuration updates](https://www.drupal.org/docs/drupal-apis/update-api/updating-configuration), [render cacheability](https://www.drupal.org/docs/drupal-apis/render-api/cacheability-of-render-arrays) and [secure code](https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/writing-secure-code-for-drupal). |
 | Shared review checklists | [OWASP ASVS](https://asvs.owasp.org/) for web and API security, [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html) for staged migrations, and [AWS Builders' Library](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) for idempotent retries |
 | QA design | Risk-based testing prioritizes by likelihood and impact. [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) and [ISO/IEC/IEEE 29119-4](https://www.iso.org/standard/79430.html) inform the test design. Use equivalence partitioning, boundary values, state transitions and decision tables for specified behavior, and use error guessing as an experience-based technique. |
+| Smoke QA | Briefly verify critical behavior to see whether the application is ready for deeper testing. [ISTQB Glossary — smoke testing](https://glossary.istqb.org/en_US/term/smoke-testing?exact_matches_first=true&syllabus_id=23) |
 | [Review results template](templates/review-results.md) | Adapted from the Review Report in Annex A.4 of ISO/IEC 20246. Finding labels follow Conventional Comments. [ISO/IEC 20246:2017](https://www.iso.org/standard/67407.html) · [Conventional Comments](https://conventionalcomments.org/) |
 | [QA plan template](templates/qa-plan.md) | Adapted from the Test Plan (§7.2) and Test Case Specification (§8.3), with planning guidance from ISTQB CTFL §5.1.1. [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) · [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) |
 | [QA results template](templates/qa-results.md) | Adapted from the Test Completion Report (§7.4) and ISTQB CTFL §5.3.2. [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) · [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) |
@@ -287,10 +290,12 @@ using its task ID or report path.
 
 | Verdict | Meaning |
 | --- | --- |
-| `READY TO PUSH` | All checks passed for the current code and every requirement is covered |
+| `READY` | All checks passed for the current code and every requirement is covered |
 | `BLOCKED` | A confirmed problem was found |
 | `INCOMPLETE` | Something is missing: an answer, a tool, access or evidence |
 | `PARTIAL CHECK COMPLETE` | The selected checks passed; the others were not run |
+
+Reflect reads previous `READY TO PUSH` verdicts as `READY` and keeps the original reports on disk.
 
 ## Supported profiles
 

@@ -13,9 +13,14 @@ from project import migrate, migration_lock, toplevel, write_json
 from reports import prepare, require_migrated
 
 STATUSES = {"PASS", "FAIL", "INCOMPLETE", "N/A", "NOT_SELECTED", "NOT_RUN"}
-VERDICTS = ("READY TO PUSH", "PARTIAL CHECK COMPLETE", "BLOCKED", "INCOMPLETE")
+VERDICTS = ("READY", "PARTIAL CHECK COMPLETE", "BLOCKED", "INCOMPLETE")
+LEGACY_READY = "READY TO PUSH"
 COUNTED_DISPOSITIONS = ("false-positive", "accept-risk")
 DISPOSITIONS = (*COUNTED_DISPOSITIONS, "out-of-scope", "fix")
+
+
+def normalize_verdict(value):
+    return "READY" if value == LEGACY_READY else value
 
 
 def read(path):
@@ -58,7 +63,7 @@ def allowed_verdicts(stages, findings):
         return {"INCOMPLETE"}
 
     # A stage can pass with scope left out of it (for example QA kinds excluded from the plan), which is partial too.
-    return {"PARTIAL CHECK COMPLETE", "INCOMPLETE"} | (set() if "NOT_SELECTED" in states else {"READY TO PUSH"})
+    return {"PARTIAL CHECK COMPLETE", "INCOMPLETE"} | (set() if "NOT_SELECTED" in states else {"READY"})
 
 
 def widget_steps(directory, round_number, stages):
@@ -119,7 +124,7 @@ def main():
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--task", required=True, help="task_id or task title")
     parser.add_argument("--round", type=int, required=True)
-    parser.add_argument("--verdict", choices=VERDICTS)
+    parser.add_argument("--verdict", type=normalize_verdict, choices=VERDICTS)
     parser.add_argument("--static", default="NOT_RUN")
     parser.add_argument("--static-attempt", choices=("INCOMPLETE",), help="Prior static result before narrowing the current scope")
     parser.add_argument("--review", default="NOT_RUN")

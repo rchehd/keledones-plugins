@@ -6,16 +6,19 @@ For a planned QA round save a JSON input beside the report and run:
 <python> <plugin>/scripts/ready-check.py qa-gate --input <report-folder>/qa-gate-input-round-1.json
 ```
 
-Use the approved scenario list for `scenarios` and current recorded observations for `results`.
-Include every current in-scope requirement. For each acceptance condition that still needs runtime evidence,
-include its verification in a required case. Use an empty requirement list for a regression case without an RC.
+Use the approved scenario list for `scenarios`, the chosen `qa_mode` (`full` or `smoke`) and current recorded
+observations for `results`. Include every current in-scope requirement in both modes. In Full, put each acceptance
+condition that still needs runtime evidence in a required case. Smoke accepts one to three required cases and
+returns the uncovered requirements so the report can state the coverage. Use an empty requirement list for a
+regression case without an RC. For older inputs and plans the default is `full`.
 When resuming an older plan, derive the kind from the approved steps and keep the original scenario IDs.
 An absent result is treated as `NOT_RUN`. `N/A` and `INCOMPLETE` need a reason. `PASS` and `FAIL` need
 `evidence`: one path or a list of paths relative to the report folder, each a non-empty file saved there.
 A missing, empty or outside file is listed in `missing_evidence`.
 
 Set `approval` to the approved plan file and the user's exact reply: the chat message, or the option label
-chosen in the question tool. The plan must be the newest `qa-plan-round-<N>-rev-<R>.md` revision of its
+chosen in the question tool. Write the selected mode in the Markdown plan's `<!-- QA mode: smoke -->` or
+`<!-- QA mode: full -->` marker. The plan must be the newest `qa-plan-round-<N>-rev-<R>.md` revision of its
 round. The gate finds that reply in the task records made after the plan file was saved and lists evidence
 older than the approval in `evidence_before_approval`, except for a carried-over result with
 `recorded_round`. Without a matching reply, or with a newer revision of that round, `approval_check` is
@@ -26,7 +29,7 @@ an observed `FAIL` stays `FAIL`.
 
 For approval through the QA plan widget, set `approval.plan` to the approved plan file and
 `approval.decision_revision` to the saved widget decision revision. The gate checks the saved approval and
-uses its timestamp even when task capture is off. Include the current round and keep unselected cases
+its mode and uses its timestamp even when task capture is off. Include the current round and keep unselected cases
 `NOT_RUN`. An unchanged plan approval can be carried to a later round under the existing retest rules.
 
 When the approved plan makes video mandatory, include the current `round` and set `recording_required: true`
@@ -42,6 +45,7 @@ Optional video does not affect the verdict.
 ```json
 {
   "schema_version": 1,
+  "qa_mode": "full",
   "round": 1,
   "approval": {"plan": "qa-plan-round-1-rev-1.md", "answer": "Approve"},
   "requirements": ["RC-001", "RC-002", "RC-003"],
@@ -66,5 +70,5 @@ RC ID to already-current evidence when that evidence covers every acceptance con
 
 Save the command's JSON output with the round. Exit `1` means a required scenario failed. Exit `2` means
 a required result, evidence, approval or coverage is incomplete, or the gate input is invalid. Exit `0` means
-the recorded outcomes, evidence files, approval and coverage allow the stage to proceed. With a `SKIPPED`
-approval, confirm the approval in the report. Check confirmed blockers before recording the stage verdict.
+the approved plan passed. Full QA uses `can_proceed: true` when it passes. A Smoke pass completes a partial check.
+With a `SKIPPED` approval, confirm the approval in the report. Check confirmed blockers before recording the stage verdict.

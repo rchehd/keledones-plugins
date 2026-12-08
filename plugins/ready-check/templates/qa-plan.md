@@ -1,5 +1,8 @@
 # QA plan · round {{round}}, revision {{plan_revision}}
 
+<!-- QA mode: {{qa_mode}} -->
+
+- **QA mode** {{qa_mode_label}}
 - **Scope and environment** {{scope_and_environment}}
 - **Requirements revision** {{requirements_revision}}
 

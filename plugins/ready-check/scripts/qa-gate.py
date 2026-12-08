@@ -16,6 +16,7 @@ KINDS = {"browser", "mobile", "desktop", "api", "cli", "ci"}
 STATUSES = {"PASS", "FAIL", "INCOMPLETE", "NOT_RUN", "N/A"}
 EXIT_CODES = {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}
 PLAN = re.compile(r"qa-plan-round-(\d+)-rev-(\d+)\.md")
+PLAN_MODE = re.compile(r"^<!-- QA mode: ([^\r\n]*) -->$", re.MULTILINE)
 
 
 def has_text(value):
@@ -133,26 +134,32 @@ def task_records(report):
         return "Task records are unreadable"
 
 
-def approval_check(report, approval):
+def approval_check(report, approval, mode):
+    plan = approval.get("plan") if isinstance(approval, dict) else None
+    answer = approval.get("answer") if isinstance(approval, dict) else None
+    stat = file_stat(report, plan) if has_text(plan) else None
+    if stat:
+        modes = PLAN_MODE.findall((report / plan).read_text(encoding="utf-8-sig"))
+        if (modes or ["full"]) != [mode]:
+            return "UNVERIFIED", "The QA mode must match the approved plan", None
     found = task_records(report)
-
-    if isinstance(found, str):
+    if isinstance(found, str) and mode == "full":
         return "SKIPPED", found, None
 
-    if not isinstance(approval, dict) or not has_text(approval.get("plan")) or not has_text(approval.get("answer")):
+    if not has_text(plan) or not has_text(answer):
         return "UNVERIFIED", "The approval needs a plan file and the user's answer", None
-
-    stat = file_stat(report, approval["plan"])
 
     if not stat:
         return "UNVERIFIED", "The approved plan is not a non-empty file inside the report folder", None
 
-    newer = newer_revision(report / approval["plan"])
+    newer = newer_revision(report / plan)
 
     if newer:
         return "UNVERIFIED", newer, None
+    if isinstance(found, str):
+        return "SKIPPED", found, None
 
-    answer, planned, times = approval["answer"].strip(), int(stat.st_mtime), []
+    answer, planned, times = answer.strip(), int(stat.st_mtime), []
 
     for record in found:
         try:
@@ -170,7 +177,7 @@ def approval_check(report, approval):
     return "VERIFIED", None, min(times)
 
 
-def widget_approval_check(report, approval, round_number, scenarios, results):
+def widget_approval_check(report, approval, round_number, mode, scenarios, results):
     try:
         revision = approval["decision_revision"]
         if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{64}", revision):
@@ -180,6 +187,8 @@ def widget_approval_check(report, approval, round_number, scenarios, results):
             raise ValueError("The QA plan belongs to a different task directory")
         current = view.current(revision)
         data = current["data"]
+        if data.get("qa_mode", "full") != mode:
+            raise ValueError("The QA mode must match the approved plan")
         if type(round_number) is not int or round_number < data["round"]:
             raise ValueError("The saved QA plan approval belongs to a later round")
         name = f"qa-plan-round-{data['round']}-rev-{data['qa_plan_revision']}.md"
@@ -223,11 +232,16 @@ def evidence_problems(report, items, approved, carried):
 def gate(data, report):
     if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] != 1:
         raise ValueError("Expected a QA gate object with schema_version 1")
+    mode = data.get("qa_mode", "full")
+    if mode not in ("full", "smoke"):
+        raise ValueError("QA mode must be full or smoke")
     requirements = ids(data.get("requirements"), "RC")
     scenarios = by_id(data.get("scenarios"))
     results = by_id(data.get("results"))
     if not requirements or not scenarios:
         raise ValueError("A QA plan needs current requirements and scenarios")
+    if mode == "smoke" and (len(scenarios) > 3 or any(row.get("required") is not True for row in scenarios.values())):
+        raise ValueError("Smoke QA needs one to three required scenarios")
     if results.keys() - scenarios.keys():
         raise ValueError("Results must refer to scenarios in the approved plan")
 
@@ -241,9 +255,9 @@ def gate(data, report):
     missing_evidence, early_evidence = [], []
     proposed_approval = data.get("approval")
     if isinstance(proposed_approval, dict) and "decision_revision" in proposed_approval:
-        approval, approval_reason, approved = widget_approval_check(report, proposed_approval, round_number, scenarios, results)
+        approval, approval_reason, approved = widget_approval_check(report, proposed_approval, round_number, mode, scenarios, results)
     else:
-        approval, approval_reason, approved = approval_check(report, proposed_approval)
+        approval, approval_reason, approved = approval_check(report, proposed_approval, mode)
 
     for case_id, scenario in scenarios.items():
         kind, required = scenario.get("kind"), scenario.get("required")
@@ -290,14 +304,14 @@ def gate(data, report):
             covered.update(links)
         elif required and status == "FAIL":
             failures.append(case_id)
-        elif required and status in {"INCOMPLETE", "NOT_RUN"}:
+        elif required and (status in {"INCOMPLETE", "NOT_RUN"} or mode == "smoke"):
             pending.append(case_id)
         cases.append(dict(id=case_id, kind=kind, required=required, status=status))
 
     uncovered = sorted(requirements - covered)
     if failures:
         status = "FAIL"
-    elif pending or uncovered:
+    elif pending or (mode == "full" and uncovered):
         status = "INCOMPLETE"
     else:
         status = "PASS"
@@ -305,7 +319,8 @@ def gate(data, report):
     if approval == "UNVERIFIED" and status == "PASS":
         status = "INCOMPLETE"
 
-    output = dict(status=status, can_proceed=status == "PASS", failed_required=failures, pending_required=pending,
+    output = dict(qa_mode=mode, status=status, can_proceed=status == "PASS" and mode == "full",
+                  failed_required=failures, pending_required=pending,
                   uncovered_requirements=uncovered, missing_required_recordings=missing_recordings,
                   missing_evidence=missing_evidence, evidence_before_approval=early_evidence,
                   approval_check=approval, scenarios=cases)
