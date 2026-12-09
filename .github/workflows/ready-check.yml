@@ -103,7 +103,7 @@ jobs:
           extensions: mbstring, xml, dom, simplexml, tokenizer
           tools: composer
           coverage: none
-      - name: Install dependencies, launch Chromium and verify static gates
+      - name: Install Vale and browser dependencies and verify static gates
         env:
           READY_CHECK_CI_REPORTS: ${{ runner.temp }}/ready-check-integration
         shell: python {0}
@@ -127,6 +127,25 @@ jobs:
           path: ${{ runner.temp }}/ready-check-integration
           retention-days: 7
           if-no-files-found: warn
+  vale-arm:
+    name: Vale installation / ${{ matrix.platform.name }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - {name: Linux ARM64, runner: ubuntu-24.04-arm, key: Linux-arm64}
+          - {name: Windows ARM64, runner: windows-11-arm, key: Windows-arm64}
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          architecture: arm64
+      - name: Install Vale on first prose check
+        run: python -B tests/smoke_vale.py --expected-platform ${{ matrix.platform.key }}
+
   wsl:
     name: Tests and installation / Ubuntu 24.04 on WSL 2
     runs-on: windows-2025

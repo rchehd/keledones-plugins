@@ -17,6 +17,7 @@ ASSET_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4",
                ".webm": "video/webm", ".txt": "text/plain", ".log": "text/plain"}
 TRIAGE = ("fix", "accept-risk", "false-positive", "out-of-scope")
+TEXT_REVIEW_ACTIONS = ("accept", "reject")
 QA_TRIAGE = ("fix", "retest", "false-positive", "accept-risk")
 LABEL_FILES = {"requirements": "requirements-labels.json", "qa-plan": "qa-plan-labels.json", "review": "review-labels.json",
                "reflect-proposals": "proposals-labels.json"}
@@ -25,7 +26,7 @@ OPTIONAL_LABELS = {
                             "viaChat", "approveInChat", "preparingChat", "editScenario", "editHint", "qaMode"},
     "requirements-labels.json": {"undecided", "edit", "editTitle"},
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
-                           "fixAll", "reasonMissing", "results"},
+                           "fixAll", "reasonMissing", "results", "textReview"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
                        "decisions.reasonMissing"},
 }
@@ -47,7 +48,8 @@ ROW_FIELDS = {
                 "kind", "category"),
     "qa-results": ("kind", "category", "status", "actual", "artifacts", "elapsed", "classification", "location",
                    "impact", "log"),
-    "review": ("description", "trigger", "impact", "severity", "source", "file", "line", "snippet", "blocking", "fixable"),
+    "review": ("description", "trigger", "impact", "severity", "source", "file", "line", "snippet", "blocking", "fixable",
+               "before", "after"),
     "reflect-proposals": ("type", "case", "evidence", "text", "target"),
 }
 
@@ -197,8 +199,10 @@ class View:
         if not self.directory:
             raise ValueError("This view reads existing project data without preparation")
         data = object_at(self.path(name))
-        if self.kind in {"review", "qa-results"} and data.get("mode", "standard") not in {"standard", "comments-only"}:
-            raise ValueError("Unsupported review mode")
+        if self.kind in {"review", "qa-results"}:
+            modes = ("standard", "comments-only", "text-review") if self.kind == "review" else ("standard", "comments-only")
+            if data.get("mode", "standard") not in modes:
+                raise ValueError("Unsupported review mode")
         if self.kind != "reflect-proposals" and not positive_number(data.get("round")):
             raise ValueError("A positive round is required")
         if self.kind == "reflect-proposals":
@@ -226,7 +230,13 @@ class View:
                 raise ValueError("Each review finding's fixable field must be a boolean")
             if "reviewed_source" not in data:
                 raise ValueError("The findings need the source snapshot captured before inspection.")
-            if not positive_number(data.get("requirements_revision")):
+            if data.get("mode") == "text-review":
+                for item in findings.values():
+                    before, after = item.get("before"), item.get("after")
+                    if (not isinstance(before, str) or not before.strip() or len(before) > 4000
+                            or not isinstance(after, str) or len(after) > 4000 or before == after):
+                        raise ValueError("A text suggestion needs an original excerpt and a different replacement")
+            elif not positive_number(data.get("requirements_revision")):
                 raise ValueError("The findings need the requirements revision reviewed.")
             for key in ("verdict", "results"):
                 if key in data and (not isinstance(data[key], str) or not data[key].strip() or len(data[key]) > 20000):
@@ -270,7 +280,9 @@ class View:
         if self.kind == "review":
             if data.get("reviewed_source") != reviewed_source(self.root):
                 raise ValueError("The review source snapshot is stale. Refresh the findings before using this view.")
-            fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
+            fields = [("round", "Round")]
+            if data.get("mode") != "text-review":
+                fields.insert(0, ("requirements_revision", "Requirements revision"))
         elif self.kind == "requirements":
             fields = [("requirements_revision", "Requirements revision"), ("round", "Round")]
         elif self.kind == "qa-plan":
@@ -418,7 +430,10 @@ class View:
                 return self.save_gallery_action(path, decision, previous)
             if self.kind == "review":
                 decision["reviewed_source"] = current["data"]["reviewed_source"]
-                decision["requirements_revision"] = current["data"]["requirements_revision"]
+                if current["data"].get("mode") == "text-review":
+                    decision["mode"] = "text-review"
+                else:
+                    decision["requirements_revision"] = current["data"]["requirements_revision"]
             if previous and previous != decision:
                 raise ValueError("A decision already exists for this revision")
             if not previous:
@@ -527,6 +542,10 @@ class View:
         rows = indexed(request.get("rows"), r"F-\d{3,}")
         if action != "triage" or not rows or not rows.keys() <= findings.keys():
             raise ValueError("Choose an action for one or more findings")
+        if data.get("mode") == "text-review":
+            if any(row.get("action") not in TEXT_REVIEW_ACTIONS for row in rows.values()):
+                raise ValueError("Choose accept or reject for each selected text suggestion")
+            return dict(action=action, rows=[dict(id=identifier, action=row["action"]) for identifier, row in rows.items()])
         decisions = []
         for identifier, row in rows.items():
             choice = row.get("action")

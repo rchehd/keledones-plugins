@@ -1,0 +1,57 @@
+{
+  "version": "3.30.0",
+  "binaries": {
+    "Linux/x86_64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_Linux_64-bit.tar.gz",
+      "sha256": "7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819"
+    },
+    "Linux/arm64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_Linux_arm64.tar.gz",
+      "sha256": "0ca729cfa7bf51f92033c7524a1c8ec9dfe8f6636935de0dc87d8a77ff5b0584"
+    },
+    "Darwin/x86_64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_macOS_64-bit.tar.gz",
+      "sha256": "8e2f00a4b64a211b47ec97303c15cea6ded191d83baf3d548782194fbc4523fa"
+    },
+    "Darwin/arm64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_macOS_arm64.tar.gz",
+      "sha256": "c8680746aef073cbb35d84b4e56de5c0d62d03e6d8b7eb6335410c145731cfdc"
+    },
+    "Windows/x86_64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_Windows_64-bit.zip",
+      "sha256": "83d386e01822990132e40cdaa7290f72dd06622b3198b49ebfcfc6ef915dcf6d"
+    },
+    "Windows/arm64": {
+      "url": "https://github.com/vale-cli/vale/releases/download/v3.30.0/vale_3.30.0_Windows_arm64.zip",
+      "sha256": "17fe9b6aadbabb75146a380591e593886b18a8eb80a68aaf548af27bfa833516"
+    }
+  },
+  "styles": {
+    "Google": {
+      "url": "https://github.com/vale-cli/Google/releases/download/v0.7.2/Google.zip",
+      "sha256": "c1f61ae1c4cee3f2c2ffb2912fbbdff48a02c0e47e114dfd6435b15438171d97"
+    },
+    "Microsoft": {
+      "url": "https://github.com/vale-cli/Microsoft/releases/download/v0.15.2/Microsoft.zip",
+      "sha256": "c696d462128a4440b66d0ca1e8f2de38660209a3134d1ba7ea55ac1a75b7a2b6"
+    }
+  },
+  "dictionaries": {
+    "uk_UA.aff": {
+      "url": "https://raw.githubusercontent.com/LibreOffice/dictionaries/libreoffice-24.2.1.2/uk_UA/uk_UA.aff",
+      "sha256": "af2b3cf5281fbb7cb936f638d03714b0da4a1abba386643c41e99b859c2781bf"
+    },
+    "uk_UA.dic": {
+      "url": "https://raw.githubusercontent.com/LibreOffice/dictionaries/libreoffice-24.2.1.2/uk_UA/uk_UA.dic",
+      "sha256": "a81e4b955c0f1425f25fb5e5de0b34c5a01b93ec7637b20f6088f24bf9365b7a"
+    },
+    "ru_RU.aff": {
+      "url": "https://raw.githubusercontent.com/LibreOffice/dictionaries/79195b017e6d70151337856c59e7d13d311d6630/ru_RU/ru_RU.aff",
+      "sha256": "38ce7d4af78e211e9bafe4bf7e3d6a2c420591136cb738ec6648f8fdf6524cd7"
+    },
+    "ru_RU.dic": {
+      "url": "https://raw.githubusercontent.com/LibreOffice/dictionaries/79195b017e6d70151337856c59e7d13d311d6630/ru_RU/ru_RU.dic",
+      "sha256": "f6047416a0204adbecf3a451b874ec8a97ee37e2cbc714466ef04d8dbcc0d6fc"
+    }
+  }
+}

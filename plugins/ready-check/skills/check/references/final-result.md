@@ -102,7 +102,8 @@ task report. Incomplete or blocked results get PR/MR drafts only on explicit req
 Resolve the templates with `scripts/ready-check.py template commit --project <repo>` and
 `scripts/ready-check.py template pr --project <repo>`, using each `content` as layout guidance; on a configuration
 error show the cause. Write the English commit message in the commit template's layout. Follow the shared
-[PR description rules](pr-description.md) for the English PR/MR title and body.
+[PR description rules](pr-description.md) for the English PR/MR title and body. Check the draft body with the
+[Vale workflow](../../draft/references/prose.md).
 
 ## Deliver the selected result
 

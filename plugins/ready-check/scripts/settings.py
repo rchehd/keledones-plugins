@@ -14,12 +14,14 @@ from project import BASE, LEGACY_BASE, ensure_excluded, migrate, migration_lock,
 
 DEFAULTS = {"browser": "ask", "install": "ask", "captureTasks": True, "remind": True, "artifactLanguage": "chat",
             "phpstormMcp": False, "qaQuestions": "always", "qaVideo": "failures-and-marked",
-            "qaExecutor": "current-chat", "qaAgent": "", "reviewExecutor": "current-chat", "reviewAgent": ""}
+            "qaExecutor": "current-chat", "qaAgent": "", "reviewExecutor": "current-chat", "reviewAgent": "",
+            "valeSource": "auto", "valeStyle": "google", "valeConfigPath": ""}
 EXECUTOR_MODES = {"current-chat", "parent-model", "named-agent"}
 CHOICES = {"browser": {"ask", "visible", "background"}, "install": {"ask", "auto", "never"},
            "runner": {"local", "ddev", "compose"}, "qaQuestions": {"off", "offer", "always"},
            "qaVideo": {"failures-and-marked", "failures", "marked"},
-           "qaExecutor": EXECUTOR_MODES, "reviewExecutor": EXECUTOR_MODES}
+           "qaExecutor": EXECUTOR_MODES, "reviewExecutor": EXECUTOR_MODES,
+           "valeSource": {"auto", "project", "ready-check", "off"}, "valeStyle": {"google", "microsoft"}}
 AGENT_NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_-]*)*")
 BOOLEAN = {"captureTasks", "remind", "phpstormMcp"}
 USER_ONLY = {"install"}
@@ -39,6 +41,9 @@ def project_path(top):
 
 
 def valid(key, value):
+    if key == "valeConfigPath":
+        return isinstance(value, str) and len(value) <= 4096 and all(character.isprintable() for character in value)
+
     if key in TEMPLATE_KEYS:
         return isinstance(value, str) and bool(value.strip()) and all(character.isprintable() for character in value)
 

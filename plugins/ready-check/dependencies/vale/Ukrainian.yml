@@ -1,0 +1,7 @@
+extends: spelling
+message: "Перевірте написання «%s»."
+level: warning
+custom: true
+dictionaries: [uk_UA]
+filters:
+  - '^[A-Za-z0-9_]+$'

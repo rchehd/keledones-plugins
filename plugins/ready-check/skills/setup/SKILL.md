@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Install or diagnose Ready Check tools, open Ready Check settings, or connect optional PhpStorm MCP inspections. Trigger on “Connect PhpStorm MCP” and “Підключи PhpStorm MCP”, and on requests to turn QA clarifying questions on or off (“turn off QA questions”, “увімкни уточнювальні питання в QA”).
+description: Install or diagnose Ready Check tools, including Vale for prose checks, open Ready Check settings, or connect optional PhpStorm MCP inspections. Trigger on “Connect PhpStorm MCP” and “Підключи PhpStorm MCP”, and on requests to turn QA clarifying questions on or off (“turn off QA questions”, “увімкни уточнювальні питання в QA”).
 ---
 
 # Ready Check setup
@@ -9,6 +9,10 @@ Respond in the user's language. The command is `/ready:setup` in Claude Code, `/
 Cursor and `$setup` in Codex. Normally nobody needs it: on the first session in a project the plugin's session
 hook asks once whether to install and confirms the profiles. Use this skill when the user asks to install,
 reinstall, repair or diagnose the tools, to change the earlier install decision, or to correct the selections.
+
+For a request to install or refresh Vale, run the packaged `setup --project <repo> --component vale` command.
+It installs the pinned checker, writing styles and dictionaries in the managed tool directory. Use
+`--dry-run` for a preview when requested, and report the resulting version and status.
 
 ## Resolve the application and plugin
 

@@ -71,6 +71,21 @@ test("comments only review hides the fix controls", async ({ inspector }) => {
 const openAll = (app) => app.locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
 const card = (app, id) => app.locator("wa-details").filter({ has: app.getByText(id, { exact: true }) }).first();
 
+test("text review accepts and rejects individual changes", { tag: "@smoke" }, async ({ inspector }) => {
+  const app = (await inspector.renderTool("show_review_report", forTask(fixture.text_review_task))).app();
+  await expect(app.getByRole("heading", { name: "Рев’ю тексту" })).toBeVisible();
+  await app.locator("wa-details.review-finding").evaluateAll((cards) => cards.forEach((card) => { card.open = true; }));
+  const first = app.locator("wa-details.review-finding").filter({ hasText: "F-001" });
+  const second = app.locator("wa-details.review-finding").filter({ hasText: "F-002" });
+  await expect(first.getByText("Для початку вам необхідно відкрити меню.")).toBeVisible();
+  await expect(first.getByText("Відкрийте меню.", { exact: true })).toBeVisible();
+  await first.getByRole("radio", { name: "Прийняти", exact: true }).click();
+  await second.getByRole("radio", { name: "Відхилити", exact: true }).click();
+  await expect(app.getByText("Застосувати вибране (1)")).toBeVisible();
+  await app.locator("wa-button.review-submit").click();
+  await expect(app.locator(".review-footer")).toContainText(/збережено|передано в чат/i);
+});
+
 test("review fix all selects every fixable finding", async ({ inspector }) => {
   const app = (await inspector.renderTool("show_review_report", forTask())).app();
   await openAll(app);
@@ -243,7 +258,8 @@ test("settings edit preferences, templates, rules and profiles", { tag: "@smoke"
   const app = (await inspector.renderTool("show_settings", { project: fixture.project, locale: "uk" })).app();
   await expect(app.getByRole("heading", { name: "Налаштування Ready Check" })).toBeVisible();
   const groups = app.locator("wa-details.settings-group");
-  await expect(groups).toHaveCount(6);
+  await expect(groups).toHaveCount(7);
+  await expect(app.getByText("Написання текстів", { exact: true })).toBeVisible();
   await groups.evaluateAll((items) => items.forEach((item) => { item.open = true; }));
   const save = app.locator("wa-button.review-submit");
   await expect(save).toHaveAttribute("disabled");
@@ -257,10 +273,22 @@ test("settings edit preferences, templates, rules and profiles", { tag: "@smoke"
   await rule.locator(".settings-rule-delete").click();
   await app.getByText("Додати правило").click();
   await app.locator(".settings-rule-additions textarea").fill("Кожен сервіс має інтерфейс");
-  await expect(app.locator(".review-pending")).toHaveText("4");
+  const valeSource = app.locator(".settings-row").filter({ hasText: "Правила Vale" });
+  const valeStyle = app.locator(".settings-row").filter({ hasText: "Англійський стиль" });
+  const valeConfig = app.locator('wa-input[label="Шлях до конфігу Vale"]');
+  await valeSource.getByRole("radio", { name: "Проєкт", exact: true }).click();
+  await valeStyle.getByRole("radio", { name: "Microsoft", exact: true }).click();
+  await valeConfig.evaluate((input) => {
+    input.value = "docs/.vale.ini";
+    input.dispatchEvent(new Event("input"));
+  });
+  await expect(app.locator(".review-pending")).toHaveText("7");
   await save.click();
   await expect(app.locator(".review-footer")).toContainText("Налаштування збережено.");
   await app.locator("wa-details.settings-group").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
+  await expect(valeSource.getByRole("radio", { name: "Проєкт", exact: true })).toBeChecked();
+  await expect(valeStyle.getByRole("radio", { name: "Microsoft", exact: true })).toBeChecked();
+  await expect(valeConfig).toHaveJSProperty("value", "docs/.vale.ini");
   await expect(app.getByText("Кожен сервіс має інтерфейс")).toBeVisible();
   await expect(app.getByText("Тексти інтерфейсу проходять через t()")).toHaveCount(0);
   await expect(app.locator(".settings-row").filter({ hasText: "Повідомлення коміту" }).locator("textarea"))

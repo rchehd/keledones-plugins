@@ -401,6 +401,26 @@ class InteractiveViewTest(unittest.TestCase):
         self.assertNotEqual(current["revision"], snapshot["revision"])
         self.assertIsNone(view.decision())
 
+    def test_text_review_saves_individual_decisions_for_an_exact_source(self):
+        document = self.project / "guide.md"
+        document.write_text("Use a clear verb. Keep this line.\n", encoding="utf-8")
+        data = dict(round=1, mode="text-review", reviewed_source=reviewed_source(self.project), findings=[
+            dict(id="F-001", before="Use a clear verb.", after="Start with a verb."),
+            dict(id="F-002", before="Keep this line.", after=""),
+            dict(id="F-003", before="clear", after="precise"),
+        ])
+        view, snapshot = self.prepare("review", data)
+        revision = snapshot["revision"]
+        with self.assertRaisesRegex(ValueError, "accept or reject"):
+            view.submit(dict(action="triage", revision=revision, rows=[dict(id="F-001", action="fix")]))
+        choices = [dict(id="F-001", action="accept"), dict(id="F-002", action="reject")]
+        decision = view.submit(dict(action="triage", revision=revision, rows=choices))
+        self.assertEqual((decision["mode"], decision["rows"]), ("text-review", choices))
+        self.assertEqual(view.decision(), decision)
+        document.write_text("The author revised the text.\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "review source snapshot is stale"):
+            view.decision()
+
     def test_review_mcp_saves_only_authorized_current_decisions(self):
         spec = importlib.util.spec_from_file_location("ready_check_ui_mcp", PLUGIN / "scripts/ui-mcp.py")
         module = importlib.util.module_from_spec(spec)

@@ -5,6 +5,7 @@ import { icon } from "./icons.js";
 const CHOICES = { browser: ["ask", "visible", "background"], qaQuestions: ["always", "offer", "off"],
   qaVideo: ["failures-and-marked", "failures", "marked"] };
 const SWITCHES = ["remind", "captureTasks"];
+const WRITING_CHOICES = { valeSource: ["auto", "project", "ready-check", "off"], valeStyle: ["google", "microsoft"] };
 
 function settingRow(label, hint, control, kind = "") {
   const row = node("div", undefined, `settings-row ${kind}`.trim());
@@ -100,15 +101,28 @@ export function renderSettings(main, value, workflow, status = "") {
     save.disabled = !count;
   }
 
-  const checks = Object.entries(CHOICES).map(([key, options]) => {
-    const text = words.settings[key];
-    return settingRow(text.label, text.hint, segmented(key, text.label, options.map((option) => [option, text[option]]),
-      data[key], (next) => {
-        if (next === data[key]) changes.delete(key);
-        else changes.set(key, { key, value: next });
-        refresh();
-      }));
-  });
+  function change(key, next) {
+    if (next === data[key]) changes.delete(key);
+    else changes.set(key, { key, value: next });
+    refresh();
+  }
+
+  function choiceRows(choices) {
+    return Object.entries(choices).map(([key, options]) => {
+      const text = words.settings[key];
+      return settingRow(text.label, text.hint, segmented(key, text.label,
+        options.map((option) => [option, text[option]]), data[key], (next) => change(key, next)));
+    });
+  }
+
+  const checks = choiceRows(CHOICES);
+  const writing = choiceRows(WRITING_CHOICES);
+  const config = words.settings.valeConfigPath;
+  const configPath = node("wa-input");
+  configPath.value = data.valeConfigPath;
+  configPath.setAttribute("label", config.label);
+  configPath.addEventListener("input", () => change("valeConfigPath", configPath.value.trim()));
+  writing.push(settingRow(config.label, config.hint, configPath));
 
   const assistant = SWITCHES.map((key) => {
     const text = words.settings[key];
@@ -312,10 +326,11 @@ export function renderSettings(main, value, workflow, status = "") {
 
   const body = node("div", undefined, "review-findings settings-body");
   body.append(group(words.groups.checks, checks, true), group(words.groups.assistant, assistant),
-    group(words.groups.templates, templateRows), group(words.groups.profiles, profileGroup),
+    group(words.groups.writing, writing), group(words.groups.templates, templateRows),
+    group(words.groups.profiles, profileGroup),
     group(words.groups.rules, ruleGroup), group(words.groups.integrations, [ideRow]));
   panel.append(heading, body);
-  const controls = () => panel.querySelectorAll("wa-radio-group, wa-switch, wa-select, wa-checkbox, wa-button, textarea");
+  const controls = () => panel.querySelectorAll("wa-radio-group, wa-switch, wa-select, wa-checkbox, wa-button, wa-input, textarea");
 
   if (editable) {
     save.addEventListener("click", async () => {

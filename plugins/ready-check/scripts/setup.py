@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+import prose_tools
 from process_support import execute, find_command, node_entry
 from dependency_support import PLUGIN, asset_files, bundle_path, data_root, installed, outside_repositories, release_lock, take_lock, write_marker
 from managed_storage import prepare_storage
@@ -167,6 +168,13 @@ def install(project, profile, components, progress=lambda message: None, browser
         except (OSError, ValueError, KeyError, ImportError, subprocess.SubprocessError) as error:
             result["components"].append(dict(component=profile, status="INCOMPLETE", reason=str(error)))
 
+    if "vale" in components:
+        progress("Installing Vale, writing styles and dictionaries…")
+        try:
+            result["components"].append(prose_tools.setup(project, root, dry_run, timeout))
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            result["components"].append(dict(component="vale", status="INCOMPLETE", reason=str(error)))
+
     if "browser" in components:
         progress("Installing Playwright CLI, Playwright MCP and the browser…")
 
@@ -220,10 +228,10 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    parser = argparse.ArgumentParser(description="Install Ready Check browser tools and framework-profile checkers outside the project.")
+    parser = argparse.ArgumentParser(description="Install Ready Check browser tools, profile checkers and Vale outside the project.")
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--profile")
-    parser.add_argument("--component", choices=("all", "browser", "profile", "phpstorm"), default="all")
+    parser.add_argument("--component", choices=("all", "browser", "profile", "phpstorm", "vale"), default="all")
     parser.add_argument("--phpstorm-request", help="Complete the pending PhpStorm connection with this request ID")
     parser.add_argument("--client", choices=("cursor",), help="Automatically register the PhpStorm MCP with this client")
     parser.add_argument("--phpstorm-url", help="Local PhpStorm HTTP /stream URL if it cannot be discovered")
