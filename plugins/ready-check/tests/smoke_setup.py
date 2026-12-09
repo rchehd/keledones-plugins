@@ -12,6 +12,8 @@ import threading
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from smoke_vale import smoke as vale_smoke
+
 PLUGIN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN / "scripts"))
 from process_support import stop_tree
@@ -186,6 +188,7 @@ def main():
         if reports.is_relative_to(PLUGIN):
             raise ValueError("Smoke reports must remain outside the plugin repository")
         reports.mkdir(parents=True, exist_ok=True)
+    vale_smoke(reports)
     with tempfile.TemporaryDirectory(prefix="ready check smoke ") as folder:
         root = Path(folder).resolve()
         project, data = root / "Drupal site", root / "Managed tools"

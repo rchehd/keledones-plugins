@@ -7,7 +7,7 @@ from time import monotonic
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from ui import TTL, emit, html, markdown_text, qa_labels, start
-from ui_state import ASSET_TYPES, QA_TRIAGE, TRIAGE, View
+from ui_state import ASSET_TYPES, QA_TRIAGE, TEXT_REVIEW_ACTIONS, TRIAGE, View
 
 
 APP_URI = "ui://ready-check/qa-results.html"
@@ -206,8 +206,8 @@ class ReportServer:
         decision = view.decision(current)
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
-        title = markdown_text(current["data"].get("title") or "Code review")
         mode = current["data"].get("mode")
+        title = markdown_text(current["data"].get("title") or ("Text review" if mode == "text-review" else "Code review"))
         guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
         return widget_result(f"{title}\n\n[report.md]({report})", dict(current, handle=handle, decision=decision), guidance)
 
@@ -391,7 +391,7 @@ class ReportServer:
             submit["annotations"]["readOnlyHint"] = False
             submit["inputSchema"]["properties"]["rows"] = dict(type="array", minItems=1, items=dict(
                 type="object", required=["id", "action"], additionalProperties=False, properties=dict(
-                    id={"type": "string"}, action={"type": "string", "enum": list(TRIAGE)},
+                    id={"type": "string"}, action={"type": "string", "enum": list(TRIAGE + TEXT_REVIEW_ACTIONS)},
                     reason={"type": "string", "maxLength": 4000})))
             submit_qa = tool(SUBMIT_QA_TOOL, "Save the user's decisions for the failed scenarios of the current QA round.",
                              ["handle", "rows"], private)

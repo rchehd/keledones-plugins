@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "author": {
     "name": "Roman Chekhaniuk"
@@ -32,7 +32,10 @@
         "READY_CHECK_PULL_REQUEST_TEMPLATE": "${READY_CHECK_PULL_REQUEST_TEMPLATE}",
         "READY_CHECK_TASK_COMMENT_TEMPLATE": "${READY_CHECK_TASK_COMMENT_TEMPLATE}",
         "READY_CHECK_REVIEW_FEEDBACK_TEMPLATE": "${READY_CHECK_REVIEW_FEEDBACK_TEMPLATE}",
-        "READY_CHECK_RULES": "${READY_CHECK_RULES}"
+        "READY_CHECK_RULES": "${READY_CHECK_RULES}",
+        "READY_CHECK_VALE_SOURCE": "${READY_CHECK_VALE_SOURCE}",
+        "READY_CHECK_VALE_STYLE": "${READY_CHECK_VALE_STYLE}",
+        "READY_CHECK_VALE_CONFIG_PATH": "${READY_CHECK_VALE_CONFIG_PATH}"
       }
     },
     "ready-ui": {
@@ -194,6 +197,35 @@
         "type": "string",
         "title": "Coding rules",
         "description": "Enter one rule or a JSON array of rule strings. Start a rule with MUST: to make Ready Check block on it."
+      },
+      "READY_CHECK_VALE_SOURCE": {
+        "type": "string",
+        "title": "Writing · Vale rules",
+        "description": "Choose Auto, Project, Ready Check or Off. Inherit uses the saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "auto",
+          "project",
+          "ready-check",
+          "off"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_VALE_STYLE": {
+        "type": "string",
+        "title": "Writing · English Vale style",
+        "description": "Choose Google or Microsoft for Ready Check's English rules.",
+        "enum": [
+          "inherit",
+          "google",
+          "microsoft"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_VALE_CONFIG_PATH": {
+        "type": "string",
+        "title": "Writing · Vale config path",
+        "description": "Optional absolute path or path relative to the project root."
       }
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: draft
-description: Draft a commit message, PR/MR title or description, a first-person task update, or review results for a task in chat at any point. Use for requests such as "write a commit message", "draft the pull request description", "prepare a merge request summary", "generate a task comment", "summarize what I did for the ticket", or "write review feedback for the task" / "write the review results".
+description: Draft commit messages, PR/MR titles or descriptions, first-person task updates, or review results. Use for requests like "draft the PR description", "write a commit message", "напиши опис ПР", "підготуй коментар до задачі", or "напиши результати рев’ю".
 ---
 
 # Draft delivery text
@@ -34,3 +34,4 @@ external posting outside this skill.
    verified results with test counts. Mark blocking items, omit empty sections and drop internal
    finding IDs. For a clarification after publishing, draft a reply to that comment ("Addition to item N: …")
    and mark it as preferred or optional.
+5. Before showing prose drafts, follow the [Vale workflow](references/prose.md). Preserve the effective template.

@@ -271,6 +271,17 @@ review_only = dict(views(project, comments["task_id"], evidence, False)["review"
 (comments_folder / "review.json").write_text(json.dumps(review_only, ensure_ascii=False), encoding="utf-8")
 View(project, comments["task_id"], "review").prepare("review.json")
 
+text_review = prepare(project, "widget test text review")
+text_review_folder = Path(text_review["directory"])
+(text_review_folder / "report.md").write_text("# Text review\n\nRound: 1\n", encoding="utf-8")
+proposed_edits = dict(round=1, mode="text-review", locale="uk", reviewed_source=reviewed_source(project), findings=[
+    dict(id="F-001", title="Скоротити інструкцію", before="Для початку вам необхідно відкрити меню.",
+         after="Відкрийте меню."),
+    dict(id="F-002", title="Прибрати повтор", before="Потім повторіть цю операцію.", after=""),
+])
+(text_review_folder / "review.json").write_text(json.dumps(proposed_edits, ensure_ascii=False), encoding="utf-8")
+View(project, text_review["task_id"], "review").prepare("review.json")
+
 snapshot = "0" * 32
 digest = collect(project, 10)
 ensure_excluded(project)
@@ -293,6 +304,7 @@ target = simulations(project, task["task_id"], comments["task_id"], snapshot)
 helper_simulations(target, project, task["task_id"], decided["task_id"], "1" * 32)
 
 print(json.dumps(dict(project=str(project), task=task["task_id"], comments_task=comments["task_id"],
+                      text_review_task=text_review["task_id"],
                       decided_task=decided["task_id"], submit_task=submit_task["task_id"], snapshot=snapshot,
                       decided_snapshot="1" * 32, submit_snapshot="2" * 32, locale="uk", simulations=str(target)),
                  ensure_ascii=False))

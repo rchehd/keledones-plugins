@@ -53,7 +53,16 @@
       "low": "Low",
       "other": "Unrated"
     },
-    "results": "Review results"
+    "results": "Review results",
+    "textReview": {
+      "title": "Text review",
+      "findings": "Suggested edits",
+      "empty": "No edits suggested.",
+      "accept": "Accept",
+      "reject": "Reject",
+      "apply": "Apply selected edits",
+      "remove": "Remove this text"
+    }
   },
   "uk": {
     "round": "Раунд",
@@ -109,7 +118,16 @@
       "low": "Низька",
       "other": "Без оцінки"
     },
-    "results": "Результати рев'ю"
+    "results": "Результати рев'ю",
+    "textReview": {
+      "title": "Рев’ю тексту",
+      "findings": "Запропоновані правки",
+      "empty": "Запропонованих правок немає.",
+      "accept": "Прийняти",
+      "reject": "Відхилити",
+      "apply": "Застосувати вибране",
+      "remove": "Видалити цей текст"
+    }
   },
   "ru": {
     "round": "Раунд",
@@ -165,6 +183,15 @@
       "low": "Низкая",
       "other": "Без оценки"
     },
-    "results": "Результаты ревью"
+    "results": "Результаты ревью",
+    "textReview": {
+      "title": "Ревью текста",
+      "findings": "Предлагаемые правки",
+      "empty": "Нет предлагаемых правок.",
+      "accept": "Принять",
+      "reject": "Отклонить",
+      "apply": "Применить выбранное",
+      "remove": "Удалить этот текст"
+    }
   }
 }

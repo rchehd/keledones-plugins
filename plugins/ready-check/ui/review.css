@@ -57,6 +57,7 @@
 .review-choice { flex: 0 0 7rem; text-align: right; }
 .review-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--wa-space-xs); padding: var(--wa-space-2xs) calc(var(--review-pad) + 14px) var(--wa-space-s); overflow-wrap: anywhere; }
 .review-body h3 { font-size: .72rem; color: var(--qa-muted); }
+.review-text-excerpt { margin: 0; font: inherit; white-space: pre-wrap; }
 .review-code {
   container-type: inline-size;
   overflow: hidden;

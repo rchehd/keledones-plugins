@@ -22,7 +22,7 @@ PROFILE_TOOLS = {
     "go": dict(go={"golangci-lint", "govulncheck"}, node=NODE_TOOLS),
     "typescript": dict(node={"eslint", "typescript", "typescript-eslint"}),
 }
-SKILLS = {"setup", "check", "review", "qa", "draft", "uninstall", "customize", "feedback", "reflect", "contribute"}
+SKILLS = {"setup", "check", "review", "review-text", "qa", "draft", "docs", "uninstall", "customize", "feedback", "reflect", "contribute"}
 
 
 def require(condition, message):
@@ -168,6 +168,19 @@ def go_tools(root, tools, need):
 
 
 def dependencies(root):
+    vale = resource(root, root, "dependencies/vale", directory=True)
+    locked = read_json(resource(root, vale, "assets.json"))
+    require(VERSION.fullmatch(str(locked.get("version"))), "Vale needs an exact version")
+    for group in ("binaries", "styles", "dictionaries"):
+        assets = locked.get(group)
+        require(isinstance(assets, dict) and assets, f"Missing Vale {group}")
+        for name, asset in assets.items():
+            require(isinstance(asset, dict) and str(asset.get("url")).startswith("https://")
+                    and re.fullmatch(r"[a-f0-9]{64}", str(asset.get("sha256"))),
+                    f"Vale asset requires an HTTPS URL and SHA-256 checksum: {name}")
+    for name in ("docs-google.ini", "docs-microsoft.ini", "draft-google.ini", "draft-microsoft.ini",
+                 "uk.ini", "ru.ini", "Ukrainian.yml", "Russian.yml"):
+        resource(root, vale, name)
     browser = resource(root, root, "dependencies/browser", directory=True)
     npm_lock(root, browser)
     require({"@playwright/cli", "@playwright/mcp"} <= read_json(browser / "package.json")["dependencies"].keys(),
@@ -217,7 +230,7 @@ def entry_points(root):
                  "process_support.py", "profile_runtime.py", "managed_storage.py", "git_exclude.py", "reports.py", "mcp.py", "mcp.mjs",
                  "ui.py", "ui-mcp.py", "ui_state.py", "phpstorm_mcp.py",
                  "ready-check.py", "playwright.sh", "playwright.py", "project.py", "settings.py", "native_settings.py", "detect.py", "logs.py",
-                 "tasks.py", "answers.py", "hook.py", "hook_state.py", "offers.py", "fingerprint.py", "consent.py", "uninstall.py", "rules.py", "a11y.py", "qa-gate.py", "qa-record.py", "qa_evidence.py", "customize.py", "draft_template.py", "summary.py", "feedback.py", "reflect_collect.py", "publication.py"):
+                 "tasks.py", "answers.py", "hook.py", "hook_state.py", "offers.py", "fingerprint.py", "consent.py", "uninstall.py", "rules.py", "a11y.py", "qa-gate.py", "qa-record.py", "qa_evidence.py", "customize.py", "draft_template.py", "prose.py", "prose_tools.py", "summary.py", "feedback.py", "reflect_collect.py", "publication.py"):
         resource(root, root, "scripts/" + name)
     for name in ("session-rule.md", "first-run.md"):
         resource(root, root, "hooks/" + name)

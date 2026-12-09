@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "icon": "./assets/logo.png",
   "author": {
@@ -149,6 +149,35 @@
       "description": "Use one rule per entry. Start a rule with MUST: to make the Ready Check review block on it.",
       "required": false,
       "multiple": true
+    },
+    "vale_source": {
+      "type": "string",
+      "title": "Writing · Vale rules",
+      "description": "Choose Auto, Project, Ready Check or Off. Inherit uses the saved Ready Check default.",
+      "options": [
+        "inherit",
+        "auto",
+        "project",
+        "ready-check",
+        "off"
+      ],
+      "default": "inherit"
+    },
+    "vale_style": {
+      "type": "string",
+      "title": "Writing · English Vale style",
+      "description": "Choose Google or Microsoft for Ready Check's English rules.",
+      "options": [
+        "inherit",
+        "google",
+        "microsoft"
+      ],
+      "default": "inherit"
+    },
+    "vale_config_path": {
+      "type": "string",
+      "title": "Writing · Vale config path",
+      "description": "Optional absolute path or path relative to the project root."
     }
   }
 }

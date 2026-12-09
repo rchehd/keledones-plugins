@@ -18,6 +18,9 @@ OPTIONS = {
     "reviewExecutor": "REVIEW_EXECUTOR",
     "reviewAgent": "REVIEW_AGENT",
     "install": "INSTALL",
+    "valeSource": "VALE_SOURCE",
+    "valeStyle": "VALE_STYLE",
+    "valeConfigPath": "VALE_CONFIG_PATH",
     "remind": "REMIND",
     "captureTasks": "CAPTURE_TASKS",
     "commitTemplate": "COMMIT_TEMPLATE",
@@ -36,7 +39,8 @@ TEMPLATE_FILES = dict(DRAFT_TEMPLATES.values())
 CLIENTS = ("claude", "cursor", "codex")
 PREFIX = "READY_CHECK_"
 CLAUDE_PREFIX = "CLAUDE_PLUGIN_OPTION_"
-INHERITABLE = {"browser", "qaQuestions", "qaVideo", "qaExecutor", "reviewExecutor", "install", "remind", "captureTasks"}
+INHERITABLE = {"browser", "qaQuestions", "qaVideo", "qaExecutor", "reviewExecutor", "install", "remind", "captureTasks",
+               "valeSource", "valeStyle"}
 PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
 
 

@@ -8,7 +8,8 @@
       "templates": "Draft templates",
       "integrations": "Integrations",
       "profiles": "Profiles",
-      "rules": "Coding rules"
+      "rules": "Coding rules",
+      "writing": "Writing"
     },
     "settings": {
       "browser": {
@@ -51,6 +52,24 @@
         "label": "PhpStorm MCP inspections",
         "hint": "Turning it on asks the agent in this chat to connect PhpStorm.",
         "pending": "Waiting for connection"
+      },
+      "valeSource": {
+        "label": "Vale rules",
+        "hint": "Use project rules automatically, require the project config, use Ready Check's presets or turn Vale off.",
+        "auto": "Auto",
+        "project": "Project",
+        "ready-check": "Ready Check",
+        "off": "Off"
+      },
+      "valeStyle": {
+        "label": "English style",
+        "hint": "Preset for English text when Ready Check provides the rules.",
+        "google": "Google",
+        "microsoft": "Microsoft"
+      },
+      "valeConfigPath": {
+        "label": "Vale config path",
+        "hint": "Optional path to the project's Vale configuration."
       }
     },
     "templates": {
@@ -113,7 +132,8 @@
       "templates": "Шаблони чернеток",
       "integrations": "Інтеграції",
       "profiles": "Профілі",
-      "rules": "Правила коду"
+      "rules": "Правила коду",
+      "writing": "Написання текстів"
     },
     "settings": {
       "browser": {
@@ -156,6 +176,24 @@
         "label": "Інспекції PhpStorm MCP",
         "hint": "Якщо увімкнути, агент у цьому чаті підключить PhpStorm.",
         "pending": "Чекає на підключення"
+      },
+      "valeSource": {
+        "label": "Правила Vale",
+        "hint": "Виберіть правила проєкту, пресет Ready Check або вимкніть Vale.",
+        "auto": "Автоматично",
+        "project": "Проєкт",
+        "ready-check": "Ready Check",
+        "off": "Вимкнено"
+      },
+      "valeStyle": {
+        "label": "Англійський стиль",
+        "hint": "Пресет для англійського тексту, коли діють правила Ready Check.",
+        "google": "Google",
+        "microsoft": "Microsoft"
+      },
+      "valeConfigPath": {
+        "label": "Шлях до конфігу Vale",
+        "hint": "Необов’язковий шлях до конфігурації Vale проєкту."
       }
     },
     "templates": {
@@ -218,7 +256,8 @@
       "templates": "Шаблоны черновиков",
       "integrations": "Интеграции",
       "profiles": "Профили",
-      "rules": "Правила кода"
+      "rules": "Правила кода",
+      "writing": "Написание текстов"
     },
     "settings": {
       "browser": {
@@ -261,6 +300,24 @@
         "label": "Инспекции PhpStorm MCP",
         "hint": "Если включить, агент в этом чате подключит PhpStorm.",
         "pending": "Ждёт подключения"
+      },
+      "valeSource": {
+        "label": "Правила Vale",
+        "hint": "Выберите правила проекта, пресет Ready Check или отключите Vale.",
+        "auto": "Автоматически",
+        "project": "Проект",
+        "ready-check": "Ready Check",
+        "off": "Отключено"
+      },
+      "valeStyle": {
+        "label": "Английский стиль",
+        "hint": "Пресет для английского текста, когда действуют правила Ready Check.",
+        "google": "Google",
+        "microsoft": "Microsoft"
+      },
+      "valeConfigPath": {
+        "label": "Путь к конфигу Vale",
+        "hint": "Необязательный путь к конфигурации Vale проекта."
       }
     },
     "templates": {

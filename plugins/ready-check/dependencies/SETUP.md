@@ -28,6 +28,19 @@ the selections are stored once per project in `.ai/ready-check/settings.json`.
 Manual paths stay available through the `setup` skill: `/ready:setup` (Claude Code), `/setup` (Cursor),
 `$setup` (Codex).
 
+## Vale for prose checks
+
+Install or refresh Vale with `ready-check.py setup --project <repo> --component vale`.
+This component installs pinned builds for Linux, macOS, and Windows, Google and Microsoft styles, and Hunspell
+dictionaries for Ukrainian and Russian. With automatic installation enabled, the first prose check sets up Vale
+before checking the text. A later prose check refreshes the component when the pinned bundle changes.
+
+In project settings, **Writing** selects the rules source, the English preset and an optional config path.
+`Auto` uses a project configuration when present and Ready Check's presets otherwise.
+`Project` uses the project configuration.
+`Ready Check` selects the plugin presets and `Off` skips prose checks.
+The [prose workflow](../skills/draft/references/prose.md) explains file and draft checks.
+
 ## Hooks
 
 | Client | Registration | Events |
@@ -82,6 +95,9 @@ READY_CHECK_CAPTURE_TASKS = "false"
 | Checks | `READY_CHECK_REVIEW_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
 | Checks | `READY_CHECK_REVIEW_AGENT` | Installed subagent name for `named-agent` review |
 | Checks | `READY_CHECK_INSTALL` | `ask`, `auto`, `never` |
+| Writing | `READY_CHECK_VALE_SOURCE` | auto, project, ready-check or off |
+| Writing | `READY_CHECK_VALE_STYLE` | google or microsoft for English presets |
+| Writing | `READY_CHECK_VALE_CONFIG_PATH` | Optional absolute or project-relative Vale config path |
 | Assistant | `READY_CHECK_REMIND` | `true`, `false` |
 | Assistant | `READY_CHECK_CAPTURE_TASKS` | `true`, `false` |
 | Draft templates | `READY_CHECK_COMMIT_TEMPLATE` | Path to a commit message template |

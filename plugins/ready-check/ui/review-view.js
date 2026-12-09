@@ -53,7 +53,7 @@ function metadata(data, words) {
   return area;
 }
 
-function finding(row, words, editable, changed, saved) {
+function finding(row, words, editable, changed, saved, textReview) {
   const card = node("wa-details", undefined, "review-finding");
   const level = severity(row);
   card.dataset.severity = level;
@@ -77,6 +77,13 @@ function finding(row, words, editable, changed, saved) {
   summary.append(marker, headline, decision);
   const body = node("div", undefined, "review-body");
   if (row.description) body.append(node("p", row.description, "review-description"));
+  if (textReview) {
+    for (const [label, text] of [[words.before, row.before], [words.after, row.after || words.remove]]) {
+      const section = node("div");
+      section.append(node("h3", label), node("pre", text, "review-text-excerpt"));
+      body.append(section);
+    }
+  }
   for (const [label, text] of [[words.trigger, row.trigger], [words.impact, row.impact], [words.expected, row.expected]]) {
     if (text) {
       const section = node("div");
@@ -106,12 +113,12 @@ function finding(row, words, editable, changed, saved) {
     const explanation = node("label", words.reason, "review-reason");
     explanation.hidden = true;
     explanation.append(reason);
-    const options = actions.filter((action) => action !== "fix" || row.fixable !== false)
+    const options = (textReview ? ["accept", "reject"] : actions.filter((action) => action !== "fix" || row.fixable !== false))
       .map((action) => [action, words[action]]);
     options.push(["", words.undecided]);
     const choices = radioChoices(row.id, words.decision, options, "", (action) => {
       rowDecision.action = action;
-      explanation.hidden = !action || action === "fix";
+      explanation.hidden = textReview || !action || action === "fix";
       reason.required = !explanation.hidden;
       decision.textContent = action ? words[action] : "";
       if (!action) rowDecision.reason = reason.value = "";
@@ -133,6 +140,11 @@ function finding(row, words, editable, changed, saved) {
 }
 
 function handoff(saved, words) {
+  if (saved.mode === "text-review") {
+    const accepted = saved.rows.filter((row) => row.action === "accept").map((row) => row.id);
+    const rejected = saved.rows.filter((row) => row.action === "reject").map((row) => row.id);
+    return `${words.handoff}\nTask: ${saved.task}\nRound: ${saved.round}\nReview revision: ${saved.revision}\nAccepted: ${accepted.join(", ") || "—"}\nRejected: ${rejected.join(", ") || "—"}`;
+  }
   const fixes = saved.rows.filter((row) => row.action === "fix").map((row) => row.id);
   return `${words.handoff}\nTask: ${saved.task}\nRound: ${saved.round}\nReview revision: ${saved.revision}\nFix: ${fixes.join(", ") || "—"}`;
 }
@@ -150,7 +162,9 @@ function reviewResults(text, words) {
 
 export function renderReview(container, value, workflow) {
   const { data } = value;
-  const words = viewWords(translations, data);
+  const textReview = data.mode === "text-review";
+  const labels = viewWords(translations, data);
+  const words = textReview ? { ...labels, ...labels.textReview } : labels;
   const panel = node("section", undefined, "qa-panel review-panel");
   const header = node("header", undefined, "review-header");
   const title = node("div", undefined, "review-heading");
@@ -178,7 +192,7 @@ export function renderReview(container, value, workflow) {
   pending.setAttribute("variant", "warning");
   pending.setAttribute("pill", "");
   pending.setAttribute("aria-label", words.undecided);
-  const rows = ordered.map((row) => finding(row, words, editable, refresh, saved.get(row.id)));
+  const rows = ordered.map((row) => finding(row, words, editable, refresh, saved.get(row.id), textReview));
   findings.append(...rows.map(({ card }) => card));
   if (overview.childElementCount) findings.append(overview);
   panel.append(findings);
@@ -194,13 +208,13 @@ export function renderReview(container, value, workflow) {
     const selected = decisions();
     pending.textContent = String(rows.length - selected.length);
     pending.hidden = selected.length === rows.length;
-    const fixes = selected.filter((row) => row.action === "fix").length;
-    const missing = selected.filter((row) => row.action !== "fix" && !row.reason.trim());
+    const fixes = selected.filter((row) => row.action === (textReview ? "accept" : "fix")).length;
+    const missing = textReview ? [] : selected.filter((row) => row.action !== "fix" && !row.reason.trim());
     submit.textContent = fixes ? `${words.apply} (${fixes})` : selected.length ? words.save : words.apply;
     submit.disabled = !selected.length || missing.length > 0;
     pendingRows(warning, words.reasonMissing, missing);
     for (const { card, rowDecision } of rows) card.classList.toggle("needs-decision", missing.includes(rowDecision));
-    fixAll.hidden = !rows.some(({ rowDecision }) => rowDecision.fixable);
+    fixAll.hidden = textReview || !rows.some(({ rowDecision }) => rowDecision.fixable);
   }
 
   if (data.mode === "comments-only") {
