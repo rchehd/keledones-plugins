@@ -9,7 +9,7 @@ from urllib.parse import quote, unquote, urlencode, urlsplit
 
 import settings
 from dependency_support import data_root
-from project import write_json
+from project import toplevel, write_json
 from ui import TTL, emit, html, markdown_text, qa_labels, start
 from ui_state import ASSET_TYPES, QA_TRIAGE, TEXT_REVIEW_ACTIONS, TRIAGE, View
 
@@ -123,6 +123,11 @@ def plan_tool():
     return submit
 
 
+def text_only(tools):
+    return [{key: value for key, value in item.items() if key != "_meta"} for item in tools
+            if item["_meta"]["ui"].get("visibility") != ["app"]]
+
+
 def supports_ui(capabilities):
     extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
     ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
@@ -186,17 +191,17 @@ class ReportServer:
         self.sessions = {}
         self.ui = None
 
-    def widget_blocker(self, view):
+    def widget_blocker(self, top):
         if self.ui is False:
             return "client"
 
         try:
-            return "setting" if settings.load(view.root).get("widgets") == "off" else None
+            return "setting" if settings.load(top).get("widgets") == "off" else None
         except (OSError, ValueError):
             return None
 
     def widget_result(self, view, text, data, guidance):
-        blocker = self.widget_blocker(view)
+        blocker = self.widget_blocker(view.root)
         if blocker:
             return result(f"{text}\n\n{NO_WIDGET.format(reason=NO_WIDGET_REASONS[blocker])}", dict(data, widget=False))
         return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}", data)
@@ -444,23 +449,24 @@ class ReportServer:
                 type="object", required=["id", "action"], additionalProperties=False, properties=dict(
                     id={"type": "string"}, action={"type": "string", "enum": list(QA_TRIAGE)},
                     reason={"type": "string", "maxLength": 4000})))
-            return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
-                                    ["project", "task"], ui),
-                               media_tool(private),
-                               tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
-                                    ["handle", "path"], private), submit_qa,
-                               tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
-                                    ["project", "task"], review), submit,
-                               tool(SHOW_PLAN_TOOL, "Show the current QA plan for approval in the widget. Link its Markdown file in a one-line final reply.",
-                                    ["project", "task"], plan), plan_tool(),
-                               tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
-                                    ["project", "task"], requirements), requirements_save,
-                               tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line with the task count and period.",
-                                    ["project", "snapshot", "locale"], reflect),
-                               tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
-                                    ["project", "snapshot"], proposals), save,
-                               tool(SHOW_SETTINGS_TOOL, "Open the editor for this repository's Ready Check settings. Use the client's native settings for personal defaults.",
-                                    ["project", "locale"], preferences), settings_tool()])
+            tools = [tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
+                          ["project", "task"], ui),
+                     media_tool(private),
+                     tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
+                          ["handle", "path"], private), submit_qa,
+                     tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
+                          ["project", "task"], review), submit,
+                     tool(SHOW_PLAN_TOOL, "Show the current QA plan for approval in the widget. Link its Markdown file in a one-line final reply.",
+                          ["project", "task"], plan), plan_tool(),
+                     tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
+                          ["project", "task"], requirements), requirements_save,
+                     tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line with the task count and period.",
+                          ["project", "snapshot", "locale"], reflect),
+                     tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
+                          ["project", "snapshot"], proposals), save,
+                     tool(SHOW_SETTINGS_TOOL, "Open the editor for this repository's Ready Check settings. Use the client's native settings for personal defaults.",
+                          ["project", "locale"], preferences), settings_tool()]
+            return dict(tools=text_only(tools) if self.widget_blocker(toplevel(os.getcwd())) else tools)
         if method == "tools/call":
             try:
                 args = params.get("arguments", {})
