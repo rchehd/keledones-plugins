@@ -154,6 +154,18 @@ class RegisteredHookTest(RepoTest):
         self.assertIn("offer to install Python", first["additional_context"])
         self.assertEqual(again, {"continue": True})
 
+    @unittest.skipUnless(shutil.which("node"), "The hook launcher needs Node.js")
+    def test_old_python_is_reported_instead_of_run(self):
+        folder = self.root / "bin"
+        folder.mkdir()
+        (folder / "python3").write_text("#!/bin/sh\necho 2.7\n")
+        (folder / "python3").chmod(0o755)
+
+        for name in ("git", "sh", "node"):
+            (folder / name).symlink_to(shutil.which(name))
+        output = self.run_hook("claude", "SessionStart", self.payload("claude"), path=str(folder))
+        self.assertIn("Found only python3 (2.7)", output["hookSpecificOutput"]["additionalContext"])
+
 
 if __name__ == "__main__":
     unittest.main()
