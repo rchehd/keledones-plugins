@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "icon": "./assets/logo.png",
   "author": {
@@ -112,6 +112,17 @@
         "inherit",
         "true",
         "false"
+      ],
+      "default": "inherit"
+    },
+    "widgets": {
+      "type": "string",
+      "title": "Assistant · Interactive widgets",
+      "description": "Choose auto to show widgets in clients that declare MCP Apps support, or off to keep results in chat. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "auto",
+        "off"
       ],
       "default": "inherit"
     },

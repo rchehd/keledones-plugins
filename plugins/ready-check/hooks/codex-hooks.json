@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex",
+            "command": "node \"${PLUGIN_ROOT}/scripts/hook.mjs\" session-start --client codex || python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client codex",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex",
+            "command": "node \"${PLUGIN_ROOT}/scripts/hook.mjs\" prompt --client codex || python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client codex",
             "timeout": 10
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex",
+            "command": "node \"${PLUGIN_ROOT}/scripts/hook.mjs\" answer --client codex || python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client codex",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex",
+            "command": "node \"${PLUGIN_ROOT}/scripts/hook.mjs\" stop --client codex || python3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex || python \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex || py -3 \"${PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client codex",
             "timeout": 10
           }
         ]

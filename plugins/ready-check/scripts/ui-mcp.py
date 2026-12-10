@@ -3,9 +3,13 @@ import json
 import os
 import secrets
 import sys
+from datetime import datetime
 from time import monotonic
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
+import settings
+from dependency_support import data_root
+from project import toplevel, write_json
 from ui import TTL, emit, html, markdown_text, qa_labels, start
 from ui_state import ASSET_TYPES, QA_TRIAGE, TEXT_REVIEW_ACTIONS, TRIAGE, View
 
@@ -18,6 +22,7 @@ REFLECT_URI = "ui://ready-check/reflect.html"
 PROPOSALS_URI = "ui://ready-check/reflect-proposals.html"
 SETTINGS_URI = "ui://ready-check/settings.html"
 APP_MIME = "text/html;profile=mcp-app"
+UI_EXTENSION = "io.modelcontextprotocol/ui"
 MEDIA_URI = "ready-check-media://evidence/"
 MEDIA_LIMIT = 4_000_000
 PREVIEW_LIMIT = 3_000_000
@@ -43,6 +48,10 @@ SHOWN_WIDGET = ("When the widget is shown, finish the reply without a follow-up 
                 "question tool. Keep the composer available for widget actions. Use the chat fallback only if "
                 "the tool is unavailable, the call fails, the client cannot render the widget, or the user reports "
                 "that the widget did not appear.")
+NO_WIDGET = ("No widget was shown: {reason}. Use the chat fallback now: put the full content and the user's "
+             "choices in this reply, with the links above.")
+NO_WIDGET_REASONS = dict(client="this client does not declare MCP Apps support",
+                         setting="the widgets setting is off")
 SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
             "Reply in one line with the QA verdict and this report link.")
 SHOWN_REVIEW = ("The widget shows the findings. Decisions may return in the chat. "
@@ -98,10 +107,6 @@ def result(text, data):
     return dict(content=[dict(type="text", text=text)], structuredContent=data)
 
 
-def widget_result(text, data, guidance):
-    return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}", data)
-
-
 def plan_tool():
     submit = tool(SUBMIT_PLAN_TOOL, "Save the user's approval or change request for the current QA plan.",
                   ["handle", "decision"], {"resourceUri": PLAN_URI, "visibility": ["app"]})
@@ -116,6 +121,29 @@ def plan_tool():
         for fields, required in ((approve, list(approve)), (revise, ["action"]))
     ]}
     return submit
+
+
+def text_only(tools):
+    return [{key: value for key, value in item.items() if key != "_meta"} for item in tools
+            if item["_meta"]["ui"].get("visibility") != ["app"]]
+
+
+def supports_ui(capabilities):
+    extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
+    ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
+    mime_types = ui.get("mimeTypes") if isinstance(ui, dict) else None
+    return isinstance(mime_types, list) and APP_MIME in mime_types
+
+
+def record_client(params, ui):
+    client = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+    entry = dict(time=datetime.now().isoformat(timespec="seconds"), ui=ui,
+                 protocolVersion=params.get("protocolVersion"),
+                 client={key: client[key] for key in ("name", "title", "version") if isinstance(client.get(key), str)})
+    try:
+        write_json(data_root() / "ui-client.json", entry, data_root())
+    except (OSError, ValueError):
+        pass
 
 
 def encoded(path, limit):
@@ -161,6 +189,22 @@ def embedded_media(view, current, remaining, file_limit, mime_prefixes, text_exc
 class ReportServer:
     def __init__(self):
         self.sessions = {}
+        self.ui = None
+
+    def widget_blocker(self, top):
+        if self.ui is False:
+            return "client"
+
+        try:
+            return "setting" if settings.load(top).get("widgets") == "off" else None
+        except (OSError, ValueError):
+            return None
+
+    def widget_result(self, view, text, data, guidance):
+        blocker = self.widget_blocker(view.root)
+        if blocker:
+            return result(f"{text}\n\n{NO_WIDGET.format(reason=NO_WIDGET_REASONS[blocker])}", dict(data, widget=False))
+        return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}", data)
 
     def session(self, view, current):
         handle = secrets.token_urlsafe(24)
@@ -182,8 +226,8 @@ class ReportServer:
         decision = view.decision(current)
         decision = decision if decision and decision.get("action") == "triage" else None
         guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_QA
-        response = widget_result(f"{outcomes}\n\n[report.md]({report_path})",
-                                 dict(current, handle=handle, decision=decision, project=args["project"]), guidance)
+        response = self.widget_result(view, f"{outcomes}\n\n[report.md]({report_path})",
+                                      dict(current, handle=handle, decision=decision, project=args["project"]), guidance)
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -209,7 +253,8 @@ class ReportServer:
         mode = current["data"].get("mode")
         title = markdown_text(current["data"].get("title") or ("Text review" if mode == "text-review" else "Code review"))
         guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
-        return widget_result(f"{title}\n\n[report.md]({report})", dict(current, handle=handle, decision=decision), guidance)
+        return self.widget_result(view, f"{title}\n\n[report.md]({report})",
+                                  dict(current, handle=handle, decision=decision), guidance)
 
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])
@@ -236,8 +281,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         title = markdown_text(data.get("title") or "QA plan")
         path = quote(plan.as_posix(), safe="/:")
-        return widget_result(f"{title}\n\n[{filename}]({path})",
-                             dict(current, handle=handle, decision=view.decision(current)), SHOWN_PLAN)
+        return self.widget_result(view, f"{title}\n\n[{filename}]({path})",
+                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_PLAN)
 
     def submit_plan(self, args):
         session = self.sessions.get(args["handle"])
@@ -256,8 +301,8 @@ class ReportServer:
         current = view.current(require_current_round=True)
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
-        return widget_result(f"Requirements\n\n[report.md]({report})",
-                             dict(current, handle=handle, decision=view.decision(current)), SHOWN_REQUIREMENTS)
+        return self.widget_result(view, f"Requirements\n\n[report.md]({report})",
+                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_REQUIREMENTS)
 
     def submit_requirements(self, args):
         session = self.sessions.get(args["handle"])
@@ -275,14 +320,15 @@ class ReportServer:
         directory = snapshot_path(view.root, args["snapshot"]).parent
         links = "".join(f"\n\n[{page.name}]({quote(page.as_posix(), safe='/:')})"
                         for page in sorted(directory.glob(f"overview-*-{args['snapshot']}.html")))
-        return widget_result(f"{title}{links}", current, SHOWN_REFLECT)
+        return self.widget_result(view, f"{title}{links}", current, SHOWN_REFLECT)
 
     def show_proposals(self, args):
         view = View(args["project"], None, "reflect-proposals", snapshot=args["snapshot"])
         current = view.current()
         handle, _ = self.session(view, current)
         title = markdown_text(current["data"].get("title") or "Improvement proposals")
-        return widget_result(title, dict(current, handle=handle, decision=view.decision(current)), SHOWN_PROPOSALS)
+        return self.widget_result(view, title, dict(current, handle=handle, decision=view.decision(current)),
+                                  SHOWN_PROPOSALS)
 
     def submit_proposals(self, args):
         session = self.sessions.get(args["handle"])
@@ -295,7 +341,8 @@ class ReportServer:
         view = View(args["project"], None, "settings", locale=args["locale"])
         current = view.current()
         handle, _ = self.session(view, current)
-        return widget_result("Ready Check settings", dict(current, handle=handle, decision=None), SHOWN_SETTINGS)
+        return self.widget_result(view, "Ready Check settings", dict(current, handle=handle, decision=None),
+                                  SHOWN_SETTINGS)
 
     def submit_settings(self, args):
         session = self.sessions.get(args["handle"])
@@ -356,6 +403,8 @@ class ReportServer:
         if method == "initialize":
             versions = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
             version = params["protocolVersion"]
+            self.ui = supports_ui(params.get("capabilities"))
+            record_client(params, self.ui)
             return dict(protocolVersion=version if version in versions else "2025-11-25",
                         serverInfo=dict(name="ready-ui", version="1.0.0"), capabilities=dict(tools={}, resources={}))
         if method == "ping":
@@ -400,23 +449,24 @@ class ReportServer:
                 type="object", required=["id", "action"], additionalProperties=False, properties=dict(
                     id={"type": "string"}, action={"type": "string", "enum": list(QA_TRIAGE)},
                     reason={"type": "string", "maxLength": 4000})))
-            return dict(tools=[tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
-                                    ["project", "task"], ui),
-                               media_tool(private),
-                               tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
-                                    ["handle", "path"], private), submit_qa,
-                               tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
-                                    ["project", "task"], review), submit,
-                               tool(SHOW_PLAN_TOOL, "Show the current QA plan for approval in the widget. Link its Markdown file in a one-line final reply.",
-                                    ["project", "task"], plan), plan_tool(),
-                               tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
-                                    ["project", "task"], requirements), requirements_save,
-                               tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line with the task count and period.",
-                                    ["project", "snapshot", "locale"], reflect),
-                               tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
-                                    ["project", "snapshot"], proposals), save,
-                               tool(SHOW_SETTINGS_TOOL, "Open the editor for this repository's Ready Check settings. Use the client's native settings for personal defaults.",
-                                    ["project", "locale"], preferences), settings_tool()])
+            tools = [tool(SHOW_TOOL, "Show the prepared Ready Check QA round and provide the report links for the final chat reply.",
+                          ["project", "task"], ui),
+                     media_tool(private),
+                     tool(REPORT_LINK_TOOL, "Get a download link for a listed QA attachment.",
+                          ["handle", "path"], private), submit_qa,
+                     tool(SHOW_REVIEW_TOOL, "Show the prepared review and report link. Wait for the user's decisions.",
+                          ["project", "task"], review), submit,
+                     tool(SHOW_PLAN_TOOL, "Show the current QA plan for approval in the widget. Link its Markdown file in a one-line final reply.",
+                          ["project", "task"], plan), plan_tool(),
+                     tool(SHOW_REQUIREMENTS_TOOL, "Show the current requirements and collect the user's decisions.",
+                          ["project", "task"], requirements), requirements_save,
+                     tool(SHOW_REFLECT_TOOL, "Show the saved Ready Check task overview. Reply in one line with the task count and period.",
+                          ["project", "snapshot", "locale"], reflect),
+                     tool(SHOW_PROPOSALS_TOOL, "Show the saved improvement proposals and collect the user's decisions. Reply in one line, then end the turn.",
+                          ["project", "snapshot"], proposals), save,
+                     tool(SHOW_SETTINGS_TOOL, "Open the editor for this repository's Ready Check settings. Use the client's native settings for personal defaults.",
+                          ["project", "locale"], preferences), settings_tool()]
+            return dict(tools=text_only(tools) if self.widget_blocker(toplevel(os.getcwd())) else tools)
         if method == "tools/call":
             try:
                 args = params.get("arguments", {})

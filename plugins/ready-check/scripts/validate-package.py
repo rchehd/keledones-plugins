@@ -227,7 +227,7 @@ def dependencies(root):
 
 def entry_points(root):
     for name in ("doctor.sh", "check-static.sh", "check-profile.py", "setup.sh", "setup.py", "dependency_support.py", "profile_selection.py",
-                 "process_support.py", "profile_runtime.py", "managed_storage.py", "git_exclude.py", "reports.py", "mcp.py", "mcp.mjs",
+                 "process_support.py", "profile_runtime.py", "managed_storage.py", "git_exclude.py", "reports.py", "mcp.py", "mcp.mjs", "python.mjs",
                  "ui.py", "ui-mcp.py", "ui_state.py", "phpstorm_mcp.py",
                  "ready-check.py", "playwright.sh", "playwright.py", "project.py", "settings.py", "native_settings.py", "detect.py", "logs.py",
                  "tasks.py", "answers.py", "hook.py", "hook_state.py", "offers.py", "fingerprint.py", "consent.py", "uninstall.py", "rules.py", "a11y.py", "qa-gate.py", "qa-record.py", "qa_evidence.py", "customize.py", "draft_template.py", "prose.py", "prose_tools.py", "summary.py", "feedback.py", "reflect_collect.py", "publication.py"):
@@ -291,6 +291,10 @@ def hooks(root):
                     command = handler.get("command", "")
                     require("scripts/ready-check.py\" hook " in command and f"--client {client}" in command,
                             f"Hook command must call the packaged hook entry: {relative}")
+                    require(command.startswith("node ") and "scripts/hook.mjs\" " in command,
+                            f"Hook command must start with the Node hook launcher: {relative}")
+
+    resource(root, root, "scripts/hook.mjs")
 
     for folder, relative in ((".cursor-plugin", "hooks/cursor-hooks.json"), (".codex-plugin", "hooks/codex-hooks.json")):
         manifest = read_json(root / folder / "plugin.json")

@@ -827,7 +827,8 @@ class InteractiveViewTest(unittest.TestCase):
                 return json.loads(server.stdout.readline())
 
             try:
-                call("initialize", {"protocolVersion": "2025-11-25"})
+                ui = {"io.modelcontextprotocol/ui": {"mimeTypes": ["text/html;profile=mcp-app"]}}
+                call("initialize", {"protocolVersion": "2025-11-25", "capabilities": {"extensions": ui}})
                 show, media, report_link, *_ = call("tools/list")["result"]["tools"]
                 self.assertEqual(media["_meta"]["ui"]["visibility"], ["app"])
                 self.assertEqual(report_link["_meta"]["ui"]["visibility"], ["app"])

@@ -213,6 +213,10 @@ pushes, and posts the comment to the PR/MR only when you choose that.
 [client's settings](dependencies/SETUP.md#native-client-settings). Ask for **Ready Check project settings**
 to edit this repository's profiles, runner, templates, rules or PhpStorm integration.
 
+**Widgets.** QA plans and results, reviews, requirements, Reflect and project settings open as interactive widgets
+in clients that declare MCP Apps support. Other clients get the same content in chat. Cursor CLI and Grok Build
+declare support but show nothing; set `widgets` to `off` there with `config set widgets off` or the client setting.
+
 **Draft templates.** Use your own files for the commit message, PR/MR description, task comment and review
 results. The project settings editor can also save template text in this repository.
 [Template settings](dependencies/SETUP.md#commit-pr-and-task-comment-templates).
@@ -413,6 +417,9 @@ python3 -B scripts/validate-package.py
 python3 -B -m unittest discover -s tests
 claude plugin validate --strict .
 ```
+
+To check widgets by hand, `npm run inspect -- --port 3107` in `ui/` rebuilds the e2e fixture and opens the sunpeak
+inspector with a simulation for every widget tool. Choose a tool, then its simulation.
 
 For a release, raise the version in all three plugin manifests at once; clients detect updates by this version:
 

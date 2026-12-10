@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "author": {
     "name": "Roman Chekhaniuk"
@@ -28,6 +28,7 @@
         "READY_CHECK_INSTALL": "${READY_CHECK_INSTALL}",
         "READY_CHECK_REMIND": "${READY_CHECK_REMIND}",
         "READY_CHECK_CAPTURE_TASKS": "${READY_CHECK_CAPTURE_TASKS}",
+        "READY_CHECK_WIDGETS": "${READY_CHECK_WIDGETS}",
         "READY_CHECK_COMMIT_TEMPLATE": "${READY_CHECK_COMMIT_TEMPLATE}",
         "READY_CHECK_PULL_REQUEST_TEMPLATE": "${READY_CHECK_PULL_REQUEST_TEMPLATE}",
         "READY_CHECK_TASK_COMMENT_TEMPLATE": "${READY_CHECK_TASK_COMMENT_TEMPLATE}",
@@ -166,6 +167,17 @@
           "inherit",
           "true",
           "false"
+        ],
+        "default": "inherit"
+      },
+      "READY_CHECK_WIDGETS": {
+        "type": "string",
+        "title": "Assistant · Interactive widgets",
+        "description": "Choose auto to show widgets in clients that declare MCP Apps support, or off to keep results in chat. Choose inherit to use your saved Ready Check default.",
+        "enum": [
+          "inherit",
+          "auto",
+          "off"
         ],
         "default": "inherit"
       },

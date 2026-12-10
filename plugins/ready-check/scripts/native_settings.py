@@ -23,6 +23,7 @@ OPTIONS = {
     "valeConfigPath": "VALE_CONFIG_PATH",
     "remind": "REMIND",
     "captureTasks": "CAPTURE_TASKS",
+    "widgets": "WIDGETS",
     "commitTemplate": "COMMIT_TEMPLATE",
     "pullRequestTemplate": "PULL_REQUEST_TEMPLATE",
     "taskCommentTemplate": "TASK_COMMENT_TEMPLATE",
@@ -40,7 +41,7 @@ CLIENTS = ("claude", "cursor", "codex")
 PREFIX = "READY_CHECK_"
 CLAUDE_PREFIX = "CLAUDE_PLUGIN_OPTION_"
 INHERITABLE = {"browser", "qaQuestions", "qaVideo", "qaExecutor", "reviewExecutor", "install", "remind", "captureTasks",
-               "valeSource", "valeStyle"}
+               "valeSource", "valeStyle", "widgets"}
 PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
 
 

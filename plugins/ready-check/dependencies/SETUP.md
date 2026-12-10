@@ -63,7 +63,9 @@ The [prose workflow](../skills/draft/references/prose.md) explains file and draf
 - Hooks always exit 0 and log errors to `<data root>/logs/hooks-YYYY-MM-DD.log`.
 - Codex requires a one-time trust step for plugin hooks in `/hooks`. Codex runs hook commands through
   `$SHELL -lc` with `PLUGIN_ROOT` set, so they do not run under native Windows `cmd.exe`.
-- Commands call `python3`, then `python` if `python3` is missing.
+- Commands start `scripts/hook.mjs` with Node.js. It runs the first of `python3`, `python` or `py -3` that is
+  Python 3.9+, in UTF-8 mode. Without one, the agent is asked once per session to offer installing Python 3.9+.
+  Without Node.js the commands call Python directly.
 
 No project instruction files (`AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`) and no project MCP configs are written.
 
@@ -100,6 +102,7 @@ READY_CHECK_CAPTURE_TASKS = "false"
 | Writing | `READY_CHECK_VALE_CONFIG_PATH` | Optional absolute or project-relative Vale config path |
 | Assistant | `READY_CHECK_REMIND` | `true`, `false` |
 | Assistant | `READY_CHECK_CAPTURE_TASKS` | `true`, `false` |
+| Assistant | `READY_CHECK_WIDGETS` | `auto`, `off` |
 | Draft templates | `READY_CHECK_COMMIT_TEMPLATE` | Path to a commit message template |
 | Draft templates | `READY_CHECK_PULL_REQUEST_TEMPLATE` | Path to a PR/MR description template |
 | Draft templates | `READY_CHECK_TASK_COMMENT_TEMPLATE` | Path to a task comment template |
@@ -147,6 +150,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `qaQuestions` | `always` (default), `offer` (ask once per task), `off` | user, project |
 | `qaVideo` | `failures-and-marked` (default: record browser scenarios, keep failed and marked clips), `failures` (keep failed clips only), `marked` (record marked scenarios only) | user, project |
 | `remind` | `true` (default), `false` | user, project |
+| `widgets` | `auto` (default: show widgets when the client declares MCP Apps support), `off` (keep results in chat) | user, project |
 | `artifactLanguage` | Retained for compatibility with older configurations. Current report skills choose the language in chat. | user, project |
 | `commitTemplate` | Path to a UTF-8 commit message template | user, project |
 | `pullRequestTemplate` | Path to a UTF-8 PR body template | user, project |

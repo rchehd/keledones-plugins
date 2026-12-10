@@ -69,8 +69,9 @@ class RegisteredHookTest(RepoTest):
                 self.assertEqual(len(commands[event]), 1, f"{client} {event}")
                 command = commands[event][0]
                 self.assertIn(f"hook {action} --client {client}", command)
+                self.assertIn('"${' + variable + '}/scripts/hook.mjs"', command)
                 self.assertIn('"${' + variable + '}/scripts/ready-check.py"', command)
-                self.assertEqual([part.split()[0] for part in command.split(" || ")], ["python3", "python", "py"])
+                self.assertEqual([part.split()[0] for part in command.split(" || ")], ["node", "python3", "python", "py"])
 
                 for other in {c[1] for c in CLIENTS.values()} - {variable}:
                     self.assertNotIn("${" + other + "}", command)
@@ -136,6 +137,34 @@ class RegisteredHookTest(RepoTest):
         output = self.run_hook("cursor", "beforeSubmitPrompt", self.payload("cursor", prompt="Fallback task"), path=str(folder))
         self.assertIs(output["continue"], True)
         self.assertEqual(self.records(), ["Fallback task"])
+
+    @unittest.skipUnless(shutil.which("node"), "The hook launcher needs Node.js")
+    def test_missing_python_offers_installation_once(self):
+        folder = self.root / "bin"
+        folder.mkdir()
+
+        for name in ("git", "sh", "node"):
+            (folder / name).symlink_to(shutil.which(name))
+        claude = self.run_hook("claude", "SessionStart", self.payload("claude"), path=str(folder))
+        self.assertIn("Python 3.9 or newer was not found", claude["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.run_hook("claude", "Stop", self.payload("claude"), path=str(folder)))
+        session = dict(self.payload("cursor", prompt="Task"), session_id=f"no-python-{self.root.name}")
+        first = self.run_hook("cursor", "beforeSubmitPrompt", session, path=str(folder))
+        again = self.run_hook("cursor", "beforeSubmitPrompt", session, path=str(folder))
+        self.assertIn("offer to install Python", first["additional_context"])
+        self.assertEqual(again, {"continue": True})
+
+    @unittest.skipUnless(shutil.which("node"), "The hook launcher needs Node.js")
+    def test_old_python_is_reported_instead_of_run(self):
+        folder = self.root / "bin"
+        folder.mkdir()
+        (folder / "python3").write_text("#!/bin/sh\necho 2.7\n")
+        (folder / "python3").chmod(0o755)
+
+        for name in ("git", "sh", "node"):
+            (folder / name).symlink_to(shutil.which(name))
+        output = self.run_hook("claude", "SessionStart", self.payload("claude"), path=str(folder))
+        self.assertIn("Found only python3 (2.7)", output["hookSpecificOutput"]["additionalContext"])
 
 
 if __name__ == "__main__":

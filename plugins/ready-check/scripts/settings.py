@@ -15,13 +15,14 @@ from project import BASE, LEGACY_BASE, ensure_excluded, migrate, migration_lock,
 DEFAULTS = {"browser": "ask", "install": "ask", "captureTasks": True, "remind": True, "artifactLanguage": "chat",
             "phpstormMcp": False, "qaQuestions": "always", "qaVideo": "failures-and-marked",
             "qaExecutor": "current-chat", "qaAgent": "", "reviewExecutor": "current-chat", "reviewAgent": "",
-            "valeSource": "auto", "valeStyle": "google", "valeConfigPath": ""}
+            "valeSource": "auto", "valeStyle": "google", "valeConfigPath": "", "widgets": "auto"}
 EXECUTOR_MODES = {"current-chat", "parent-model", "named-agent"}
 CHOICES = {"browser": {"ask", "visible", "background"}, "install": {"ask", "auto", "never"},
            "runner": {"local", "ddev", "compose"}, "qaQuestions": {"off", "offer", "always"},
            "qaVideo": {"failures-and-marked", "failures", "marked"},
            "qaExecutor": EXECUTOR_MODES, "reviewExecutor": EXECUTOR_MODES,
-           "valeSource": {"auto", "project", "ready-check", "off"}, "valeStyle": {"google", "microsoft"}}
+           "valeSource": {"auto", "project", "ready-check", "off"}, "valeStyle": {"google", "microsoft"},
+           "widgets": {"auto", "off"}}
 AGENT_NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*(?::[a-zA-Z0-9_][a-zA-Z0-9_-]*)*")
 BOOLEAN = {"captureTasks", "remind", "phpstormMcp"}
 USER_ONLY = {"install"}

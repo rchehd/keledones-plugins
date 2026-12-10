@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" session-start --client claude || python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client claude",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" prompt --client claude || python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client claude",
             "timeout": 10
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" answer --client claude || python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client claude",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" stop --client claude || python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude || python \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude || py -3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ready-check.py\" hook stop --client claude",
             "timeout": 10
           }
         ]
