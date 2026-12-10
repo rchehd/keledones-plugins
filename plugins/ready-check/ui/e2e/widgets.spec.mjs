@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { test, expect } from "sunpeak/test";
 
 let directory;
@@ -41,6 +41,52 @@ test("review and QA results render current content", { tag: "@smoke" }, async ({
   await expect(qa.app().getByText("Фактичний результат", { exact: true }).first()).toBeVisible();
   await qa.app().locator("wa-details").evaluateAll((items) => items.forEach((item) => { item.open = true; }));
   await expect(qa.app().locator(".qa-media-tools > .copy-control").first()).toBeAttached();
+});
+
+const UI = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+const config = (...args) => execFileSync("python3", ["-B", "../scripts/ready-check.py", "config", ...args,
+  "--project", fixture.project], { encoding: "utf8" });
+
+// Talks to a fresh ui-mcp outside the inspector, which always declares widget support.
+function rpc(capabilities, settings, calls) {
+  const root = join(directory, `rpc-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(join(root, "data"), { recursive: true });
+  if (settings) writeFileSync(join(root, "data", "settings.json"), JSON.stringify(settings));
+  const env = Object.fromEntries(Object.entries(process.env)
+    .filter(([key]) => !key.startsWith("READY_CHECK_") && !key.startsWith("CLAUDE_PLUGIN_OPTION_")));
+  const messages = [{ method: "initialize", params: { protocolVersion: "2025-11-25", capabilities } }, ...calls]
+    .map((call, id) => JSON.stringify({ jsonrpc: "2.0", id, ...call })).join("\n");
+  const server = spawnSync("python3", ["-B", join(import.meta.dirname, "../../scripts/ready-check.py"), "ui-mcp"],
+    { cwd: root, env: { ...env, READY_CHECK_DATA_DIR: join(root, "data") }, input: `${messages}\n`, encoding: "utf8" });
+  return server.stdout.trim().split("\n").map((line) => JSON.parse(line).result).slice(1);
+}
+
+test("widgets setting off keeps the result in chat", { tag: "@smoke" }, async ({ mcp }) => {
+  config("set", "widgets", "off");
+  try {
+    const shown = await mcp.callTool("show_qa_plan", forTask());
+    expect(shown.content[0].text).toContain("No widget was shown: the widgets setting is off");
+    expect(shown.structuredContent.widget).toBe(false);
+  } finally {
+    config("unset", "widgets");
+  }
+});
+
+test("clients without widget support get text-only tools", { tag: "@smoke" }, () => {
+  const [listed, shown] = rpc({}, null, [{ method: "tools/list" },
+    { method: "tools/call", params: { name: "show_qa_plan", arguments: forTask() } }]);
+  expect(listed.tools.map((tool) => tool.name)).toEqual(["show_qa_report", "show_review_report", "show_qa_plan",
+    "show_requirements", "show_reflect_report", "show_reflect_proposals", "show_settings"]);
+  expect(listed.tools.filter((tool) => tool._meta)).toHaveLength(0);
+  expect(shown.content[0].text).toContain("this client does not declare MCP Apps support");
+});
+
+test("widgets off in user settings hides widgets from a widget client", { tag: "@smoke" }, () => {
+  const [hidden] = rpc(UI, { widgets: "off" }, [{ method: "tools/list" }]);
+  expect(hidden.tools.filter((tool) => tool._meta)).toHaveLength(0);
+  const [shown] = rpc(UI, null, [{ method: "tools/list" }]);
+  expect(shown.tools.find((tool) => tool.name === "show_qa_plan")._meta.ui.resourceUri).toContain("qa-plan");
+  expect(shown.tools.some((tool) => tool.name === "submit_qa_plan_decision")).toBe(true);
 });
 
 test("QA evidence exposes the captured console output", async ({ inspector }) => {
