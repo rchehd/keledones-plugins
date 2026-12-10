@@ -291,6 +291,10 @@ def hooks(root):
                     command = handler.get("command", "")
                     require("scripts/ready-check.py\" hook " in command and f"--client {client}" in command,
                             f"Hook command must call the packaged hook entry: {relative}")
+                    require(command.startswith("node ") and "scripts/hook.mjs\" " in command,
+                            f"Hook command must start with the Node hook launcher: {relative}")
+
+    resource(root, root, "scripts/hook.mjs")
 
     for folder, relative in ((".cursor-plugin", "hooks/cursor-hooks.json"), (".codex-plugin", "hooks/codex-hooks.json")):
         manifest = read_json(root / folder / "plugin.json")

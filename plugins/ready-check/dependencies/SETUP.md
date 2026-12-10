@@ -63,7 +63,8 @@ The [prose workflow](../skills/draft/references/prose.md) explains file and draf
 - Hooks always exit 0 and log errors to `<data root>/logs/hooks-YYYY-MM-DD.log`.
 - Codex requires a one-time trust step for plugin hooks in `/hooks`. Codex runs hook commands through
   `$SHELL -lc` with `PLUGIN_ROOT` set, so they do not run under native Windows `cmd.exe`.
-- Commands call `python3`, then `python` if `python3` is missing.
+- Commands start `scripts/hook.mjs` with Node.js, which runs `python3`, `python` or `py -3`. Without Python the
+  agent is asked once per session to offer installing Python 3.9+. Without Node.js the commands call Python directly.
 
 No project instruction files (`AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`) and no project MCP configs are written.
 

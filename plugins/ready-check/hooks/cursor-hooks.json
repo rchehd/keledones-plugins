@@ -3,17 +3,17 @@
   "hooks": {
     "sessionStart": [
       {
-        "command": "python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor"
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/hook.mjs\" session-start --client cursor || python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook session-start --client cursor"
       }
     ],
     "beforeSubmitPrompt": [
       {
-        "command": "python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor"
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/hook.mjs\" prompt --client cursor || python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook prompt --client cursor"
       }
     ],
     "postToolUse": [
       {
-        "command": "python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor",
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/scripts/hook.mjs\" answer --client cursor || python3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor || python \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor || py -3 \"${CURSOR_PLUGIN_ROOT}/scripts/ready-check.py\" hook answer --client cursor",
         "matcher": "[Qq]uestion"
       }
     ]
