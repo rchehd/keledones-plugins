@@ -418,6 +418,9 @@ python3 -B -m unittest discover -s tests
 claude plugin validate --strict .
 ```
 
+To check widgets by hand, `npm run inspect -- --port 3107` in `ui/` rebuilds the e2e fixture and opens the sunpeak
+inspector with a simulation for every widget tool. Choose a tool, then its simulation.
+
 For a release, raise the version in all three plugin manifests at once; clients detect updates by this version:
 
 ```sh

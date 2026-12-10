@@ -5,6 +5,7 @@
   "scripts": {
     "build": "vite build",
     "build:portrait": "node build-portrait.mjs",
+    "inspect": "node inspect.mjs",
     "test:e2e": "playwright test --config playwright.config.mjs"
   },
   "dependencies": {
