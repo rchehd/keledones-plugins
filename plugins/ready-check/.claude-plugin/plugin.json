@@ -115,6 +115,17 @@
       ],
       "default": "inherit"
     },
+    "widgets": {
+      "type": "string",
+      "title": "Assistant · Interactive widgets",
+      "description": "Choose auto to show widgets in clients that declare MCP Apps support, or off to keep results in chat. Choose inherit to use your saved Ready Check default.",
+      "options": [
+        "inherit",
+        "auto",
+        "off"
+      ],
+      "default": "inherit"
+    },
     "commit_template": {
       "type": "string",
       "title": "Draft templates · Commit message",
