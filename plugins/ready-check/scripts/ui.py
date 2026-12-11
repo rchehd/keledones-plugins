@@ -10,6 +10,7 @@ from pathlib import Path
 from threading import Thread, Timer
 from urllib.parse import parse_qs, quote, urlsplit
 
+import report_html
 from project import toplevel
 from ui_state import IDE_STATUSES, VIEWS, View, reviewed_source
 
@@ -253,7 +254,12 @@ def main():
             if not args.input:
                 raise ValueError("View preparation requires --input")
             prepared = view.prepare(args.input)
-            emit({"status": "PASS", **prepared, "next": next_step(view, args)})
+            result = {"status": "PASS", **prepared, "next": next_step(view, args)}
+
+            if view.kind in report_html.VIEWS:
+                result["html"] = str(report_html.write(view.directory, args.task))
+
+            emit(result)
         elif args.operation == "submit":
             if not args.revision or not args.decision:
                 raise ValueError("Submitting a chat decision requires --revision and --decision")

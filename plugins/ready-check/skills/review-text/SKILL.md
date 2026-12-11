@@ -28,8 +28,8 @@ the exact `before` and `after` text, and `file` and `line` for file edits. An em
 proposals independent and nonoverlapping. Show a short summary if there are no edits to propose.
 
 Prepare the review with `ui prepare --project <repo> --task <task-id> --view review --input text-review.json`.
-Call `ready-ui` tool `show_review_report` for that task. When it opens, link the report, direct the user to the
-widget selections and end the turn. If the widget is unavailable or the text has no Git project, show the
+Call `ready-ui` tool `show_review_report` for that task. When it opens, link `report.html` and the report, direct
+the user to the widget selections and end the turn. If the widget is unavailable or the text has no Git project, show the
 original and proposed text with IDs in chat and wait for the user to select edits.
 
 On the next turn, match the task and revision using `ui decision --view review --project <repo> --task <task-id>`.

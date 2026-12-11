@@ -156,7 +156,7 @@ Use the richest delivery the client offers and always keep a regular link to eac
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.
-- **Cursor:** link `report.md` with the absolute path inside the open workspace. When sharing an individual
+- **Cursor:** link `report.html` and `report.md` with absolute paths inside the open workspace. When sharing an individual
   image, use `![Saved state]` immediately followed by its absolute workspace path in parentheses.
 - **Claude Code without `SendUserFile`** (terminal): regular links.
 

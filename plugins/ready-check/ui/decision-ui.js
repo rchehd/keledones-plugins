@@ -90,6 +90,11 @@ export function decisionWorkflow(app, view, name, key) {
   };
 }
 
+// A saved report page cannot reach the agent, so its decisions are copied into the chat by hand.
+export function chatWorkflow() {
+  return { viaChat: true, save: async () => ({ status: "CHAT_REQUIRED" }), send: null };
+}
+
 export async function showHandoff(footer, notice, words, message, send) {
   const handedOff = send && await send(message);
   notice.textContent = handedOff ? words.sent : words.manual;
