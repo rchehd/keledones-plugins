@@ -4,7 +4,8 @@ Add the evidence choice to the QA plan approval: the browser or mobile scenarios
 setting, the capture method and what to keep. Ask for recording approval before execution. For approved cases
 start capture on the first attempt so a failure is shown as it happened. Keep failure footage unless `qaVideo` is
 `marked` and the scenario is not marked; keep successful footage only for marked scenarios whose approved plan calls
-for it as evidence, a requested demo or a required result, and never under `failures`. Journal the executed steps for
+for it as evidence, a requested demo or a required result, and never under `failures`. Under `all`, keep the
+footage of every approved browser scenario on any outcome. Journal the executed steps for
 every scenario.
 
 Start capture after authentication and stop before switching accounts or showing unrelated content. Use test

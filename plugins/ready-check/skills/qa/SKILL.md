@@ -126,7 +126,8 @@ method.
 Name the evidence that confirms each expected result. Apply the `qaVideo` setting
 (`scripts/ready-check.py config get qaVideo --project <repo>`) to browser scenarios: `failures-and-marked`
 (default) captures every one and keeps a clip when the scenario fails or is marked for video; `failures` captures
-every one and keeps failed clips only; `marked` captures marked scenarios only. Mark a scenario for video where
+every one and keeps failed clips only; `marked` captures marked scenarios only; `all` proposes every one for
+video and keeps each clip on any outcome. Mark a scenario for video where
 timing or interaction matters, for a hard-to-reproduce failure, or for a requested demo: IDs, capture method, and
 whether its clip is planned evidence on any outcome or required proof. State the policy in the plan. Approved
 capture starts on the first attempt; record only with explicit approval for those IDs. Check automatic capture

@@ -91,7 +91,7 @@ READY_CHECK_CAPTURE_TASKS = "false"
 | --- | --- | --- |
 | Checks | `READY_CHECK_BROWSER` | `ask`, `visible`, `background` |
 | Checks | `READY_CHECK_QA_QUESTIONS` | `always`, `offer`, `off` |
-| Checks | `READY_CHECK_QA_VIDEO` | `failures-and-marked`, `failures`, `marked` |
+| Checks | `READY_CHECK_QA_VIDEO` | `failures-and-marked`, `failures`, `marked`, `all` |
 | Checks | `READY_CHECK_QA_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
 | Checks | `READY_CHECK_QA_AGENT` | Installed subagent name for `named-agent` mode |
 | Checks | `READY_CHECK_REVIEW_EXECUTOR` | `current-chat`, `parent-model`, or `named-agent` |
@@ -148,7 +148,7 @@ User settings live in `<data root>/settings.json`, project overrides in `.ai/rea
 | `install` | `ask` (default), `auto`, `never` | user |
 | `captureTasks` | `true` (default), `false` | user, project |
 | `qaQuestions` | `always` (default), `offer` (ask once per task), `off` | user, project |
-| `qaVideo` | `failures-and-marked` (default: record browser scenarios, keep failed and marked clips), `failures` (keep failed clips only), `marked` (record marked scenarios only) | user, project |
+| `qaVideo` | `failures-and-marked` (default: record browser scenarios, keep failed and marked clips), `failures` (keep failed clips only), `marked` (record marked scenarios only), `all` (record every browser scenario and keep each clip) | user, project |
 | `remind` | `true` (default), `false` | user, project |
 | `widgets` | `auto` (default: show widgets when the client declares MCP Apps support), `off` (keep results in chat) | user, project |
 | `artifactLanguage` | Retained for compatibility with older configurations. Current report skills choose the language in chat. | user, project |
