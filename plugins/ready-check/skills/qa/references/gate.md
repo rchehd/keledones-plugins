@@ -70,5 +70,7 @@ RC ID to already-current evidence when that evidence covers every acceptance con
 
 Save the command's JSON output with the round. Exit `1` means a required scenario failed. Exit `2` means
 a required result, evidence, approval or coverage is incomplete, or the gate input is invalid. Exit `0` means
-the approved plan passed. Full QA uses `can_proceed: true` when it passes. A Smoke pass completes a partial check.
+the approved plan passed, with `can_proceed: true` in either mode. The gate reads the user's decisions from the task's
+`summary.json`: a failed scenario marked false positive, accepted risk or out of scope in its round does not fail
+the gate, and an RC whose scenarios were all skipped by the user or waived this way is not counted as uncovered.
 With a `SKIPPED` approval, confirm the approval in the report. Check confirmed blockers before recording the stage verdict.

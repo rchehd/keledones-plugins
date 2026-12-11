@@ -169,7 +169,7 @@ On a user message with `Task`, `Round`, `View revision` and QA rows, run
 [handed to chat](#decisions-handed-to-chat)) and match the task, round, revision and rows.
 `fix`: hand those QA finding IDs to the `check` fix offer as approved; a new QA round then reruns them and
 related cases. `retest`: start a new QA round for those cases without code changes. `false-positive` and
-`accept-risk`: record each with `summary --disposition "QA-00X:<action>:QA:<reason>"`. Investigate the original
+`accept-risk`: record each with `summary --disposition "QA-00X:<action>:QA:<reason>"`, then run the QA gate again. Investigate the original
 round before reclassifying a result; prepare a comment through the draft skill with its separate publication
 authorization.
 

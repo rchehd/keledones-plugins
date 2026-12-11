@@ -44,10 +44,10 @@ run the packaged doctor with each pair's saved scope, including any `--path` arg
 snapshot, HEAD, merge base, application, profile version and runner. If any check fails, return to
 statics and review. Doctor can outlive the default command timeout.
 
-Resolve the QA mode before discovery and planning. Use an explicit request for **Smoke** or **Full**. A request
-for a readiness verdict selects Full QA unless the user explicitly requests Smoke. On an ordinary resume or
-retest, reuse the mode in the current report. Treat saved plans without a mode as Full. For a new standalone QA
-run or a partial check that leaves the mode open, ask once through the native question flow before showing the plan.
+Resolve the QA mode before discovery and planning. Use the mode the user names for this run. On an ordinary resume
+or retest, reuse the mode in the current report. Treat saved plans without a mode as Full. Otherwise ask once
+through the native question flow before preparing the plan, including runs from **All checks** and readiness
+requests; never choose the mode yourself. The mode sets the depth of QA, not the verdict.
 
 - **Smoke** checks one to three critical scenarios quickly.
 - **Full** covers all applicable acceptance conditions and relevant regressions.
@@ -227,8 +227,8 @@ result, time, role and evidence. Summarize every RC's coverage. List limitations
 untested areas, test data created and cleanup still needed.
 Use the [evidence handoff rules](references/evidence.md#create-a-replay-and-hand-off-from-qa) for each case.
 Handle retest, false-positive decisions and comment drafts in chat, using the original scenario ID and round.
-Save a confirmed user's false-positive decision with `summary --disposition` using the original `QA-ID`,
-round, source `QA` and the user's reason. Follow [the decision command](../check/SKILL.md#record-a-round-and-its-decisions).
+Save a confirmed user's false-positive, accepted-risk or out-of-scope decision with `summary --disposition` using
+the original `QA-ID`, round, source `QA` and the user's reason, then run the gate again. Follow [the decision command](../check/SKILL.md#record-a-round-and-its-decisions).
 
 After QA, verify fresh scope evidence for each applicable pair as before QA. Changed code, scope, runner,
 profile, requirements or runtime preparation make affected results stale: mark the run `INCOMPLETE`, close
@@ -243,8 +243,10 @@ output with the round. Exit `1` with a valid `FAIL` result records a failed requ
   question is open, or an earlier gate or the environment is stale.
 - Full `PASS`, `can_proceed: true`: plan approved, every required scenario passed (this or a carried-over round) with
   evidence, every RC covered, nothing blocking or unresolved.
-- Smoke `PASS`, `can_proceed: false`: all approved critical scenarios passed with evidence. Show **Smoke QA passed**
-  and list the uncovered requirements. Full QA is required to establish readiness to push.
+- Smoke `PASS`, `can_proceed: true`: all approved critical scenarios passed with evidence. Show **Smoke QA passed**
+  and list the requirements Smoke did not cover as a limitation, not as a gap.
+- Scenarios the user skipped in the approved plan, and failed scenarios the user marked false positive, accepted
+  risk or out of scope (saved with `summary --disposition`), neither fail the gate nor leave it incomplete.
 - `N/A`, `can_proceed: true`: no QA scenario applies and other current verification covers every acceptance condition.
 
 Close only sessions this run opened, keep evidence, and remove test data only within the agreed cleanup.
@@ -252,6 +254,5 @@ For every completed QA round, including QA-only runs and retests, use the
 [QA results widget flow](references/interactive-ui.md#qa-results) before replying. Prepare the view for the
 current round and show it with `show_qa_report`. Pair retained failed and passing evidence for the
 same scenario. Give the recorded QA status and the native task report link below the widget.
-Return to `check` for the verdict. A successful Smoke selection ends as `PARTIAL CHECK COMPLETE` and awaits any
-request to continue with Full. Do not fix code here: `check` offers the fix. Do not install dependencies, change Git
+Return to `check` for the verdict. Do not fix code here: `check` offers the fix. Do not install dependencies, change Git
 state, publish anything, or start another AI harness.

@@ -19,9 +19,10 @@ review, QA order; a selected earlier stage's failure or incompleteness blocks la
 stages are `NOT_SELECTED`, never PASS or N/A, and are not waived gates. A standalone review or QA does not require
 installing or running unselected linters.
 
-The [QA mode](../../qa/SKILL.md#1-check-the-gates-and-the-round) also determines coverage. An explicit Smoke
-selection makes the check partial even when static checks and review were selected. Keep the approved Smoke
-results and continue with a new Full QA plan if the user later selects the remaining checks.
+The [QA mode](../../qa/SKILL.md#1-check-the-gates-and-the-round) sets the depth of QA, not the verdict: a passed
+Smoke QA counts like Full. Scenarios the user skipped in the approved plan and findings the user marked false
+positive, accepted risk or out of scope do not make the check partial. If the user later asks for Full QA, keep
+the Smoke results and continue with a new Full QA plan.
 
 ## Partial scope and freshness
 
