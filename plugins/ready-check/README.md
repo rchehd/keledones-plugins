@@ -30,11 +30,13 @@ Choose all applicable stages or a partial scope. The report records which stages
    comments, errors, dead code), reviews tests when the change has them, confirms a bug fix removes the cause,
    and applies your own coding rules. Findings are labelled `issue (blocking)`, `suggestion`, `nitpick` or
    `question`; only issues block.
-4. **QA** ranks changed areas by risk and shows the plan for approval. On a standalone QA run, choose **Smoke**
-   for one to three critical scenarios or **Full** for all applicable acceptance conditions and regression risks.
-   Full QA includes accessibility and exploration for interactive browser cases. An explicit mode in the request
-   skips the mode question. A full readiness check uses Full QA.
-5. **Verdict.** `READY` requires complete current validation and opens the delivery choice.
+4. **QA** ranks changed areas by risk and shows the plan for approval. Before the plan, choose **Smoke** for one
+   to three critical scenarios or **Full** for all applicable acceptance conditions and regression risks; a full
+   readiness check asks too. Full QA includes accessibility and exploration for interactive browser cases. An
+   explicit mode in the request skips the mode question.
+5. **Verdict.** `READY` requires every selected stage to pass with no open finding you have not decided on. A
+   passed Smoke QA counts like Full. Scenarios you skip and findings you mark as a false positive, accepted risk or
+   out of scope do not lower the verdict. `READY` opens the delivery choice.
    Other runs report `BLOCKED`, `INCOMPLETE` or `PARTIAL CHECK COMPLETE`. Findings come with a fix offer.
    After a fix or "retest", the next round reruns only what the change can affect.
 

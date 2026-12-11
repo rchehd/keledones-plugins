@@ -356,3 +356,7 @@ header.has-fullscreen { position: relative; padding-inline-end: 2.9rem; }
 .copy-control .widget-icon { width: .9rem; height: .9rem; }
 .qa-panel :is(pre, code, .review-description, .review-results-text) { user-select: text; -webkit-user-select: text; }
 .qa-media-tools { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+
+.saved-view + .saved-view {
+  margin-block-start: var(--wa-space-2xl);
+}

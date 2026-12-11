@@ -211,8 +211,8 @@ applies and current evidence covers every acceptance condition.
 
 A QA blocker leaves the QA TODO open. After a fix repeat selected statics, revisit selected review paths and rerun
 failed and related QA cases. Changes to runtime preparation or criteria invalidate affected results even without a
-new diff. A current Full QA gate can support readiness. For a current Smoke `PASS`, record the remaining Full
-QA coverage and use the partial verdict. In [Review only](references/review-mode.md),
+new diff. A current QA gate `PASS` in either mode can support readiness; for Smoke, record the requirements it did
+not cover as a limitation. In [Review only](references/review-mode.md),
 QA failures are findings for the review results.
 
 ## 8. Produce the verdict and offer delivery
@@ -263,8 +263,9 @@ the finding IDs and ask once, in the user's language, how to proceed:
    task was returned with feedback, and end the round. A later "retest" starts the next round.
 
 Let the user select fixes or give a reason for a false positive, accepted risk or out-of-scope finding. Record
-those choices in Decisions, re-evaluate the evidence before changing any gate, and save confirmed decisions for
-Reflect using [the decision command below](#record-a-round-and-its-decisions). Immediately before editing, verify
+those choices in Decisions and save confirmed decisions using [the decision command below](#record-a-round-and-its-decisions).
+A finding the user marked this way no longer blocks and does not make the result partial: record the review stage
+without it and run the QA gate again. Immediately before editing, verify
 that the [findings source snapshot](../qa/references/interactive-ui.md#review-and-static-findings) and
 requirements are still current; otherwise refresh findings and seek a new decision.
 

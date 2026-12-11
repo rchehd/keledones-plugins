@@ -3,7 +3,7 @@ import { button, node, radioChoices, showHandoff, viewWords } from "./decision-u
 import { icon } from "./icons.js";
 
 const CHOICES = { browser: ["ask", "visible", "background"], qaQuestions: ["always", "offer", "off"],
-  qaVideo: ["failures-and-marked", "failures", "marked"] };
+  qaVideo: ["failures-and-marked", "failures", "marked", "all"] };
 const SWITCHES = ["remind", "captureTasks"];
 const WRITING_CHOICES = { valeSource: ["auto", "project", "ready-check", "off"], valeStyle: ["google", "microsoft"] };
 

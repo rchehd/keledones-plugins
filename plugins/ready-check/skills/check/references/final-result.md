@@ -26,9 +26,12 @@ Before marking the task ready:
   explained `N/A`; review has a matching complete `PASS` matrix, no requirement gap, applicable framework/stack and
   security coverage from every applicable profile for the installed versions with code evidence, and no
   unresolved blocking finding.
-- Full QA has a matching `PASS` or justified whole-stage `N/A` gate (with the reason and current evidence for every
-  condition), environment evidence, and current coverage for every RC acceptance condition across each applicable
-  scenario kind (browser, mobile, desktop, API, CLI, CI).
+- QA has a matching `PASS` gate in the mode the user chose, or a justified whole-stage `N/A` gate (with the reason
+  and current evidence for every condition), and environment evidence. Full QA also needs current coverage for
+  every RC acceptance condition across each applicable scenario kind (browser, mobile, desktop, API, CLI, CI);
+  Smoke reports what it did not cover as a limitation.
+- Scenarios the user skipped in the approved plan and findings the user marked false positive, accepted risk or
+  out of scope do not count against the verdict and do not make it partial.
 - The user approved the current QA plan when scenarios apply; the report records the approved revision, each
   required result and the QA gate output. General validation consent is insufficient.
 - No current blocking finding or unresolved question remains. Proposed regressions are not silently promoted into
@@ -44,7 +47,7 @@ items from actual results rather than ticking them to make the report look finis
 | --- | --- |
 | `BLOCKED` | A confirmed current blocking static/review/QA finding remains, even if other coverage is incomplete |
 | `INCOMPLETE` | No current confirmed blocker establishes failure, but a required answer, setup, evidence, scope or check is missing/stale |
-| `PARTIAL CHECK COMPLETE` | Selected partial checks succeeded, including Smoke QA when chosen |
+| `PARTIAL CHECK COMPLETE` | The user left a stage out of the selection and the selected stages succeeded |
 | `READY` | All required current gates and acceptance conditions are covered with no remaining blocker or required question |
 
 Describe advisory findings and explicit scope limitations even on a ready result; they cannot excuse an
@@ -62,7 +65,7 @@ After reporting `PARTIAL CHECK COMPLETE`, give the verdict, coverage, limitation
 Present the available options in the user's language: **Run remaining checks**,
 **Continue to commit and PR/MR**, **Stop**, plus **Fix open notes** when [open notes](#offer-fixes-for-open-notes)
 remain. When no widget was shown, ask the user to pick an option using a native choice tool or chat.
-Name the outstanding stages and any remaining Full QA coverage after Smoke; when there is room, list them as
+Name the outstanding stages; when there is room, list them as
 individual choices. Otherwise, if the user
 chooses remaining checks, show each unselected applicable stage and accept any subset, all, or stop. With one
 stage remaining, selecting remaining checks selects it. Resume in the same report using

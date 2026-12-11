@@ -27,7 +27,8 @@ if available. Wait for the choice before reading data. An explicit request for `
 3. Keep the collector's `--html` run: it saves the snapshot. Call the `ready-ui` tool
    `show_reflect_report` with `project`, the collector's `snapshot_id` and `locale`; when MCP tools load on demand,
    look it up in the tool list first. For an overview request, finish with one line containing the task count and
-   period. If the widget cannot be shown, give the collector's offline HTML path and a short summary in chat.
+   period and the collector's offline HTML path, since some clients accept the widget but never display it. If the
+   widget cannot be shown, also give a short summary in chat.
    For a localized local browser overview when requested, run `ready-check.py ui serve
    --project <app> --view reflect --snapshot <snapshot_id> --locale <language-tag>` in the background and give its URL.
    Use this format for the summary:

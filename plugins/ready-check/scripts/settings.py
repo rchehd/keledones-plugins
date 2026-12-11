@@ -19,7 +19,7 @@ DEFAULTS = {"browser": "ask", "install": "ask", "captureTasks": True, "remind": 
 EXECUTOR_MODES = {"current-chat", "parent-model", "named-agent"}
 CHOICES = {"browser": {"ask", "visible", "background"}, "install": {"ask", "auto", "never"},
            "runner": {"local", "ddev", "compose"}, "qaQuestions": {"off", "offer", "always"},
-           "qaVideo": {"failures-and-marked", "failures", "marked"},
+           "qaVideo": {"failures-and-marked", "failures", "marked", "all"},
            "qaExecutor": EXECUTOR_MODES, "reviewExecutor": EXECUTOR_MODES,
            "valeSource": {"auto", "project", "ready-check", "off"}, "valeStyle": {"google", "microsoft"},
            "widgets": {"auto", "off"}}

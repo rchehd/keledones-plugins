@@ -73,14 +73,14 @@ class QAGateTest(RepoTest):
         self.assertTrue(result["can_proceed"])
         self.assertEqual([case["kind"] for case in result["scenarios"]], ["api", "cli", "ci"])
 
-    def test_smoke_pass_retains_uncovered_requirements_and_cannot_clear_full_qa(self):
+    def test_smoke_pass_retains_uncovered_requirements_and_can_proceed(self):
         plan_file = "qa-plan-round-1-rev-1.md"
         (self.gate_dir / plan_file).write_bytes(b"\xef\xbb\xbf# QA plan\r\n\r\n<!-- QA mode: smoke --> \t\r\n")
         self.plan.update(qa_mode="smoke", approval=dict(plan=plan_file, answer="Approve"),
                          scenarios=self.plan["scenarios"][:1], results=self.plan["results"][:1])
         result = self.gate(0)
         self.assertEqual(result["qa_mode"], "smoke")
-        self.assertFalse(result["can_proceed"])
+        self.assertTrue(result["can_proceed"])
         self.assertEqual(result["uncovered_requirements"], ["RC-002", "RC-003"])
 
         self.plan["results"][0]["status"] = "FAIL"
@@ -108,7 +108,7 @@ class QAGateTest(RepoTest):
         self.plan.update(round=1, qa_mode="smoke", approval=dict(plan=plan_file, decision_revision=revision))
         result = self.gate(0)
         self.assertEqual(result["approval_check"], "VERIFIED")
-        self.assertFalse(result["can_proceed"])
+        self.assertTrue(result["can_proceed"])
 
         self.plan.pop("qa_mode")
         self.assertIn("must match the approved plan", self.gate(2)["approval_reason"])

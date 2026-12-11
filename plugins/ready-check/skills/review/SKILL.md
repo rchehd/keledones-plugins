@@ -213,7 +213,8 @@ review `INCOMPLETE`; keep old findings as history and repeat selected statics an
 
 Set the review-stage status and gate:
 
-- `FAIL`, `can_proceed: false`: a confirmed blocker or an RC marked `PARTIAL` or `MISSING` remains.
+- `FAIL`, `can_proceed: false`: a confirmed blocker or an RC marked `PARTIAL` or `MISSING` remains, unless the user
+  marked it false positive, accepted risk or out of scope.
 - `INCOMPLETE`, `can_proceed: false`: unresolved questions, inaccessible essential evidence, missing RC rows,
   missing essential practices/security coverage or a stale required gate prevent a complete review.
 - `PASS`, `can_proceed: true`: all RC rows, every triggered checklist item, the code-quality and test sections and
