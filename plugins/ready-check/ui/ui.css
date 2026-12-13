@@ -279,12 +279,8 @@ header.has-fullscreen { position: relative; padding-inline-end: 2.9rem; }
   width: 2rem;
   height: 2rem;
 }
-.qa-expand-video-icon {
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid currentColor;
-  clip-path: polygon(0 0, 100% 0, 100% 30%, 70% 30%, 70% 70%, 100% 70%, 100% 100%, 0 100%, 0 70%, 30% 70%, 30% 30%, 0 30%);
-}
+.qa-expand-video::part(base) { width: 100%; height: 100%; padding: 0; background: rgb(0 0 0 / 65%); color: #fff; }
+.qa-expand-video:hover::part(base) { background: #000; }
 .qa-play-icon {
   display: grid;
   place-items: center;

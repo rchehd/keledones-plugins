@@ -77,6 +77,11 @@ async function appMedia(value, asset) {
   throw new Error("QA media unavailable");
 }
 
+function clipUrl({ blob, mimeType }) {
+  const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+}
+
 function mediaLoader(value, previews) {
   if (!app) return (asset) => Promise.resolve({ url: assetUrl(asset, token, value.revision) });
   const images = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -98,8 +103,7 @@ function mediaLoader(value, previews) {
     if (mimeType === "text/plain") return { url: dataUrl(), blob, mimeType, truncated };
     if (images.includes(mimeType)) return { url: dataUrl(), blob, mimeType, truncated };
     if (!clips.includes(mimeType)) throw new Error("Unsupported QA media type");
-    const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    const url = clipUrl({ blob, mimeType });
     urls.add(url);
     return { url, fallback: dataUrl, blob, mimeType, truncated };
   }
@@ -122,7 +126,11 @@ function savedMedia(value) {
   return async (asset) => {
     if (!Object.hasOwn(value.embeddedMedia ?? {}, asset.path)) return { url: relativeUrl(asset) };
     const media = value.embeddedMedia[asset.path];
-    return { ...media, url: "data:" + media.mimeType + ";base64," + media.blob };
+    const dataUrl = "data:" + media.mimeType + ";base64," + media.blob;
+
+    // The desktop app's file pane blocks data: recordings.
+    if (media.mimeType.startsWith("video/")) return { ...media, url: clipUrl(media), fallback: () => dataUrl };
+    return { ...media, url: dataUrl };
   };
 }
 

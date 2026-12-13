@@ -97,7 +97,7 @@ function openPreview(title, content, context, onClose) {
   }, { once: true });
   document.body.append(dialog);
   dialog.showModal();
-  close.focus();
+  void close.updateComplete.then(() => close.focus());
   return dialog;
 }
 
@@ -174,11 +174,9 @@ function videoPlayer(container, asset, title, source, context) {
   if (document.fullscreenEnabled === false) {
     const label = context.labels.media.viewRecording;
     const expand = button(undefined, () => void expandVideo(container, player, video, title, context), "qa-action qa-expand-video");
-    const icon = element("span", undefined, "qa-expand-video-icon");
-    icon.setAttribute("aria-hidden", "true");
     expand.setAttribute("aria-label", label);
     expand.title = label;
-    expand.append(icon);
+    expand.append(icon("expand"));
     frame.append(expand);
   }
   player.append(frame, chapterControls(asset, video));
