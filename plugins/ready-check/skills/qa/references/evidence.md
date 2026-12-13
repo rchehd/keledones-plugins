@@ -148,12 +148,14 @@ journal or replay, delivered as in [Share files with the user](#share-files-with
 
 ## Share files with the user
 
-Use the richest delivery the client offers and always keep a regular link to each file:
+Use the richest delivery the client offers; give regular links only where it cannot send files:
 
-- **Claude Code with `SendUserFile`** (desktop app, Remote Control): send the task report, a saved QA plan or fix
-  offer, and decisive screenshots. `display: render` for Markdown, images and the HTML report; `attach` for raw
-  logs and traces. Send each file once per round. When a recording does not play in the rendered HTML report,
-  open the report's local URL in the built-in browser.
+- **Claude Code with `SendUserFile`** (desktop app, Remote Control): send each file the user should open instead of
+  linking it, since a path opens only on this machine and phones or claude.ai/code may not draw widgets.
+  `display: render` for `report.html` (or `report.md` before it exists), the QA plan, fix offer, Reflect overview
+  pages and decisive screenshots; `attach` for logs, traces and JSON. `report.html` embeds screenshots and log
+  excerpts but not recordings, and a replay page needs its video beside it, so send the decisive recording file
+  itself. Send each file once per round.
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.

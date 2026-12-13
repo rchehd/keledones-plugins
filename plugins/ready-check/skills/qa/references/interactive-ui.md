@@ -132,7 +132,7 @@ file delivery format. Keep the existing task report as the record of the round, 
 
 Preparing `qa-results` or `review` also saves `report.html` beside the task report and returns its path as `html`.
 It is one page with the latest review and QA results, screenshots, logs and recordings, opened from disk without a
-server. Some clients accept the widget but never display it, so always link this page too. Its decisions are copied
+server. Screenshots and log excerpts are embedded, so the page also works when sent alone; recordings stay links. Some clients accept the widget but never display it, so always link this page too. Its decisions are copied
 into the chat by hand, like a widget that cannot send messages.
 
 ### Open the report
@@ -146,8 +146,8 @@ the download icon beside each artifact to save its original file.
 For failed scenarios the widget collects triage: fix, retest, false positive or accept risk. After showing it,
 finish the reply without a question and wait for the user's decisions.
 
-Below the widget, give the verdict in one short line and link the saved `report.html` and `report.md` as the full
-report.
+Below the widget, give the verdict in one short line and deliver the saved `report.html` and `report.md` as the full
+report. In Claude Code with `SendUserFile`, send `report.html` with `display: render` instead of the links.
 Use the harness's native workspace file link or [file-sharing tool](evidence.md#share-files-with-the-user).
 Keep scenario tables, findings details, screenshots and recording links in the widget and file. If the widget
 cannot be shown, include a brief summary of the decisive outcome with both report links and ask about any
@@ -207,9 +207,9 @@ The widget has labels for English, Ukrainian and Russian; for another language c
 Call `ready-ui` tool `show_review_report` with `project` and `task` before asking for a fix decision,
 looking it up first when MCP tools load on demand. After a
 successful call, end the turn with one line containing the localized review verdict and the `report.html` and
-`report.md` links.
+`report.md` links, or in Claude Code with `SendUserFile` with `report.html` sent with `display: render`.
 Keep the findings, diffs and rationale in the widget and the file. Wait for the user to select and submit decisions
-in the widget. If it cannot be shown, link `report.html` and use the [native question or chat fallback](../../check/references/decision-questions.md).
+in the widget. If it cannot be shown, deliver `report.html` and use the [native question or chat fallback](../../check/references/decision-questions.md).
 
 On the user's follow-up with `Task`, `Round`, `Review revision` and `Fix`, run `ui decision --project <repo>
 --task <task-id> --view review`. Match its task, round, revision and fix IDs to the user message. Apply only

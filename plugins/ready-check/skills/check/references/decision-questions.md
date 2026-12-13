@@ -4,6 +4,8 @@ Show the facts and evidence the user needs before asking. Keep the question shor
 revision or finding IDs) and use the user's language for both.
 
 After showing any Ready Check widget, finish the reply with a short statement and leave the composer available.
+In Claude Code with `SendUserFile`, also send the report or plan file the show tool names with
+`display: render`, since the phone app and claude.ai/code may not draw widgets.
 Skip follow-up questions in chat and native question tools in that reply. Use the chat fallback only if the show
 tool is unavailable, the call fails, the client cannot render the widget, or the user reports that it did not appear.
 A widget may put its decision in the composer as a draft for the user to send. That handoff uses the widget flow.

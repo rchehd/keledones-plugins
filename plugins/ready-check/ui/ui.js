@@ -17,10 +17,11 @@ import "./review.css";
 
 const main = document.getElementById("ready-check");
 const token = location.hash.slice(1);
-const app = window.parent !== window
+// A saved report stays offline even when a file viewer frames it.
+const bundled = document.getElementById("ready-check-report");
+const app = !bundled && window.parent !== window
   ? new App({ name: "Ready Check", version: "1.0.0" })
   : null;
-const bundled = !app && document.getElementById("ready-check-report");
 const systemColor = matchMedia("(prefers-color-scheme: dark)");
 
 function labelsFor(locale) {
@@ -122,6 +123,13 @@ function savedMedia(value) {
     if (!Object.hasOwn(value.embeddedMedia ?? {}, asset.path)) return { url: relativeUrl(asset) };
     const media = value.embeddedMedia[asset.path];
     return { ...media, url: "data:" + media.mimeType + ";base64," + media.blob };
+  };
+}
+
+function savedUrl(value) {
+  return (asset) => {
+    const media = Object.hasOwn(value.embeddedMedia ?? {}, asset.path) && value.embeddedMedia[asset.path];
+    return media && !media.truncated ? "data:" + media.mimeType + ";base64," + media.blob : relativeUrl(asset);
   };
 }
 
@@ -236,7 +244,7 @@ function render(value, meta, target = main) {
     renderQAPlan(target, value, workflowFor(value, "submit_qa_plan_decision", "decision"));
   } else {
     const loadMedia = bundled ? savedMedia(value) : mediaLoader(value, { ...meta?.previews, ...value.embeddedMedia });
-    const localAssetUrl = bundled ? relativeUrl : ((asset, download) => assetUrl(asset, token, value.revision, download));
+    const localAssetUrl = bundled ? savedUrl(value) :((asset, download) => assetUrl(asset, token, value.revision, download));
     renderQA(target, value, {
       labels, locale, loadMedia, changeDisplayMode, getDisplayMode: () => displayMode,
       workflow: workflowFor(value, "submit_qa_decisions", "rows"),

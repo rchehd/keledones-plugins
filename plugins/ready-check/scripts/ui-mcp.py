@@ -50,6 +50,9 @@ SHOWN_WIDGET = ("When the widget is shown, finish the reply without a follow-up 
                 "that the widget did not appear.")
 NO_WIDGET = ("No widget was shown: {reason}. Use the chat fallback now: put the full content and the user's "
              "choices in this reply, with the links above.")
+SEND_FILES = ("Claude Code: when SendUserFile is available, send {files} with display render in this reply instead of "
+              "the file links, so a phone or browser that does not draw the widget still gets the report. The user "
+              "can also type the decisions in the chat.")
 NO_WIDGET_REASONS = dict(client="this client does not declare MCP Apps support",
                          setting="the widgets setting is off")
 SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
@@ -146,6 +149,12 @@ def record_client(params, ui):
         pass
 
 
+# The saved HTML page carries the whole review and QA round; Markdown is the fallback before it exists.
+def report_files(view):
+    page = view.path("report.html")
+    return (page,) if page.is_file() else (view.path("report.md"),)
+
+
 def encoded(path, limit):
     with path.open("rb") as source:
         data = source.read(limit + 1)
@@ -190,6 +199,7 @@ class ReportServer:
     def __init__(self):
         self.sessions = {}
         self.ui = None
+        self.client = None
 
     def widget_blocker(self, top):
         if self.ui is False:
@@ -200,11 +210,19 @@ class ReportServer:
         except (OSError, ValueError):
             return None
 
-    def widget_result(self, view, text, data, guidance):
+    def widget_result(self, view, text, data, guidance, files=()):
         blocker = self.widget_blocker(view.root)
+        delivery = self.file_delivery(files)
         if blocker:
-            return result(f"{text}\n\n{NO_WIDGET.format(reason=NO_WIDGET_REASONS[blocker])}", dict(data, widget=False))
-        return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}", data)
+            return result(f"{text}\n\n{NO_WIDGET.format(reason=NO_WIDGET_REASONS[blocker])}{delivery}",
+                          dict(data, widget=False))
+        return result(f"{text}\n\n{SHOWN_WIDGET}\n\n{guidance}{delivery}", data)
+
+    def file_delivery(self, files):
+        files = [path for path in files if path.is_file()]
+        if self.client != "claude-code" or not files:
+            return ""
+        return "\n\n" + SEND_FILES.format(files=", ".join(f"`{path}`" for path in files))
 
     def session(self, view, current):
         handle = secrets.token_urlsafe(24)
@@ -227,7 +245,8 @@ class ReportServer:
         decision = decision if decision and decision.get("action") == "triage" else None
         guidance = SHOWN_COMMENTS if current["data"].get("mode") == "comments-only" else SHOWN_QA
         response = self.widget_result(view, f"{outcomes}\n\n[report.md]({report_path})",
-                                      dict(current, handle=handle, decision=decision, project=args["project"]), guidance)
+                                      dict(current, handle=handle, decision=decision, project=args["project"]), guidance,
+                                      report_files(view))
         if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
             response["structuredContent"]["embeddedMedia"] = embedded_media(
                 view, current, SSH_MEDIA_LIMIT, SSH_MEDIA_LIMIT, ("image/", "video/"))
@@ -254,7 +273,7 @@ class ReportServer:
         title = markdown_text(current["data"].get("title") or ("Text review" if mode == "text-review" else "Code review"))
         guidance = SHOWN_RESULTS if current["data"].get("results") else SHOWN_COMMENTS if mode == "comments-only" else SHOWN_REVIEW
         return self.widget_result(view, f"{title}\n\n[report.md]({report})",
-                                  dict(current, handle=handle, decision=decision), guidance)
+                                  dict(current, handle=handle, decision=decision), guidance, report_files(view))
 
     def submit_review(self, args):
         session = self.sessions.get(args["handle"])
@@ -282,7 +301,7 @@ class ReportServer:
         title = markdown_text(data.get("title") or "QA plan")
         path = quote(plan.as_posix(), safe="/:")
         return self.widget_result(view, f"{title}\n\n[{filename}]({path})",
-                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_PLAN)
+                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_PLAN, (plan,))
 
     def submit_plan(self, args):
         session = self.sessions.get(args["handle"])
@@ -302,7 +321,8 @@ class ReportServer:
         handle, _ = self.session(view, current)
         report = quote(view.path("report.md").as_posix(), safe="/:")
         return self.widget_result(view, f"Requirements\n\n[report.md]({report})",
-                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_REQUIREMENTS)
+                                  dict(current, handle=handle, decision=view.decision(current)), SHOWN_REQUIREMENTS,
+                                  (view.path("report.md"),))
 
     def submit_requirements(self, args):
         session = self.sessions.get(args["handle"])
@@ -318,9 +338,9 @@ class ReportServer:
         current = view.current()
         title = markdown_text(current["data"].get("title") or "Ready Check overview")
         directory = snapshot_path(view.root, args["snapshot"]).parent
-        links = "".join(f"\n\n[{page.name}]({quote(page.as_posix(), safe='/:')})"
-                        for page in sorted(directory.glob(f"overview-*-{args['snapshot']}.html")))
-        return self.widget_result(view, f"{title}{links}", current, SHOWN_REFLECT)
+        pages = sorted(directory.glob(f"overview-*-{args['snapshot']}.html"))
+        links = "".join(f"\n\n[{page.name}]({quote(page.as_posix(), safe='/:')})" for page in pages)
+        return self.widget_result(view, f"{title}{links}", current, SHOWN_REFLECT, pages)
 
     def show_proposals(self, args):
         view = View(args["project"], None, "reflect-proposals", snapshot=args["snapshot"])
@@ -404,6 +424,8 @@ class ReportServer:
             versions = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
             version = params["protocolVersion"]
             self.ui = supports_ui(params.get("capabilities"))
+            client = params.get("clientInfo")
+            self.client = client.get("name") if isinstance(client, dict) else None
             record_client(params, self.ui)
             return dict(protocolVersion=version if version in versions else "2025-11-25",
                         serverInfo=dict(name="ready-ui", version="1.0.0"), capabilities=dict(tools={}, resources={}))

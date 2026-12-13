@@ -8,23 +8,39 @@ from ui_state import ASSET_TYPES, identity, object_at
 BUNDLE = Path(__file__).resolve().parent.parent / "ui/dist/index.html"
 VIEWS = ("review", "qa-results")
 TEXT_LIMIT = 32_000
+IMAGE_LIMIT = 2_000_000
+IMAGES_BUDGET = 12_000_000
 
 
-def text_excerpts(directory, data):
+def encoded(content, mime, truncated=False):
+    return dict(mimeType=mime, blob=base64.b64encode(content).decode(), truncated=truncated)
+
+
+# Inlines text excerpts and screenshots, so the page still shows them when sent alone to another device.
+def embedded_media(directory, data):
     media = {}
+    budget = IMAGES_BUDGET
 
     for row in data.get("scenarios", []):
         for asset in row.get("artifacts", []):
             path = directory / asset["path"]
+            mime = ASSET_TYPES.get(path.suffix.lower(), "")
 
-            if ASSET_TYPES.get(path.suffix.lower()) != "text/plain" or not path.is_file():
+            if asset["path"] in media or not path.is_file():
                 continue
 
-            with path.open("rb") as source:
-                excerpt = source.read(TEXT_LIMIT + 1)
+            if mime == "text/plain":
+                with path.open("rb") as source:
+                    excerpt = source.read(TEXT_LIMIT + 1)
 
-            media[asset["path"]] = dict(mimeType="text/plain", blob=base64.b64encode(excerpt[:TEXT_LIMIT]).decode(),
-                                        truncated=len(excerpt) > TEXT_LIMIT)
+                media[asset["path"]] = encoded(excerpt[:TEXT_LIMIT], mime, len(excerpt) > TEXT_LIMIT)
+                continue
+
+            size = path.stat().st_size
+
+            if mime.startswith("image/") and size <= min(IMAGE_LIMIT, budget):
+                media[asset["path"]] = encoded(path.read_bytes(), mime)
+                budget -= size
 
     return media
 
@@ -43,7 +59,7 @@ def write(directory, task):
         view = dict(view=kind, task=task, revision=identity(data), data=data)
 
         if kind == "qa-results":
-            view["embeddedMedia"] = text_excerpts(directory, data)
+            view["embeddedMedia"] = embedded_media(directory, data)
 
         views.append(view)
 
