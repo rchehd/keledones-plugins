@@ -24,6 +24,7 @@ Order: the tested application's profile passwordless method, then manual sign-in
 supports it, then the local site's approved test accounts in `.ai/ready-check/qa-accounts.json`. For manual
 sign-in (visible mode), pause automation, ask the user to sign in directly in the open test browser, wait for
 their confirmation, verify the signed-in role, then continue in the same session. Use isolated sessions per role.
+A conflict scenario needs both sessions open at once: two CLI sessions, or two tabs when one account is open twice.
 Start approved recording after login and end it before cleanup or changing roles. Close the named session at
 the end of the run.
 

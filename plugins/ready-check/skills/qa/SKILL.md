@@ -112,9 +112,9 @@ accepts a one-line offer (once per task, through the native question flow), foll
 
 Give each scenario a stable `QA-001` ID with: kind (browser, mobile, desktop, API, CLI or CI), RC IDs (or a
 regression label), required or optional, risk (written out as high, medium or low in the report language;
-letters only in data files), technique, role, preconditions, steps, expected result, oracle, and
-the profile/root pairs and files or components it depends on (used by later rounds). For a shared scenario, list
-all covered pairs and record one result. Record the scenario's primary `category` when one of the
+letters only in data files), technique, role (all of them, in order, for a handoff), preconditions, steps,
+expected result, oracle, and the profile/root pairs and files or components it depends on (used by later
+rounds). For a shared scenario, list all covered pairs and record one result. Record the scenario's primary `category` when one of the
 [coverage categories](references/test-design.md#coverage-categories) describes its expected outcome, and carry it
 forward by scenario ID when recording results.
 Order by risk. Include test-data actions and the command, request or provider evidence technical scenarios need.

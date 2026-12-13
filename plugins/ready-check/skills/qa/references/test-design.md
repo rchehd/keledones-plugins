@@ -13,6 +13,20 @@ invalid one), boundary values (the boundary and each side), state transitions (e
 one such as repeat, back, double submit, action after delete), decision tables (one case per combination that
 changes the outcome), and error guessing from the profile's familiar problems.
 
+In Full, when the change affects how a user or another system reaches a goal, add use case testing (ISTQB CTAL-TA
+§3.2.7). Name the actors and the goal across the RCs involved, then plan one scenario for the basic behavior and
+enough others to cover each alternative and error-handling behavior the change affects. Compatible alternatives
+can share a scenario, and a scenario that already covers a behavior counts. Take behaviors from the task, RCs, code
+and user answers; when the expected outcome is unclear, ask instead of inventing a requirement.
+
+When several roles act in turn to reach the goal, plan one end-to-end scenario with a session per role. After each
+handoff check what the next role sees and can do.
+
+In Full, when the change lets people create, edit or delete the same record, add one conflict scenario (the
+multi-user heuristic): two accounts, or one account open twice, load the record, then both save it or one deletes
+it first. Run the steps in a fixed order so the result can be repeated. A change must not be lost silently unless
+the task or a user answer accepts that the last save wins. Load testing is out of scope.
+
 ## Coverage categories
 
 Select the primary category from the expected outcome; omit it if none fits. Keep execution kind and technique
