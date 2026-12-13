@@ -9,38 +9,44 @@ BUNDLE = Path(__file__).resolve().parent.parent / "ui/dist/index.html"
 VIEWS = ("review", "qa-results")
 TEXT_LIMIT = 32_000
 IMAGE_LIMIT = 2_000_000
-IMAGES_BUDGET = 12_000_000
+CLIP_LIMIT = 4_000_000
+MEDIA_BUDGET = 12_000_000
 
 
 def encoded(content, mime, truncated=False):
     return dict(mimeType=mime, blob=base64.b64encode(content).decode(), truncated=truncated)
 
 
-# Inlines text excerpts and screenshots, so the page still shows them when sent alone to another device.
+def asset_type(name):
+    return ASSET_TYPES.get(Path(name).suffix.lower(), "")
+
+
+# Inlines evidence, so the page still shows it when sent alone; recordings come last and take what screenshots leave.
 def embedded_media(directory, data):
     media = {}
-    budget = IMAGES_BUDGET
+    budget = MEDIA_BUDGET
+    names = [asset["path"] for row in data.get("scenarios", []) for asset in row.get("artifacts", [])]
 
-    for row in data.get("scenarios", []):
-        for asset in row.get("artifacts", []):
-            path = directory / asset["path"]
-            mime = ASSET_TYPES.get(path.suffix.lower(), "")
+    for name in sorted(dict.fromkeys(names), key=lambda item: asset_type(item).startswith("video/")):
+        path = directory / name
+        mime = asset_type(name)
 
-            if asset["path"] in media or not path.is_file():
-                continue
+        if not mime or not path.is_file():
+            continue
 
-            if mime == "text/plain":
-                with path.open("rb") as source:
-                    excerpt = source.read(TEXT_LIMIT + 1)
+        if mime == "text/plain":
+            with path.open("rb") as source:
+                excerpt = source.read(TEXT_LIMIT + 1)
 
-                media[asset["path"]] = encoded(excerpt[:TEXT_LIMIT], mime, len(excerpt) > TEXT_LIMIT)
-                continue
+            media[name] = encoded(excerpt[:TEXT_LIMIT], mime, len(excerpt) > TEXT_LIMIT)
+            continue
 
-            size = path.stat().st_size
+        size = path.stat().st_size
+        limit = CLIP_LIMIT if mime.startswith("video/") else IMAGE_LIMIT
 
-            if mime.startswith("image/") and size <= min(IMAGE_LIMIT, budget):
-                media[asset["path"]] = encoded(path.read_bytes(), mime)
-                budget -= size
+        if size <= min(limit, budget):
+            media[name] = encoded(path.read_bytes(), mime)
+            budget -= size
 
     return media
 

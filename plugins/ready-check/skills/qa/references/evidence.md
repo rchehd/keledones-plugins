@@ -154,8 +154,9 @@ Use the richest delivery the client offers; give regular links only where it can
   linking it, since a path opens only on this machine and phones or claude.ai/code may not draw widgets.
   `display: render` for `report.html` (or `report.md` before it exists), the QA plan, fix offer, Reflect overview
   pages and decisive screenshots; `attach` for logs, traces and JSON. `report.html` embeds screenshots and log
-  excerpts but not recordings, and a replay page needs its video beside it, so send the decisive recording file
-  itself. Send each file once per round and do not repeat it as a link in the text.
+  excerpts, and recordings up to 4 MB each while the page's 12 MB media budget lasts. Send a recording itself only
+  when it is larger, or when a replay page needs its video beside it. Send each file once per round and do not
+  repeat it as a link in the text.
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.

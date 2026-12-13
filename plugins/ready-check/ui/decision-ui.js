@@ -42,7 +42,7 @@ export function pendingRows(target, message, rows) {
     const jump = button(row.id, "decision-jump");
     jump.setAttribute("appearance", "plain");
     jump.setAttribute("variant", "brand");
-    jump.setAttribute("size", "small");
+    jump.setAttribute("size", "s");
     jump.addEventListener("click", () => row.reveal());
     target.append(index ? ", " : "", jump);
   });

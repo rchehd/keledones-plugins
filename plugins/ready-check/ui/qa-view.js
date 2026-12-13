@@ -594,7 +594,7 @@ export function renderQA(container, value, context) {
   for (const [key, label] of options) {
     const control = button(label, () => select(key), "qa-filter");
     control.setAttribute("appearance", "outlined");
-    control.setAttribute("size", "small");
+    control.setAttribute("size", "s");
     controls.set(key, control);
     filters.append(control);
   }

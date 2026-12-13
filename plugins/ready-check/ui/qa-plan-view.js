@@ -120,7 +120,7 @@ function scenario(row, words, editable, saved, refresh) {
       refresh();
     });
     const open = button(words.editScenario, "qa-action qa-plan-edit");
-    open.setAttribute("size", "small");
+    open.setAttribute("size", "s");
     open.addEventListener("click", () => {
       editor.label.hidden = !editor.label.hidden;
       if (!editor.label.hidden) editor.input.focus();

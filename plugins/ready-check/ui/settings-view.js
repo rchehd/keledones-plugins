@@ -47,7 +47,7 @@ function toggle(label, checked, change) {
 function iconButton(name, label, className) {
   const control = node("wa-button", undefined, className);
   control.setAttribute("appearance", "plain");
-  control.setAttribute("size", "small");
+  control.setAttribute("size", "s");
   control.setAttribute("aria-label", label);
   control.title = label;
   control.append(icon(name));
@@ -146,7 +146,7 @@ export function renderSettings(main, value, workflow, status = "") {
     const now = node("p", `${words.templateNow} ${words.templateSources[current.source] ?? current.source}`,
       "review-meta-line");
     const reset = button(words.useDefault, "qa-action");
-    reset.setAttribute("size", "small");
+    reset.setAttribute("size", "s");
     reset.hidden = current.source !== "project";
     area.addEventListener("input", () => {
       if (area.value.trim() === current.content.trim() || !area.value.trim()) templates.delete(key);
@@ -198,7 +198,7 @@ export function renderSettings(main, value, workflow, status = "") {
       const folder = node("wa-input", undefined, "settings-application");
       folder.setAttribute("label", words.application);
       folder.setAttribute("hint", words.applicationHint);
-      folder.setAttribute("size", "small");
+      folder.setAttribute("size", "s");
       folder.value = item.application;
       folder.placeholder = ".";
       folder.disabled = !editable;
@@ -209,7 +209,7 @@ export function renderSettings(main, value, workflow, status = "") {
       const runner = node("wa-select", undefined, "settings-runner");
       runner.setAttribute("label", words.runner);
       runner.setAttribute("hint", words.runnerHint);
-      runner.setAttribute("size", "small");
+      runner.setAttribute("size", "s");
       const fallback = names.get(item.profile)?.runner;
       for (const option of data.runners) {
         const entry = node("wa-option", option === fallback ? `${option} (${words.defaultMark})` : option);
@@ -298,7 +298,7 @@ export function renderSettings(main, value, workflow, status = "") {
   if (editable) {
     const addArea = node("div", undefined, "settings-rule-additions");
     const add = button(words.addRule, "qa-action");
-    add.setAttribute("size", "small");
+    add.setAttribute("size", "s");
     add.addEventListener("click", () => {
       const item = node("div", undefined, "settings-row settings-rule");
       const area = textArea("", words.newRule, 2);
