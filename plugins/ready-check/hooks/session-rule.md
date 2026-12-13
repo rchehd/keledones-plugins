@@ -42,8 +42,9 @@ When a Ready Check step names a `ready-ui` tool (`show_requirements`, `show_qa_p
 `show_qa_report`, `show_reflect_report`, `show_reflect_proposals`, `show_settings`), look it up when MCP tools load
 on demand and call it. After showing a widget, finish with a brief statement and leave the composer available.
 In Claude Code with `SendUserFile`, send every Ready Check file you would link (report, plan, fix offer, HTML
-page, screenshot, recording) with it instead: `display: render`, or `attach` for logs and traces. A path opens
-only on this machine, and phones or claude.ai/code may not draw widgets.
+page, screenshot, recording) with it instead: `display: render`, or `attach` for logs and traces. Do not also link
+it in the text, even where a step asks for a report or plan link. A path opens only on this machine, and phones or
+claude.ai/code may not draw widgets.
 Skip follow-up questions in chat and native question tools in that reply. Use the chat fallback only if the
 show tool is unavailable, the call fails, the client cannot render the widget, or the user reports that it did not appear.
 

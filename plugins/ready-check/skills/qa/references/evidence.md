@@ -155,7 +155,7 @@ Use the richest delivery the client offers; give regular links only where it can
   `display: render` for `report.html` (or `report.md` before it exists), the QA plan, fix offer, Reflect overview
   pages and decisive screenshots; `attach` for logs, traces and JSON. `report.html` embeds screenshots and log
   excerpts but not recordings, and a replay page needs its video beside it, so send the decisive recording file
-  itself. Send each file once per round.
+  itself. Send each file once per round and do not repeat it as a link in the text.
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.

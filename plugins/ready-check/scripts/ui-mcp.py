@@ -50,9 +50,9 @@ SHOWN_WIDGET = ("When the widget is shown, finish the reply without a follow-up 
                 "that the widget did not appear.")
 NO_WIDGET = ("No widget was shown: {reason}. Use the chat fallback now: put the full content and the user's "
              "choices in this reply, with the links above.")
-SEND_FILES = ("Claude Code: when SendUserFile is available, send {files} with display render in this reply instead of "
-              "the file links, so a phone or browser that does not draw the widget still gets the report. The user "
-              "can also type the decisions in the chat.")
+SEND_FILES = ("Claude Code: when SendUserFile is available, send {files} with display render in this reply. The sent file "
+              "replaces every report or plan link asked for above, so write no links to Ready Check files in the text. "
+              "A phone or browser may not draw the widget, so the user can also type the decisions in the chat.")
 NO_WIDGET_REASONS = dict(client="this client does not declare MCP Apps support",
                          setting="the widgets setting is off")
 SHOWN_QA = ("The widget shows these results. Decisions for failed scenarios may return in the chat. "
