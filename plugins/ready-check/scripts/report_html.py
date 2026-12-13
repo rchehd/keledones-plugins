@@ -69,6 +69,10 @@ def write(directory, task):
 
         views.append(view)
 
+    # A QA-only round leaves an older review view behind; its findings stay in report.md.
+    if len(views) > 1 and views[0]["data"]["round"] < views[1]["data"]["round"]:
+        views.pop(0)
+
     payload = json.dumps({"views": views}, ensure_ascii=False).replace("<", "\\u003c")
     page, marker, tail = BUNDLE.read_text(encoding="utf-8").rpartition("</body>")
 

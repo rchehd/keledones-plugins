@@ -28,7 +28,7 @@ OPTIONAL_LABELS = {
     "review-labels.json": {"blocking", "trigger", "impact", "expected", "technicalDetails", "viaChat", "preparingChat",
                            "fixAll", "reasonMissing", "results", "textReview"},
     "qa-labels.json": {"viaChat", "preparingChat", "presentation.technicalDetails", "presentation.impact", "presentation.excerptTruncated",
-                       "decisions.reasonMissing"},
+                       "decisions.reasonMissing", "media.pause", "media.position", "media.speed", "media.more"},
 }
 IDE_STATUSES = ("unverified", "available", "unavailable")
 COMMON = ("locale", "title", "round", "status", "coverage", "limitations")
@@ -242,7 +242,7 @@ class View:
                 if key in data and (not isinstance(data[key], str) or not data[key].strip() or len(data[key]) > 20000):
                     raise ValueError("Review verdict and results must be non-empty text")
             if "results" in data and data.get("mode") != "comments-only":
-                raise ValueError("Review results belong to Review only mode")
+                raise ValueError("Review results belong to No fixes mode")
         else:
             indexed(data.get("scenarios"), r"QA-\d{3,}")
         if self.kind == "qa-plan":

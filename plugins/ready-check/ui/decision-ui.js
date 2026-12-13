@@ -1,3 +1,5 @@
+import { copyHeading } from "./copy.js";
+
 export function node(tag, text, className) {
   const item = document.createElement(tag);
   if (text !== undefined) item.textContent = text;
@@ -105,8 +107,11 @@ export async function showHandoff(footer, notice, words, message, send) {
   prompt.readOnly = true;
   prompt.rows = 5;
   prompt.setAttribute("aria-label", words.manual);
-  prompt.addEventListener("focus", () => prompt.select());
-  footer.append(prompt);
+  prompt.addEventListener("focus", () => {
+    prompt.select();
+    prompt.scrollTop = 0;
+  });
+  footer.replaceChildren(copyHeading(notice, prompt, () => message), prompt);
   if (send) prompt.focus();
 }
 

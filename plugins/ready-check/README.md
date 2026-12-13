@@ -206,7 +206,7 @@ To create a PR/MR, your client needs an authenticated `gh`, `glab` or connector.
 the branches and any required commit or push before you choose. After delivery it offers a first-person
 task-comment draft in the current chat's language.
 
-**Review only.** To review a commit, PR/MR or someone else's task, ask for a review ("check the last commit
+**No fixes.** To review a commit, PR/MR or someone else's task, ask for a review ("check the last commit
 with Ready Check"). The run keeps every stage going, records static, review and QA failures as findings instead
 of offering fixes, and ends with a review results comment in the chat's language. It never edits, commits or
 pushes, and posts the comment to the PR/MR only when you choose that.

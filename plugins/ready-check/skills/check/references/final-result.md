@@ -1,6 +1,6 @@
 # Final verdict and PR/MR delivery
 
-The shared [Review only mode](review-mode.md) ends with the review verdict, report and review results and skips
+The shared [No fixes mode](review-mode.md) ends with the review verdict, report and review results and skips
 both blocking and advisory fix offers and all delivery offers in this document.
 
 Use the same report and current scope as `check`. Read the actual diff, including new files, deletions and

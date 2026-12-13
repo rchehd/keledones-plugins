@@ -24,7 +24,7 @@ session, run `{offers_off}` once and make no more unprompted offers in this conv
 already made for this task; respect an instruction to skip.
 When the user asks to check before pushing, validate the changes or confirm the task is ready to push, merge or
 open a PR, make the same offer instead of starting a check on your own. A request to review or check a commit,
-PR/MR or task with Ready Check runs it in Review only mode unless the user asks for a pre-push check.
+PR/MR or task with Ready Check runs it in No fixes mode unless the user asks for a pre-push check.
 When accepted, run the `check` skill ({check}) in this conversation, reusing the known task, scope and
 requirements. Validation consent is not approval of an unseen QA plan, and a partial run cannot establish
 readiness to push. On "retest", "check again" or "re-run the check", continue the same report's next round.

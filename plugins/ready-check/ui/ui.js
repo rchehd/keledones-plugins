@@ -15,6 +15,13 @@ import { chatWorkflow, decisionWorkflow, mergeLabels } from "./decision-ui.js";
 import { icon } from "./icons.js";
 import "./review.css";
 
+// Claude's file pane blocks fetching data: URLs, which is how Web Awesome loads its own icons.
+const ICON_URL = "data:image/svg+xml,";
+const fetchUrl = window.fetch.bind(window);
+window.fetch = (url, options) => (typeof url === "string" && url.startsWith(ICON_URL) ?
+  Promise.resolve(new Response(decodeURIComponent(url.slice(ICON_URL.length)))) :
+  fetchUrl(url, options));
+
 const main = document.getElementById("ready-check");
 const token = location.hash.slice(1);
 // A saved report stays offline even when a file viewer frames it.
@@ -77,9 +84,12 @@ async function appMedia(value, asset) {
   throw new Error("QA media unavailable");
 }
 
-function clipUrl({ blob, mimeType }) {
-  const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
-  return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+function clipBytes({ blob }) {
+  return Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
+}
+
+function clipUrl(media) {
+  return URL.createObjectURL(new Blob([clipBytes(media)], { type: media.mimeType }));
 }
 
 function mediaLoader(value, previews) {
@@ -126,11 +136,12 @@ function savedMedia(value) {
   return async (asset) => {
     if (!Object.hasOwn(value.embeddedMedia ?? {}, asset.path)) return { url: relativeUrl(asset) };
     const media = value.embeddedMedia[asset.path];
-    const dataUrl = "data:" + media.mimeType + ";base64," + media.blob;
 
-    // The desktop app's file pane blocks data: recordings.
-    if (media.mimeType.startsWith("video/")) return { ...media, url: clipUrl(media), fallback: () => dataUrl };
-    return { ...media, url: dataUrl };
+    if (media.mimeType.startsWith("video/")) {
+      return { ...media, url: clipUrl(media), bytes: () => clipBytes(media) };
+    }
+
+    return { ...media, url: "data:" + media.mimeType + ";base64," + media.blob };
   };
 }
 

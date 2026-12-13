@@ -1,4 +1,6 @@
 import { icon } from "./icons.js";
+import { ClipPlayer } from "./clip-player.js";
+import { playerControls } from "./player-controls.js";
 import { copyButton, copyHeading } from "./copy.js";
 import { pendingRows, radioChoices, revealRow, sendDecisionToChat, showHandoff, technicalDetails } from "./decision-ui.js";
 
@@ -91,7 +93,7 @@ function openPreview(title, content, context, onClose) {
   dialog.append(surface);
   dialog.addEventListener("close", () => {
     onClose?.();
-    for (const video of dialog.querySelectorAll("video")) video.pause();
+    for (const video of dialog.querySelectorAll("video, qa-clip")) video.pause();
     dialog.remove();
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
   }, { once: true });
@@ -156,32 +158,48 @@ async function expandVideo(container, player, video, title, context) {
   if (hostFullscreen && !dialog.open) await context.changeDisplayMode("inline");
 }
 
-function videoPlayer(container, asset, title, source, context) {
+function playerFrame(container, asset, title, media, context) {
   const player = element("div", undefined, "qa-player");
   const frame = element("div", undefined, "qa-media-frame");
+  const label = context.labels.media.viewRecording;
+  const expand = button(undefined, () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (document.fullscreenEnabled) void frame.requestFullscreen();
+    else void expandVideo(container, player, media, title, context);
+  }, "qa-action qa-expand-video");
+  expand.setAttribute("aria-label", label);
+  expand.title = label;
+  expand.append(icon("expand"));
+  const { control: download } = downloadControl(asset, title, context);
+  download.append(context.labels.downloads.label);
+  const words = { ...context.labels.media, play: context.labels.presentation.play };
+  frame.append(media, playerControls(media, words, download), expand);
+  player.append(frame, chapterControls(asset, media));
+  container.replaceChildren(player);
+  return frame;
+}
+
+async function canvasPlayer(container, asset, title, source, context) {
+  const clip = new ClipPlayer();
+  await clip.load(source.bytes());
+  if (!container.isConnected) return;
+  playerFrame(container, asset, title, clip, context);
+  clip.dispatchEvent(new Event("loadedmetadata"));
+  clip.play();
+}
+
+function videoPlayer(container, asset, title, source, context) {
   const video = element("video");
-  video.controls = true;
-  if (document.fullscreenEnabled === false) video.setAttribute("controlslist", "nofullscreen");
   video.playsInline = true;
   video.preload = "metadata";
   video.setAttribute("aria-label", title);
   video.addEventListener("error", () => {
     if (source.fallback && video.src === source.url) video.src = source.fallback();
+    else if (source.bytes) canvasPlayer(container, asset, title, source, context).catch(() => mediaError(frame, context));
     else mediaError(frame, context);
   });
   video.src = source.url;
-  frame.append(video);
-  if (document.fullscreenEnabled === false) {
-    const label = context.labels.media.viewRecording;
-    const expand = button(undefined, () => void expandVideo(container, player, video, title, context), "qa-action qa-expand-video");
-    expand.setAttribute("aria-label", label);
-    expand.title = label;
-    expand.append(icon("expand"));
-    frame.append(expand);
-  }
-  player.append(frame, chapterControls(asset, video));
-  container.replaceChildren(player);
-  video.focus();
+  const frame = playerFrame(container, asset, title, video, context);
   video.play().catch(() => {});
 }
 
@@ -584,7 +602,7 @@ export function renderQA(container, value, context) {
     for (const { row, entry } of scenarios) {
       const status = row.status === "PASS" || row.status === "FAIL" ? row.status : "other";
       entry.hidden = filter !== "all" && filter !== status;
-      if (entry.hidden) for (const video of entry.querySelectorAll("video")) video.pause();
+      if (entry.hidden) for (const video of entry.querySelectorAll("video, qa-clip")) video.pause();
       else count++;
     }
     empty.hidden = count > 0;

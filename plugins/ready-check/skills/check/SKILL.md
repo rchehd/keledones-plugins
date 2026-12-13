@@ -212,12 +212,12 @@ applies and current evidence covers every acceptance condition.
 A QA blocker leaves the QA TODO open. After a fix repeat selected statics, revisit selected review paths and rerun
 failed and related QA cases. Changes to runtime preparation or criteria invalidate affected results even without a
 new diff. A current QA gate `PASS` in either mode can support readiness; for Smoke, record the requirements it did
-not cover as a limitation. In [Review only](references/review-mode.md),
+not cover as a limitation. In [No fixes](references/review-mode.md),
 QA failures are findings for the review results.
 
 ## 8. Produce the verdict and offer delivery
 
-Apply the shared [review mode](references/review-mode.md) before any fix or delivery offer. In Review only,
+Apply the shared [review mode](references/review-mode.md) before any fix or delivery offer. In No fixes,
 finish with the review verdict, report and review results instead of any fix or delivery offer.
 
 Follow [final result guidance](references/final-result.md) for readiness checks, verdicts, delivery and the task
@@ -231,12 +231,12 @@ changes again. If authorized delivery commits the same verified contents, record
 that equivalence is confirmed.
 
 When an earlier stage blocks, save and report `BLOCKED` or `INCOMPLETE` with its next action instead of running
-later stages (in [Review only](references/review-mode.md) record the findings and continue instead), keep their TODO items open (a paused run is not complete), and for a confirmed blocker make the fix
+later stages (in [No fixes](references/review-mode.md) record the findings and continue instead), keep their TODO items open (a paused run is not complete), and for a confirmed blocker make the fix
 offer below.
 
 ## Fix offer
 
-Skip this section in [Review only](references/review-mode.md).
+Skip this section in [No fixes](references/review-mode.md).
 
 When a stage ends with confirmed blocking findings (static `FAIL`, review `FAIL` or QA `FAIL`), save the report.
 For a review fix offer, prepare and call `show_review_report` first, looking it up first when MCP tools load on demand.

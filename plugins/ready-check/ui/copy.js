@@ -34,6 +34,11 @@ async function write(text) {
 }
 
 function selectText(target) {
+  if (target instanceof HTMLTextAreaElement) {
+    target.select();
+    return;
+  }
+
   const range = document.createRange();
   range.selectNodeContents(target);
   const selection = window.getSelection();
