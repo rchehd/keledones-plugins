@@ -24,7 +24,7 @@ session, run `{offers_off}` once and make no more unprompted offers in this conv
 already made for this task; respect an instruction to skip.
 When the user asks to check before pushing, validate the changes or confirm the task is ready to push, merge or
 open a PR, make the same offer instead of starting a check on your own. A request to review or check a commit,
-PR/MR or task with Ready Check runs it in Review only mode unless the user asks for a pre-push check.
+PR/MR or task with Ready Check runs it in No fixes mode unless the user asks for a pre-push check.
 When accepted, run the `check` skill ({check}) in this conversation, reusing the known task, scope and
 requirements. Validation consent is not approval of an unseen QA plan, and a partial run cannot establish
 readiness to push. On "retest", "check again" or "re-run the check", continue the same report's next round.
@@ -41,6 +41,10 @@ breaking it should block the review. Confirm what was saved.
 When a Ready Check step names a `ready-ui` tool (`show_requirements`, `show_qa_plan`, `show_review_report`,
 `show_qa_report`, `show_reflect_report`, `show_reflect_proposals`, `show_settings`), look it up when MCP tools load
 on demand and call it. After showing a widget, finish with a brief statement and leave the composer available.
+In Claude Code with `SendUserFile`, send every Ready Check file you would link (report, plan, fix offer, HTML
+page, screenshot, recording) with it instead: `display: render`, or `attach` for logs and traces. Do not also link
+it in the text, even where a step asks for a report or plan link. A path opens only on this machine, and phones or
+claude.ai/code may not draw widgets.
 Skip follow-up questions in chat and native question tools in that reply. Use the chat fallback only if the
 show tool is unavailable, the call fails, the client cannot render the widget, or the user reports that it did not appear.
 

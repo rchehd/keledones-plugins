@@ -18,7 +18,7 @@ When QA does not apply, drop **All checks** and **QA only** (Claude Code shows *
 **Static only**, **Review only**, **Turn off for this session**); **Static + review** is then the full run, with QA
 recorded as `N/A` and the reason. Omit any other inapplicable stage.
 
-Ask the [mode](review-mode.md) in the same call as a second question: **Pre-push check** and **Review only**,
+Ask the [mode](review-mode.md) in the same call as a second question: **Pre-push check** and **No fixes**,
 with the mode that fits the target first and marked recommended. Where the client asks one question at a time,
 name the inferred mode in the scope line and accept a correction instead. A request that already names the mode
 ("just review", "проверь перед пушем") skips the mode question.

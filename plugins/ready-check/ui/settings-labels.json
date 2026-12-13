@@ -31,7 +31,8 @@
         "hint": "For browser scenarios: which recordings are kept.",
         "failures-and-marked": "Failures and marked",
         "failures": "Failures only",
-        "marked": "Marked only"
+        "marked": "Marked only",
+        "all": "All browser scenarios"
       },
       "install": {
         "label": "Checker installation",
@@ -155,7 +156,8 @@
         "hint": "Для браузерних сценаріїв: які записи зберігати.",
         "failures-and-marked": "Падіння й відмічені",
         "failures": "Тільки падіння",
-        "marked": "Тільки відмічені"
+        "marked": "Тільки відмічені",
+        "all": "Усі браузерні сценарії"
       },
       "install": {
         "label": "Встановлення перевірок",
@@ -279,7 +281,8 @@
         "hint": "Для браузерных сценариев: какие записи сохранять.",
         "failures-and-marked": "Падения и отмеченные",
         "failures": "Только падения",
-        "marked": "Только отмеченные"
+        "marked": "Только отмеченные",
+        "all": "Все браузерные сценарии"
       },
       "install": {
         "label": "Установка проверок",

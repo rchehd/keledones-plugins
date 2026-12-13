@@ -158,7 +158,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
   gap: var(--wa-space-xs); border-top: 1px solid var(--qa-edge);
 }
-.review-footer > :is(p, textarea, .review-actions, .review-body) { flex: 1 0 100%; }
+.review-footer > :is(p, textarea, .copy-heading, .review-actions, .review-body) { flex: 1 0 100%; }
 .review-footer:empty, .review-footer p:empty { display: none; }
 .review-footer .review-message { font: .73rem/1.4 ui-monospace, monospace; }
 .decision-jump { vertical-align: baseline; }

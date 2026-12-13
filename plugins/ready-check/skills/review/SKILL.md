@@ -5,7 +5,7 @@ description: Review task requirements, current framework/stack practices for ins
 
 # Review task requirements
 
-Choose and record the shared [review mode](../check/references/review-mode.md) before starting. Review only is
+Choose and record the shared [review mode](../check/references/review-mode.md) before starting. No fixes is
 available for standalone review as well as `check`; infer it from the target as the shared mode describes.
 
 Keep the review workflow in the current conversation and harness. Inputs are the Ready Check report, its complete list of
@@ -213,7 +213,8 @@ review `INCOMPLETE`; keep old findings as history and repeat selected statics an
 
 Set the review-stage status and gate:
 
-- `FAIL`, `can_proceed: false`: a confirmed blocker or an RC marked `PARTIAL` or `MISSING` remains.
+- `FAIL`, `can_proceed: false`: a confirmed blocker or an RC marked `PARTIAL` or `MISSING` remains, unless the user
+  marked it false positive, accepted risk or out of scope.
 - `INCOMPLETE`, `can_proceed: false`: unresolved questions, inaccessible essential evidence, missing RC rows,
   missing essential practices/security coverage or a stale required gate prevent a complete review.
 - `PASS`, `can_proceed: true`: all RC rows, every triggered checklist item, the code-quality and test sections and
@@ -227,7 +228,7 @@ blockers; for nonblocking observations and open questions use the ID, label, fil
 missing information. Keep questions that need an answer visible even without blockers, mark empty sections
 explicitly and summarize requirements coverage and evidence gaps.
 
-In Review only, return the review verdict, report and review results as specified by the shared mode; do not
+In No fixes, return the review verdict, report and review results as specified by the shared mode; do not
 offer fixes or post comments without separate authorization. When running as part of `check`, return the saved report and stage status to its workflow. It presents blocking
 findings in the review widget and handles fix decisions. For a standalone review, give a short verdict and the
 report link in chat. After showing a widget, leave outstanding questions in the report and end the reply.

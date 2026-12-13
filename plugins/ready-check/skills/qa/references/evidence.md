@@ -4,7 +4,8 @@ Add the evidence choice to the QA plan approval: the browser or mobile scenarios
 setting, the capture method and what to keep. Ask for recording approval before execution. For approved cases
 start capture on the first attempt so a failure is shown as it happened. Keep failure footage unless `qaVideo` is
 `marked` and the scenario is not marked; keep successful footage only for marked scenarios whose approved plan calls
-for it as evidence, a requested demo or a required result, and never under `failures`. Journal the executed steps for
+for it as evidence, a requested demo or a required result, and never under `failures`. Under `all`, keep the
+footage of every approved browser scenario on any outcome. Journal the executed steps for
 every scenario.
 
 Start capture after authentication and stop before switching accounts or showing unrelated content. Use test
@@ -147,16 +148,19 @@ journal or replay, delivered as in [Share files with the user](#share-files-with
 
 ## Share files with the user
 
-Use the richest delivery the client offers and always keep a regular link to each file:
+Use the richest delivery the client offers; give regular links only where it cannot send files:
 
-- **Claude Code with `SendUserFile`** (desktop app, Remote Control): send the task report, a saved QA plan or fix
-  offer, and decisive screenshots. `display: render` for Markdown, images and the HTML report; `attach` for raw
-  logs and traces. Send each file once per round. When a recording does not play in the rendered HTML report,
-  open the report's local URL in the built-in browser.
+- **Claude Code with `SendUserFile`** (desktop app, Remote Control): send each file the user should open instead of
+  linking it, since a path opens only on this machine and phones or claude.ai/code may not draw widgets.
+  `display: render` for `report.html` (or `report.md` before it exists), the QA plan, fix offer, Reflect overview
+  pages and decisive screenshots; `attach` for logs, traces and JSON. `report.html` embeds screenshots and log
+  excerpts, and recordings up to 4 MB each while the page's 12 MB media budget lasts. Send a recording itself only
+  when it is larger, or when a replay page needs its video beside it. Send each file once per round and do not
+  repeat it as a link in the text.
 - **Codex Desktop:** `![Saved state]` immediately followed by `(/absolute/path/QA-001.png)` for an inline image;
   the same for WebM or MP4 when inline playback is supported, plus a regular link. Behind WSL with a Windows app
   inline images can fail; give the regular link and the report path.
-- **Cursor:** link `report.md` with the absolute path inside the open workspace. When sharing an individual
+- **Cursor:** link `report.html` and `report.md` with absolute paths inside the open workspace. When sharing an individual
   image, use `![Saved state]` immediately followed by its absolute workspace path in parentheses.
 - **Claude Code without `SendUserFile`** (terminal): regular links.
 

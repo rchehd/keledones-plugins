@@ -1,3 +1,5 @@
+import { copyHeading } from "./copy.js";
+
 export function node(tag, text, className) {
   const item = document.createElement(tag);
   if (text !== undefined) item.textContent = text;
@@ -42,7 +44,7 @@ export function pendingRows(target, message, rows) {
     const jump = button(row.id, "decision-jump");
     jump.setAttribute("appearance", "plain");
     jump.setAttribute("variant", "brand");
-    jump.setAttribute("size", "small");
+    jump.setAttribute("size", "s");
     jump.addEventListener("click", () => row.reveal());
     target.append(index ? ", " : "", jump);
   });
@@ -90,6 +92,11 @@ export function decisionWorkflow(app, view, name, key) {
   };
 }
 
+// A saved report page cannot reach the agent, so its decisions are copied into the chat by hand.
+export function chatWorkflow() {
+  return { viaChat: true, save: async () => ({ status: "CHAT_REQUIRED" }), send: null };
+}
+
 export async function showHandoff(footer, notice, words, message, send) {
   const handedOff = send && await send(message);
   notice.textContent = handedOff ? words.sent : words.manual;
@@ -100,8 +107,11 @@ export async function showHandoff(footer, notice, words, message, send) {
   prompt.readOnly = true;
   prompt.rows = 5;
   prompt.setAttribute("aria-label", words.manual);
-  prompt.addEventListener("focus", () => prompt.select());
-  footer.append(prompt);
+  prompt.addEventListener("focus", () => {
+    prompt.select();
+    prompt.scrollTop = 0;
+  });
+  footer.replaceChildren(copyHeading(notice, prompt, () => message), prompt);
   if (send) prompt.focus();
 }
 

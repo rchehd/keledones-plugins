@@ -34,6 +34,11 @@ async function write(text) {
 }
 
 function selectText(target) {
+  if (target instanceof HTMLTextAreaElement) {
+    target.select();
+    return;
+  }
+
   const range = document.createRange();
   range.selectNodeContents(target);
   const selection = window.getSelection();
@@ -47,7 +52,7 @@ export function copyButton(target, text = () => target.textContent) {
   const control = document.createElement("wa-button");
   control.className = "copy-control";
   control.setAttribute("appearance", "plain");
-  control.setAttribute("size", "small");
+  control.setAttribute("size", "s");
   const show = (name, label) => {
     control.replaceChildren(icon(name));
     control.setAttribute("title", label);

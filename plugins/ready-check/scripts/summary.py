@@ -17,6 +17,7 @@ VERDICTS = ("READY", "PARTIAL CHECK COMPLETE", "BLOCKED", "INCOMPLETE")
 LEGACY_READY = "READY TO PUSH"
 COUNTED_DISPOSITIONS = ("false-positive", "accept-risk")
 DISPOSITIONS = (*COUNTED_DISPOSITIONS, "out-of-scope", "fix")
+WAIVED = (*COUNTED_DISPOSITIONS, "out-of-scope")
 
 
 def normalize_verdict(value):
@@ -52,9 +53,19 @@ def parse_dispositions(values):
     return list(items.values())
 
 
-def allowed_verdicts(stages, findings):
+def waived_findings(saved, dispositions):
+    latest = {}
+
+    for row in sorted(saved.values(), key=lambda row: row["round"]) + dispositions:
+        latest[row["id"]] = row["action"]
+
+    return {key for key, action in latest.items() if action in WAIVED}
+
+
+def allowed_verdicts(stages, findings, waived=frozenset()):
     states = set(stages.values())
-    blocking = any(item["label"].startswith("issue (blocking)") and item["status"] == "open" for item in findings)
+    blocking = any(item["label"].startswith("issue (blocking)") and item["status"] == "open" and item["id"] not in waived
+                   for item in findings)
 
     if "FAIL" in states or blocking:
         return {"BLOCKED"}
@@ -162,11 +173,6 @@ def main():
 
         if any(item["status"] not in {"open", "fixed"} for item in findings):
             raise ValueError("A --finding status must be open or fixed")
-        allowed = allowed_verdicts(stages, findings)
-
-        if args.verdict is not None and args.verdict not in allowed:
-            raise ValueError(f"Verdict {args.verdict!r} contradicts the stages {stages} and open blocking findings; "
-                             f"expected {' or '.join(sorted(allowed))}")
 
         migrate(top)
         target = prepare(args.project, args.task, dry_run=True)
@@ -175,6 +181,13 @@ def main():
 
         if not directory.is_dir():
             raise ValueError(f"No report folder for task {args.task!r}; create it with the reports command first")
+
+        waived = waived_findings(saved_dispositions(read(directory / "summary.json")), dispositions)
+        allowed = allowed_verdicts(stages, findings, waived)
+
+        if args.verdict is not None and args.verdict not in allowed:
+            raise ValueError(f"Verdict {args.verdict!r} contradicts the stages {stages} and open blocking findings; "
+                             f"expected {' or '.join(sorted(allowed))}")
 
         entry = None
         if args.verdict is not None:

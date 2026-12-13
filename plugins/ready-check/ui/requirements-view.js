@@ -122,7 +122,7 @@ export function renderRequirements(main, value, workflow) {
       title.append(node("span", idFor(additions.length), "review-id"), " ", node("strong", words.addition, "review-title"));
       const remove = node("wa-button", undefined, "requirements-addition-remove");
       remove.setAttribute("appearance", "plain");
-      remove.setAttribute("size", "small");
+      remove.setAttribute("size", "s");
       remove.setAttribute("aria-label", words.remove);
       remove.title = words.remove;
       remove.append(icon("remove"));

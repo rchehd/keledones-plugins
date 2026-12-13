@@ -136,6 +136,11 @@ QA gate evidence: [qa-gate output path for the approved plan, or why no scenario
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-001 | Browser / Mobile / Desktop / API / CLI / CI | RC-001 | [Required/optional, H/M/L and why] | [Boundary values, state transition…] | [RC expected result or HICCUPPS item] | [Profile/root pairs and files/components] | [Context] | [UI actions, request, command or job] | [Observable outcome] | [Observed outcome, failed attempts and retry, or not run] | PASS (round 1) / FAIL / INCOMPLETE / NOT_RUN / N/A | [State evidence, action journal, video by attempt or limitation, time] |
 
+### QA evidence
+
+[Per scenario ID, embed each decisive screenshot as a Markdown image and link each recording, replay or journal,
+with paths relative to this report under evidence/, never as code spans; or None]
+
 ### Exploratory session
 
 Charter: [Explore <area> with <roles/data> to discover <risk>; action budget]

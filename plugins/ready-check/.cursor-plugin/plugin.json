@@ -1,7 +1,7 @@
 {
   "name": "ready",
   "displayName": "Ready Check · Review & QA",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Check task readiness against requirements, static checks, and browser QA.",
   "author": {
     "name": "Roman Chekhaniuk"
@@ -93,12 +93,13 @@
       "READY_CHECK_QA_VIDEO": {
         "type": "string",
         "title": "Checks · QA video",
-        "description": "Keep failures and marked recordings, failures only, or marked recordings only. Choose inherit to use your saved Ready Check default.",
+        "description": "Keep failures and marked recordings, failures only, marked recordings only, or every browser scenario. Choose inherit to use your saved Ready Check default.",
         "enum": [
           "inherit",
           "failures-and-marked",
           "failures",
-          "marked"
+          "marked",
+          "all"
         ],
         "default": "inherit"
       },

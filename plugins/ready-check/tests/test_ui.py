@@ -164,7 +164,7 @@ class InteractiveViewTest(unittest.TestCase):
             view.submit(dict(action="triage", revision=snapshot["revision"], rows=[dict(id="F-001", action="fix")]))
         _, final = self.prepare("review", dict(review, verdict="Returning for changes", results="**To fix**\n1. Item"))
         self.assertEqual(final["data"]["results"], "**To fix**\n1. Item")
-        with self.assertRaisesRegex(ValueError, "Review only mode"):
+        with self.assertRaisesRegex(ValueError, "No fixes mode"):
             self.prepare("review", dict(review, mode="standard", results="Text"))
         with self.assertRaisesRegex(ValueError, "non-empty text"):
             self.prepare("review", dict(review, results=" "))

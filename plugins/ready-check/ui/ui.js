@@ -11,13 +11,22 @@ import { renderQAPlan } from "./qa-plan-view.js";
 import { renderRequirements } from "./requirements-view.js";
 import { renderProposals } from "./proposals-view.js";
 import { renderSettings } from "./settings-view.js";
-import { decisionWorkflow, mergeLabels } from "./decision-ui.js";
+import { chatWorkflow, decisionWorkflow, mergeLabels } from "./decision-ui.js";
 import { icon } from "./icons.js";
 import "./review.css";
 
+// Claude's file pane blocks fetching data: URLs, which is how Web Awesome loads its own icons.
+const ICON_URL = "data:image/svg+xml,";
+const fetchUrl = window.fetch.bind(window);
+window.fetch = (url, options) => (typeof url === "string" && url.startsWith(ICON_URL) ?
+  Promise.resolve(new Response(decodeURIComponent(url.slice(ICON_URL.length)))) :
+  fetchUrl(url, options));
+
 const main = document.getElementById("ready-check");
 const token = location.hash.slice(1);
-const app = window.parent !== window
+// A saved report stays offline even when a file viewer frames it.
+const bundled = document.getElementById("ready-check-report");
+const app = !bundled && window.parent !== window
   ? new App({ name: "Ready Check", version: "1.0.0" })
   : null;
 const systemColor = matchMedia("(prefers-color-scheme: dark)");
@@ -75,6 +84,14 @@ async function appMedia(value, asset) {
   throw new Error("QA media unavailable");
 }
 
+function clipBytes({ blob }) {
+  return Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
+}
+
+function clipUrl(media) {
+  return URL.createObjectURL(new Blob([clipBytes(media)], { type: media.mimeType }));
+}
+
 function mediaLoader(value, previews) {
   if (!app) return (asset) => Promise.resolve({ url: assetUrl(asset, token, value.revision) });
   const images = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -96,8 +113,7 @@ function mediaLoader(value, previews) {
     if (mimeType === "text/plain") return { url: dataUrl(), blob, mimeType, truncated };
     if (images.includes(mimeType)) return { url: dataUrl(), blob, mimeType, truncated };
     if (!clips.includes(mimeType)) throw new Error("Unsupported QA media type");
-    const bytes = Uint8Array.from(atob(blob), (character) => character.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    const url = clipUrl({ blob, mimeType });
     urls.add(url);
     return { url, fallback: dataUrl, blob, mimeType, truncated };
   }
@@ -110,6 +126,34 @@ function mediaLoader(value, previews) {
     }
     return pending.get(asset.path);
   };
+}
+
+function relativeUrl(asset) {
+  return asset.path.split("/").map(encodeURIComponent).join("/");
+}
+
+function savedMedia(value) {
+  return async (asset) => {
+    if (!Object.hasOwn(value.embeddedMedia ?? {}, asset.path)) return { url: relativeUrl(asset) };
+    const media = value.embeddedMedia[asset.path];
+
+    if (media.mimeType.startsWith("video/")) {
+      return { ...media, url: clipUrl(media), bytes: () => clipBytes(media) };
+    }
+
+    return { ...media, url: "data:" + media.mimeType + ";base64," + media.blob };
+  };
+}
+
+function savedUrl(value) {
+  return (asset) => {
+    const media = Object.hasOwn(value.embeddedMedia ?? {}, asset.path) && value.embeddedMedia[asset.path];
+    return media && !media.truncated ? "data:" + media.mimeType + ";base64," + media.blob : relativeUrl(asset);
+  };
+}
+
+function workflowFor(value, name, key) {
+  return bundled ? chatWorkflow() : decisionWorkflow(app, value, name, key);
 }
 
 async function downloadAppArtifact(value, asset, loadMedia) {
@@ -169,8 +213,8 @@ function updateFullscreenControl() {
   fullscreenControl.setAttribute("aria-pressed", String(displayMode === "fullscreen"));
 }
 
-function render(value, meta) {
-  resetMedia();
+function render(value, meta, target = main) {
+  if (target === main) resetMedia();
   const reflect = value.view === "reflect";
   const locale = typeof value.data.locale === "string" ? value.data.locale : (reflect ? navigator.language : "en");
   const defaults = labelsFor(locale);
@@ -178,7 +222,7 @@ function render(value, meta) {
   labels = value.view === "qa-results" ? mergeLabels(defaults, custom) : defaults;
   document.documentElement.lang = locale;
   document.documentElement.classList.toggle("qa-evidence", !reflect || Boolean(app));
-  main.replaceChildren();
+  target.replaceChildren();
   if (reflect && app) {
     const panel = document.createElement("section");
     panel.className = "qa-panel review-panel";
@@ -193,7 +237,7 @@ function render(value, meta) {
     heading.append(title);
     header.append(heading);
     panel.append(header, body);
-    main.append(panel);
+    target.append(panel);
     renderDashboard(body, value.data);
   } else if (reflect) {
     const header = document.createElement("header");
@@ -203,26 +247,27 @@ function render(value, meta) {
     summary.className = "meta";
     summary.textContent = value.data.summary || "";
     header.append(title, summary);
-    main.append(header);
-    renderDashboard(main, value.data);
+    target.append(header);
+    renderDashboard(target, value.data);
   } else if (value.view === "requirements") {
-    renderRequirements(main, value, decisionWorkflow(app, value, "submit_requirements_decision", "decision"));
+    renderRequirements(target, value, workflowFor(value, "submit_requirements_decision", "decision"));
   } else if (value.view === "review") {
-    renderReview(main, value, decisionWorkflow(app, value, "submit_review_decisions", "rows"));
+    renderReview(target, value, workflowFor(value, "submit_review_decisions", "rows"));
   } else if (value.view === "reflect-proposals") {
-    renderProposals(main, value, decisionWorkflow(app, value, "submit_reflect_proposals", "rows"));
+    renderProposals(target, value, workflowFor(value, "submit_reflect_proposals", "rows"));
   } else if (value.view === "settings") {
     const workflow = decisionWorkflow(app, value, "submit_settings", "request");
     workflow.viaChat = Boolean(app) && !workflow.save;
-    renderSettings(main, value, workflow);
+    renderSettings(target, value, workflow);
   } else if (value.view === "qa-plan") {
-    renderQAPlan(main, value, decisionWorkflow(app, value, "submit_qa_plan_decision", "decision"));
+    renderQAPlan(target, value, workflowFor(value, "submit_qa_plan_decision", "decision"));
   } else {
-    const loadMedia = mediaLoader(value, { ...meta?.previews, ...value.embeddedMedia });
-    renderQA(main, value, {
+    const loadMedia = bundled ? savedMedia(value) : mediaLoader(value, { ...meta?.previews, ...value.embeddedMedia });
+    const localAssetUrl = bundled ? savedUrl(value) :((asset, download) => assetUrl(asset, token, value.revision, download));
+    renderQA(target, value, {
       labels, locale, loadMedia, changeDisplayMode, getDisplayMode: () => displayMode,
-      workflow: decisionWorkflow(app, value, "submit_qa_decisions", "rows"),
-      localAssetUrl: !app && ((asset, download) => assetUrl(asset, token, value.revision, download)),
+      workflow: workflowFor(value, "submit_qa_decisions", "rows"),
+      localAssetUrl: !app && localAssetUrl,
       downloadArtifact: app && ((asset) => downloadAppArtifact(value, asset, loadMedia)),
     });
   }
@@ -235,6 +280,19 @@ function render(value, meta) {
     header?.classList.add("has-fullscreen");
     (header ?? main).append(fullscreenControl);
     updateFullscreenControl();
+  }
+  if (target === main) main.setAttribute("aria-busy", "false");
+}
+
+function openSaved() {
+  const views = JSON.parse(bundled.textContent).views;
+  if (!views?.length) throw new Error(labels.unavailable);
+  main.replaceChildren();
+  for (const value of views) {
+    const section = document.createElement("section");
+    section.className = "saved-view";
+    main.append(section);
+    render(value, undefined, section);
   }
   main.setAttribute("aria-busy", "false");
 }
@@ -301,4 +359,4 @@ document.documentElement.classList.toggle("qa-embedded", Boolean(app));
 applyTheme();
 systemColor.addEventListener("change", () => applyTheme());
 paintMessage(labels.loading);
-(app ? openApp() : openLocal()).catch((error) => paintMessage(error.message || labels.unavailable, true));
+(app ? openApp() : bundled ? Promise.resolve().then(openSaved) : openLocal()).catch((error) => paintMessage(error.message || labels.unavailable, true));

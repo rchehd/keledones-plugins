@@ -50,6 +50,10 @@
       "after": "After",
       "compare": "Compare before and after",
       "viewRecording": "Enlarge video",
+      "pause": "Pause",
+      "position": "Position in the recording",
+      "speed": "Speed",
+      "more": "More",
       "fullscreen": "Full screen",
       "exitFullscreen": "Exit full screen",
       "fullscreenUnavailable": "Full screen is unavailable here. You can continue in this preview."
@@ -143,6 +147,10 @@
       "after": "Після",
       "compare": "Порівняти до і після",
       "viewRecording": "Збільшити відео",
+      "pause": "Пауза",
+      "position": "Позиція в записі",
+      "speed": "Швидкість",
+      "more": "Більше",
       "fullscreen": "На весь екран",
       "exitFullscreen": "Вийти з повноекранного режиму",
       "fullscreenUnavailable": "Повноекранний режим тут недоступний. Можна продовжити перегляд у цьому вікні."
@@ -228,6 +236,10 @@
       "after": "После",
       "compare": "Сравнить до и после",
       "viewRecording": "Увеличить видео",
+      "pause": "Пауза",
+      "position": "Позиция в записи",
+      "speed": "Скорость",
+      "more": "Ещё",
       "fullscreen": "На весь экран",
       "exitFullscreen": "Выйти из полноэкранного режима",
       "fullscreenUnavailable": "Полноэкранный режим здесь недоступен. Можно продолжить просмотр в этом окне."

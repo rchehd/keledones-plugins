@@ -4,7 +4,8 @@ Run before the plan, only when `qaQuestions` enables it.
 
 1. Treat each RC as a rule and write concrete examples (input → expected result) covering its acceptance condition
    and the edges the profile QA checklist and [test design](test-design.md) techniques suggest: partitions,
-   boundaries, states, decision tables, SFDPOT, CRUD, interruptions, empty and huge values.
+   boundaries, states, decision tables, use case behaviors, role handoffs, edit conflicts, SFDPOT, CRUD,
+   interruptions, empty and huge values.
 2. Draft each example's expected result twice, independently. An example whose drafts differ, or that the task,
    code, review or earlier answers cannot decide, becomes a candidate question naming its RC and technique.
 3. Drop candidates the task, code or an earlier answer already settles; a candidate whose likely answer only

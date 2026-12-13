@@ -30,11 +30,13 @@ Choose all applicable stages or a partial scope. The report records which stages
    comments, errors, dead code), reviews tests when the change has them, confirms a bug fix removes the cause,
    and applies your own coding rules. Findings are labelled `issue (blocking)`, `suggestion`, `nitpick` or
    `question`; only issues block.
-4. **QA** ranks changed areas by risk and shows the plan for approval. On a standalone QA run, choose **Smoke**
-   for one to three critical scenarios or **Full** for all applicable acceptance conditions and regression risks.
-   Full QA includes accessibility and exploration for interactive browser cases. An explicit mode in the request
-   skips the mode question. A full readiness check uses Full QA.
-5. **Verdict.** `READY` requires complete current validation and opens the delivery choice.
+4. **QA** ranks changed areas by risk and shows the plan for approval. Before the plan, choose **Smoke** for one
+   to three critical scenarios or **Full** for all applicable acceptance conditions and regression risks; a full
+   readiness check asks too. Full QA includes accessibility and exploration for interactive browser cases. An
+   explicit mode in the request skips the mode question.
+5. **Verdict.** `READY` requires every selected stage to pass with no open finding you have not decided on. A
+   passed Smoke QA counts like Full. Scenarios you skip and findings you mark as a false positive, accepted risk or
+   out of scope do not lower the verdict. `READY` opens the delivery choice.
    Other runs report `BLOCKED`, `INCOMPLETE` or `PARTIAL CHECK COMPLETE`. Findings come with a fix offer.
    After a fix or "retest", the next round reruns only what the change can affect.
 
@@ -77,7 +79,7 @@ fix decisions and issuing a verdict. The sources below inform the checks within 
 | Review | [Google code review guide](https://google.github.io/eng-practices/review/reviewer/looking-for.html) for functionality, design, complexity and tests, [Conventional Comments](https://conventionalcomments.org/) for finding labels, [ub-mode](https://github.com/unclebob/ub-mode) for root causes and tests that verify behavior, and the [OWASP Code Review Guide](https://owasp.org/www-project-code-review-guide/) for security. Profile checklists add version-specific framework guidance. Selected static checks run before review. Every blocking finding cites a file, line and cause. |
 | Framework review | Security guidance for [Laravel](https://cheatsheetseries.owasp.org/cheatsheets/Laravel_Cheat_Sheet.html), [Symfony](https://cheatsheetseries.owasp.org/cheatsheets/Symfony_Cheat_Sheet.html), [Django](https://cheatsheetseries.owasp.org/cheatsheets/Django_Security_Cheat_Sheet.html) and [Go](https://go.dev/doc/security/best-practices). See also the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) and Drupal guidance on [configuration updates](https://www.drupal.org/docs/drupal-apis/update-api/updating-configuration), [render cacheability](https://www.drupal.org/docs/drupal-apis/render-api/cacheability-of-render-arrays) and [secure code](https://www.drupal.org/docs/administering-a-drupal-site/security-in-drupal/writing-secure-code-for-drupal). |
 | Shared review checklists | [OWASP ASVS](https://asvs.owasp.org/) for web and API security, [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html) for staged migrations, and [AWS Builders' Library](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) for idempotent retries |
-| QA design | Risk-based testing prioritizes by likelihood and impact. [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) and [ISO/IEC/IEEE 29119-4](https://www.iso.org/standard/79430.html) inform the test design. Use equivalence partitioning, boundary values, state transitions and decision tables for specified behavior, and use error guessing as an experience-based technique. |
+| QA design | Risk-based testing prioritizes by likelihood and impact. [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) and [ISO/IEC/IEEE 29119-4](https://www.iso.org/standard/79430.html) inform the test design. Use equivalence partitioning, boundary values, state transitions and decision tables for specified behavior, and use error guessing as an experience-based technique. Full QA adds use case testing for user goals: the basic behavior plus each affected alternative and error-handling behavior, the minimum coverage in [ISTQB CTAL-TA v3.1.2](https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTAL-TA_Syllabus_v3.1.2.pdf) §3.2.7, with one end-to-end scenario when several roles act in turn. Edit conflicts between two users follow the multi-user heuristic in the [Test Heuristics Cheat Sheet](https://www.ministryoftesting.com/articles/test-heuristics-cheat-sheet). |
 | Technical writing | The `docs` skill uses the reader's goal to organize each page, puts prerequisites before actions, and verifies commands and examples against the project. [Google Technical Writing](https://developers.google.com/tech-writing/one/documents) · [Microsoft Writing Style Guide](https://learn.microsoft.com/en-us/style-guide/procedures-instructions/writing-step-by-step-instructions) · [GitLab Documentation Style Guide](https://docs.gitlab.com/development/documentation/styleguide/) |
 | Prose checks | [Vale](https://docs.vale.sh/topics/cli) checks style, terminology and spelling in documentation and drafts. |
 | Smoke QA | Briefly verify critical behavior to see whether the application is ready for deeper testing. [ISTQB Glossary — smoke testing](https://glossary.istqb.org/en_US/term/smoke-testing?exact_matches_first=true&syllabus_id=23) |
@@ -151,7 +153,7 @@ Cursor gets the rule at session start and again with the first message of each c
 context can arrive after that message. Cursor has no end-of-turn reminder.
 
 **QA.** The agent ranks changed areas by risk, designs cases with standard techniques (equivalence classes,
-boundary values, state transitions, decision tables), shows the plan for approval, then runs it. Browser cases
+boundary values, state transitions, decision tables, use cases), shows the plan for approval, then runs it. Browser cases
 use Playwright, axe-core and manual keyboard and focus checks. API and CLI cases use project tools or direct
 tests, and CI cases inspect the matching run, job and artifact. Native mobile cases use existing device tests
 or Maestro on the provisioned target. When a task has an agreed Figma reference, QA compares the matching
@@ -204,7 +206,7 @@ To create a PR/MR, your client needs an authenticated `gh`, `glab` or connector.
 the branches and any required commit or push before you choose. After delivery it offers a first-person
 task-comment draft in the current chat's language.
 
-**Review only.** To review a commit, PR/MR or someone else's task, ask for a review ("check the last commit
+**No fixes.** To review a commit, PR/MR or someone else's task, ask for a review ("check the last commit
 with Ready Check"). The run keeps every stage going, records static, review and QA failures as findings instead
 of offering fixes, and ends with a review results comment in the chat's language. It never edits, commits or
 pushes, and posts the comment to the PR/MR only when you choose that.

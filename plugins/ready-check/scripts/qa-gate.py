@@ -15,6 +15,7 @@ from ui_state import View
 KINDS = {"browser", "mobile", "desktop", "api", "cli", "ci"}
 STATUSES = {"PASS", "FAIL", "INCOMPLETE", "NOT_RUN", "N/A"}
 EXIT_CODES = {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}
+WAIVED = {"false-positive", "accept-risk", "out-of-scope"}
 PLAN = re.compile(r"qa-plan-round-(\d+)-rev-(\d+)\.md")
 PLAN_MODE = re.compile(r"^<!-- QA mode: ([^\r\n]*?) -->[ \t]*\r?$", re.MULTILINE)
 
@@ -220,6 +221,14 @@ def widget_approval_check(report, approval, round_number, mode, scenarios, resul
         return "UNVERIFIED", str(error), None
 
 
+def waived_cases(report):
+    try:
+        rows = json.loads((report / "summary.json").read_text(encoding="utf-8")).get("dispositions", [])
+    except (OSError, ValueError, AttributeError):
+        return set()
+    return {(row.get("id"), row.get("round")) for row in rows if isinstance(row, dict) and row.get("action") in WAIVED}
+
+
 def evidence_problems(report, items, approved, carried):
     missing, early = False, False
 
@@ -256,6 +265,7 @@ def gate(data, report):
 
     covered = set(verified)
     round_number = data.get("round")
+    waived, waived_links, skipped_links, other_links = waived_cases(report), set(), set(), set()
     failures, pending, missing_recordings, cases = [], [], [], []
     missing_evidence, early_evidence = [], []
     proposed_approval = data.get("approval")
@@ -305,15 +315,28 @@ def gate(data, report):
             if status in {"PASS", "N/A"}:
                 status = "INCOMPLETE"
 
+        decided = status == "FAIL" and (case_id, result.get("recorded_round", round_number)) in waived
+
+        if decided:
+            waived_links.update(links)
+        elif status == "NOT_RUN" and not required:
+            skipped_links.update(links)
+        elif status != "PASS":
+            other_links.update(links)
+
         if status == "PASS":
             covered.update(links)
+        elif decided:
+            pass
         elif required and status == "FAIL":
             failures.append(case_id)
         elif required and (status in {"INCOMPLETE", "NOT_RUN"} or mode == "smoke"):
             pending.append(case_id)
-        cases.append(dict(id=case_id, kind=kind, required=required, status=status))
+        case = dict(id=case_id, kind=kind, required=required, status=status)
+        cases.append(dict(case, waived=True) if decided else case)
 
-    uncovered = sorted(requirements - covered)
+    # An RC whose only scenarios the user skipped or waived is a user decision, not a gap.
+    uncovered = sorted(requirements - covered - ((waived_links | skipped_links) - other_links))
     if failures:
         status = "FAIL"
     elif pending or (mode == "full" and uncovered):
@@ -324,7 +347,7 @@ def gate(data, report):
     if approval == "UNVERIFIED" and status == "PASS":
         status = "INCOMPLETE"
 
-    output = dict(qa_mode=mode, status=status, can_proceed=status == "PASS" and mode == "full",
+    output = dict(qa_mode=mode, status=status, can_proceed=status == "PASS",
                   failed_required=failures, pending_required=pending,
                   uncovered_requirements=uncovered, missing_required_recordings=missing_recordings,
                   missing_evidence=missing_evidence, evidence_before_approval=early_evidence,
