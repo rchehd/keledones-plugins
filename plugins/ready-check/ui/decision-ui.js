@@ -74,7 +74,7 @@ export function radioChoices(name, label, options, selected, change) {
 
 export function decisionWorkflow(app, view, name, key) {
   const canSave = Boolean(view.handle && app?.getHostCapabilities()?.serverTools);
-  const viaChat = Boolean(app && view.task && view.revision && !canSave);
+  const viaChat = Boolean(app && view.revision && !canSave);
   return {
     viaChat,
     save: (canSave || viaChat) && (async (payload) => {

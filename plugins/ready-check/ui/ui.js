@@ -256,9 +256,7 @@ function render(value, meta, target = main) {
   } else if (value.view === "reflect-proposals") {
     renderProposals(target, value, workflowFor(value, "submit_reflect_proposals", "rows"));
   } else if (value.view === "settings") {
-    const workflow = decisionWorkflow(app, value, "submit_settings", "request");
-    workflow.viaChat = Boolean(app) && !workflow.save;
-    renderSettings(target, value, workflow);
+    renderSettings(target, value, workflowFor(value, "submit_settings", "request"));
   } else if (value.view === "qa-plan") {
     renderQAPlan(target, value, workflowFor(value, "submit_qa_plan_decision", "decision"));
   } else {
