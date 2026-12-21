@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +9,17 @@ SPEC = importlib.util.spec_from_file_location("validate_catalog", ROOT / "script
 catalog = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(catalog)
 
+# Catalog entries the tests start from, independent of what the repository lists.
+ENTRIES = {
+    "claude": [{"name": "ready", "source": "./plugins/ready-check"},
+               {"name": "keledones-themes", "source": "./plugins/keledones-themes"},
+               {"name": "gnothi", "source": "./plugins/gnothi"}],
+    "codex": [{"name": "ready", "source": {"source": "local", "path": "./plugins/ready-check"}},
+              {"name": "gnothi", "source": {"source": "local", "path": "./plugins/gnothi"}}],
+    "cursor": [{"name": "ready", "source": "plugins/ready-check"},
+               {"name": "gnothi", "source": "plugins/gnothi"}],
+}
+
 
 class CatalogTest(unittest.TestCase):
     def setUp(self):
@@ -17,11 +27,11 @@ class CatalogTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
 
-        for path, manifest in catalog.CATALOGS.values():
+        for client, (path, manifest) in catalog.CATALOGS.items():
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / path, self.root / path)
+            (self.root / path).write_text(json.dumps({"name": catalog.NAME, "plugins": ENTRIES[client]}))
 
-            for entry in json.loads((ROOT / path).read_text())["plugins"]:
+            for entry in ENTRIES[client]:
                 source = entry["source"]["path"] if isinstance(entry["source"], dict) else entry["source"]
                 self.manifest(source, manifest, entry["name"])
 
@@ -47,6 +57,9 @@ class CatalogTest(unittest.TestCase):
 
     def test_repository_catalogs_are_valid(self):
         catalog.ROOT = self.original
+        self.assertIsInstance(catalog.validate(), dict)
+
+    def test_fixture_catalogs_are_valid(self):
         self.assertEqual(catalog.validate(), {"ready-check": ("ready", ["claude", "codex", "cursor"]),
                                               "keledones-themes": ("keledones-themes", ["claude"]),
                                               "gnothi": ("gnothi", ["claude", "codex", "cursor"])})
