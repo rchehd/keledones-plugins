@@ -67,11 +67,11 @@ Download the ZIP you want from the releases of the plugin's repository:
 Pull requests that are ready for review run the catalog checks. Plugin tests run in each plugin repository.
 
 To release a plugin, push a version tag such as `v0.2.12` in its repository. The tag must equal `v` plus the manifest
-version. The plugin workflow tests it, publishes the ZIP on its own GitHub Releases and opens a pull request here
-(`release/<plugin>-v<version>`) that replaces `plugins/<folder>` with the package and updates the catalogs. The
+version. The plugin workflow tests it, publishes the ZIP on its own GitHub Releases and opens a pull request into `develop`
+here (`release/<plugin>-v<version>`) that replaces `plugins/<folder>` with the package and updates the catalogs. The
 workflow needs a `MARKETPLACE_TOKEN` secret in the plugin repository: a token with write access to this repository.
 
-When that pull request is merged, the **Release** workflow creates a `<plugin>-v<version>` release here with the pull
+Merging `develop` into `main` publishes the plugins. When a pull request is merged into `main`, the **Release** workflow creates a `<plugin>-v<version>` release here with the pull
 request description as notes. A catalog entry without a `version` produces no release.
 
 ## Layout
