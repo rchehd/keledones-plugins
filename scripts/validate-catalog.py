@@ -51,8 +51,8 @@ def check_catalog(client):
         raise ValueError(f"{catalog}: the catalog name must be {NAME}")
     entries = data.get("plugins")
 
-    if not isinstance(entries, list) or not entries:
-        raise ValueError(f"{catalog}: no plugins listed")
+    if not isinstance(entries, list):
+        raise ValueError(f"{catalog}: plugins must be a list")
     found = {}
 
     for entry in entries:
@@ -79,7 +79,10 @@ def validate():
                 raise ValueError(f"plugins/{folder} is listed under two names: {plugins[folder][0]} and {name}")
             plugins[folder][1].append(client)
 
-    for path in sorted(p for p in (ROOT / "plugins").iterdir() if p.is_dir()):
+    folder = ROOT / "plugins"
+    paths = sorted(p for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+
+    for path in paths:
         clients = [client for client, (_, manifest) in CATALOGS.items() if (path / manifest).is_file()]
 
         if not clients:
@@ -99,8 +102,8 @@ def main():
         print(f"FAIL: {error}")
         return 1
 
-    print("PASS: " + "; ".join(f"{name} (plugins/{folder}: {', '.join(clients)})"
-                                for folder, (name, clients) in sorted(plugins.items())))
+    print("PASS: " + ("; ".join(f"{name} (plugins/{folder}: {', '.join(clients)})"
+                                 for folder, (name, clients) in sorted(plugins.items())) or "no plugins listed"))
     return 0
 
 
