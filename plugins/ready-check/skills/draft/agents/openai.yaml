@@ -1,3 +1,0 @@
-interface:
-  display_name: "Ready Check Draft"
-  short_description: "Draft a commit, PR, task update or review results"
