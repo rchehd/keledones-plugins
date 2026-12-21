@@ -16,8 +16,8 @@ updates the catalogs. Do not edit plugin files in this repository by hand; chang
 | Plugin | Source | Description | Clients |
 | --- | --- | --- | --- |
 | Ready Check · Review & QA (`ready`) | [rchehd/ready-check](https://github.com/rchehd/ready-check) | Checks task requirements through static analysis, code review and behavioral QA. Drafts PRs and task comments on request. | Claude Code, Codex, Cursor |
-| Keledones themes (`keledones-themes`) | [rchehd/keledones-themes](https://github.com/rchehd/keledones-themes) | Looks for the Claude app: Keledones and Graphite, switched with `/look` | Claude Code (desktop and mobile app) |
-| Gnothi · AI Work Profile (`gnothi`) | [rchehd/gnothi](https://github.com/rchehd/gnothi) | A private portrait of how you work with AI, from agent sessions and ordinary chats | Claude Code, Codex, Cursor |
+| Keledones themes (`keledones-themes`) | private | Looks for the Claude app: Keledones and Graphite, switched with `/look` | Claude Code (desktop and mobile app) |
+| Gnothi · AI Work Profile (`gnothi`) | private | A private portrait of how you work with AI, from agent sessions and ordinary chats | Claude Code, Codex, Cursor |
 
 ## Install
 
@@ -48,17 +48,16 @@ For local development, pass the path of this checkout to your client.
 
 ### Install an individual plugin
 
-Download the ZIP you want from the releases of the plugin's repository:
-[Ready Check](https://github.com/rchehd/ready-check/releases), [Gnothi](https://github.com/rchehd/gnothi/releases) or
-[Keledones themes](https://github.com/rchehd/keledones-themes/releases). Each ZIP contains one plugin folder.
+Download the ZIP from the [Ready Check releases](https://github.com/rchehd/ready-check/releases). It contains one plugin
+folder. Gnothi and Keledones themes have private source repositories and install only from this catalog.
 
-- **Claude Desktop**. Upload the ZIP from **Customize → Plugins**. Keledones Themes applies the looks in the Claude app.
+- **Claude Desktop**. Upload the ZIP from **Customize → Plugins**.
   [Claude plugin installation](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 - **Claude Code CLI**. Extract the ZIP and start Claude Code with `claude --plugin-dir /path/to/plugin-folder`.
-- **Codex**. Extract Ready Check or Gnothi and add that folder to your personal local marketplace. Select the plugin
+- **Codex**. Extract Ready Check and add that folder to your personal local marketplace. Select the plugin
   in the Plugins Directory. Trust Ready Check's hooks from `/hooks` after installation.
   [Codex local plugin setup](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually)
-- **Cursor**. Extract the `ready-check` or `gnothi` folder into `~/.cursor/plugins/local/` and reload Cursor.
+- **Cursor**. Extract the `ready-check` folder into `~/.cursor/plugins/local/` and reload Cursor.
   You can also load the extracted folder for a CLI session with `agent --plugin-dir /path/to/plugin-folder`.
   [Cursor local plugin setup](https://cursor.com/docs/plugins)
 
