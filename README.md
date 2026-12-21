@@ -7,14 +7,17 @@
 
 # Keledones
 
-Plugins for AI coding agents (Claude Code, Codex, Cursor). Each plugin lives in its own folder under `plugins/`; the
-root holds one catalog per client.
+Plugins for AI coding agents (Claude Code, Codex, Cursor). This repository is the catalog: the root holds one catalog
+per client, and each plugin's source lives in its own repository.
 
-| Plugin | Folder | Description | Clients |
+`plugins/*` are release copies. A release in a plugin repository opens a pull request here that replaces the copy and
+updates the catalogs. Do not edit plugin files in this repository by hand; change the plugin in its source repository.
+
+| Plugin | Source | Description | Clients |
 | --- | --- | --- | --- |
-| Ready Check · Review & QA (`ready`) | [plugins/ready-check](plugins/ready-check) | Checks task requirements through static analysis, code review and behavioral QA. Drafts PRs and task comments on request. | Claude Code, Codex, Cursor |
-| Keledones themes (`keledones-themes`) | [plugins/keledones-themes](plugins/keledones-themes) | Looks for the Claude app: Keledones and Graphite, switched with `/look` | Claude Code (desktop and mobile app) |
-| Gnothi · AI Work Profile (`gnothi`) | [plugins/gnothi](plugins/gnothi) | A private portrait of how you work with AI, from agent sessions and ordinary chats | Claude Code, Codex, Cursor |
+| Ready Check · Review & QA (`ready`) | [rchehd/ready-check](https://github.com/rchehd/ready-check) | Checks task requirements through static analysis, code review and behavioral QA. Drafts PRs and task comments on request. | Claude Code, Codex, Cursor |
+| Keledones themes (`keledones-themes`) | [rchehd/keledones-themes](https://github.com/rchehd/keledones-themes) | Looks for the Claude app: Keledones and Graphite, switched with `/look` | Claude Code (desktop and mobile app) |
+| Gnothi · AI Work Profile (`gnothi`) | [rchehd/gnothi](https://github.com/rchehd/gnothi) | A private portrait of how you work with AI, from agent sessions and ordinary chats | Claude Code, Codex, Cursor |
 
 ## Install
 
@@ -45,9 +48,9 @@ For local development, pass the path of this checkout to your client.
 
 ### Install an individual plugin
 
-Sign in to GitHub with access to the repository and download the ZIP you want from the
-[release assets](https://github.com/rchehd/keledones-plugins/releases). The filenames start with `ready-`,
-`gnothi-` or `keledones-themes-`. Each ZIP contains one plugin folder.
+Download the ZIP you want from the releases of the plugin's repository:
+[Ready Check](https://github.com/rchehd/ready-check/releases), [Gnothi](https://github.com/rchehd/gnothi/releases) or
+[Keledones themes](https://github.com/rchehd/keledones-themes/releases). Each ZIP contains one plugin folder.
 
 - **Claude Desktop**. Upload the ZIP from **Customize → Plugins**. Keledones Themes applies the looks in the Claude app.
   [Claude plugin installation](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
@@ -61,18 +64,15 @@ Sign in to GitHub with access to the repository and download the ZIP you want fr
 
 ## CI and releases
 
-Pull requests that are ready for review run catalog checks and the Ready Check and Gnothi test matrices
-on Linux, Intel macOS, Apple Silicon macOS (ARM64), and Windows. Both plugins share a macOS regression
-job per architecture and Python version. Ready Check verifies installation and launches Chromium on
-both macOS architectures and runs its package, regression and installation checks in Ubuntu 24.04 on WSL 2.
-Mark a draft ready for review to run the full matrix on its current revision. Draft PRs skip runner jobs.
-To run the full suite on `main`, go to **Actions → CI → Run workflow** and select `main`.
+Pull requests that are ready for review run the catalog checks. Plugin tests run in each plugin repository.
 
-To release, push a new marketplace version tag such as `v0.1.0`. The **Plugin release** workflow runs the same
-checks against the tagged commit. After they pass, it builds the ZIPs and publishes them together on GitHub Releases.
-Each asset uses its plugin's manifest version, independently of the marketplace tag.
+To release a plugin, push a version tag such as `v0.2.12` in its repository. The tag must equal `v` plus the manifest
+version. The plugin workflow tests it, publishes the ZIP on its own GitHub Releases and opens a pull request here
+(`release/<plugin>-v<version>`) that replaces `plugins/<folder>` with the package and updates the catalogs. The
+workflow needs a `MARKETPLACE_TOKEN` secret in the plugin repository: a token with write access to this repository.
 
-To build the ZIPs locally from the current Git commit, run `python3 -B scripts/build-plugin-zips.py "$(mktemp -d)"`.
+When that pull request is merged, the **Release** workflow creates a `<plugin>-v<version>` release here with the pull
+request description as notes. A catalog entry without a `version` produces no release.
 
 ## Layout
 
@@ -81,18 +81,18 @@ To build the ZIPs locally from the current Git commit, run `python3 -B scripts/b
 | `.claude-plugin/marketplace.json` | Claude Code catalog |
 | `.agents/plugins/marketplace.json` | Codex catalog |
 | `.cursor-plugin/marketplace.json` | Cursor catalog |
-| `plugins/<name>/` | One plugin with its own manifests, tests and docs |
-| `.github/workflows/<name>.yml` | Plugin test matrices for pull requests, releases and manual runs |
+| `plugins/<name>/` | Release copy of one plugin, updated by pull requests from its repository |
 | `.github/workflows/catalog.yml` | Catalog checks |
-| `.github/workflows/ci.yml` | Full suite for pull requests, manual runs and the release workflow |
-| `.github/workflows/release.yml` | Release checks, ZIP build and publication |
+| `.github/workflows/ci.yml` | Catalog checks for pull requests and manual runs |
+| `.github/workflows/release.yml` | GitHub release for each plugin updated by a merged pull request |
 
 ## Add a plugin
 
-1. Put the plugin in `plugins/<name>/` with a manifest for each client it supports: `.claude-plugin/plugin.json`,
+1. Create the plugin in its own repository with a manifest for each client it supports: `.claude-plugin/plugin.json`,
    `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`.
-2. Add one entry to the catalog of each of those clients.
-3. If the plugin needs its own CI, add a reusable workflow with `working-directory: plugins/<name>` and call it from `ci.yml`.
-4. Run `python3 -B scripts/validate-catalog.py` and `python3 -B -m unittest discover -s tests`.
+2. Copy the release workflow, `.github/scripts/build-package.py` and the `MARKETPLACE_TOKEN` secret from an existing
+   plugin repository, and set the workflow's `FOLDER` to the plugin's folder name here.
+3. Push a tag `v<version>`. The workflow opens the pull request that adds the plugin and its catalog entries.
+4. Run `python3 -B scripts/validate-catalog.py` and `python3 -B -m unittest discover -s tests` before merging.
 
 Users get an update when the plugin raises `version` in its manifests.
