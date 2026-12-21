@@ -1,46 +1,49 @@
-name: Plugin release
+name: Release
 on:
-  push:
-    tags: ['v*']
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths:
+      - .claude-plugin/marketplace.json
+      - .agents/plugins/marketplace.json
+      - .cursor-plugin/marketplace.json
+      - plugins/**
 permissions:
-  contents: read
+  contents: write
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 jobs:
-  ci:
-    if: github.event.deleted == false
-    uses: ./.github/workflows/ci.yml
-  publish:
-    name: Build and publish plugin ZIPs
-    needs: ci
+  release:
+    name: Release updated plugins
+    if: github.event.pull_request.merged
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    env:
-      ZIP_DIR: dist/plugin-zips
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Build and validate ZIPs
-        run: python -B scripts/build-plugin-zips.py "$ZIP_DIR"
-      - name: Publish GitHub Release
+      - name: Create a release for each updated plugin
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then
-            if [[ "$draft" == false ]]; then
-              echo "Release $RELEASE_TAG is already published."
-              exit 0
+          python -B scripts/released-plugins.py "$BASE_SHA" > "$RUNNER_TEMP/released.txt"
+
+          while read -r plugin tag; do
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "::notice::$tag already exists, skipped"
+              continue
             fi
-          else
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes --draft
-          fi
-          gh release upload "$RELEASE_TAG" "$ZIP_DIR"/*.zip --clobber
-          gh release edit "$RELEASE_TAG" --draft=false
+
+            notes="$RUNNER_TEMP/$tag.md"
+            printf '%s\n\nMarketplace PR: %s\n' "${PR_BODY:-Updated $plugin.}" "$PR_URL" > "$notes"
+            gh release create "$tag" --target "$MERGE_SHA" --title "$tag" --notes-file "$notes"
+          done < "$RUNNER_TEMP/released.txt"
